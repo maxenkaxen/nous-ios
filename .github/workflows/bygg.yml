@@ -1,0 +1,41 @@
+name: Bygg
+# En enda Mac gör allt, så att grönt betyder att både appen och testerna gick igenom.
+# GitHub har ont om Mac-datorer. macos-26-intel är den sort som brukar bli ledig, och en annan går att välja
+# när bygget startas för hand. Får bygget ingen Mac ställs det i kön igen av forsok-igen.yml.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['design/**', 'verktyg/**', '*.md']
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Sorts Mac
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+permissions:
+  contents: write
+concurrency:
+  group: bygg
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ github.token }}
+  SNABBT: CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES
+jobs:
+  mac:
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Förbered
+        run: bash .github/bygg.sh forbered
+      - name: Bygg för telefonen, utan signatur
+        run: bash .github/bygg.sh app
+      - name: Enhetstester
+        id: test
+        run: bash .github/bygg.sh test
+      - name: Bilder av varje vy med påhittat innehåll
+        run: bash .github/bygg.sh bilder
+      - name: Spara resultatet på grenen bygglogg
+        if: always() && !cancelled() && steps.test.outcome != 'skipped'
+        run: bash .github/bygg.sh samla "${{ job.status }}"

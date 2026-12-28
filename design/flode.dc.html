@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Nous – hela flödet</title>
+<script src="./support.js"></script>
+<script src="/_blob/6ac990dbf76b460a58e814d10db63ffd"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#3B0B17;-webkit-font-smoothing:antialiased}
+a{color:inherit}a:hover{color:#F4D3C8}
+button,input{font-family:inherit}button{cursor:pointer}
+input:focus{outline:none}input::placeholder{color:#D8AFAD;opacity:1}
+.v{transition:opacity .55s ease,transform .8s cubic-bezier(.2,.8,.2,1),visibility .55s}
+@media (prefers-reduced-motion: reduce){.v{transition:none}}
+</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;overflow:hidden;background:#3B0B17;color:#FCEDE8;font-family:-apple-system,'SF Pro Display','SF Pro Text',Inter,system-ui,sans-serif;letter-spacing:-.011em"><canvas ref="{{ canvas }}" width="780" height="1688" role="img" aria-label="{{ alt }}" style="position:absolute;z-index:1;left:0;top:0;width:390px;height:844px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)"></canvas>
+<div class="v" style="position:absolute;z-index:2;left:24px;right:24px;top:470px;display:flex;flex-direction:column;gap:14px;opacity:{{ hej.o }};visibility:{{ hej.v }};transform:{{ hej.t }}"><h1 style="margin:0;text-align:center;font-weight:500;line-height:1.14;letter-spacing:-.034em;font-size:40px">Hej, jag är Nous</h1><p style="margin:0;text-align:center;font-size:18px;line-height:1.5;color:#D8AFAD">Ställ en fråga,<br>så tar vi det därifrån.</p></div>
+<div class="v" style="position:absolute;z-index:3;left:24px;right:24px;bottom:44px;opacity:{{ hej.o }};visibility:{{ hej.v }};transform:{{ hej.t }}"><button type="button" onClick="{{ start }}" style="height:58px;width:100%;border:0;border-radius:29px;background:#F4D3C8;color:#3B0B17;font-size:18px;font-weight:500;letter-spacing:-.015em">Kom igång</button></div>
+<header class="v" style="position:absolute;z-index:3;left:0;right:0;top:0;box-sizing:border-box;padding:22px 20px;display:flex;align-items:center;gap:12px;opacity:{{ app.o }};visibility:{{ app.v }};transform:{{ app.t }}"><button type="button" aria-label="Börja om från välkomstskärmen" onClick="{{ restart }}" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#4C1421;box-shadow:0 10px 30px rgba(20,0,6,.18);color:#FCEDE8"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M5 9h14M5 15h9"></path></svg></button><div style="flex:1;text-align:center;font-size:17px;font-weight:600;letter-spacing:-.015em">Nous</div><button type="button" aria-label="Ny chatt" onClick="{{ start }}" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#4C1421;box-shadow:0 10px 30px rgba(20,0,6,.18);color:#FCEDE8"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 5H8a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-4"></path><path d="M10 14l.6-2.6L17.8 4.2a1.4 1.4 0 0 1 2 2L12.6 13.4z"></path></svg></button></header>
+<div class="v" style="position:absolute;z-index:2;left:20px;right:20px;top:424px;opacity:{{ ask.o }};visibility:{{ ask.v }};transform:{{ ask.t }}"><h2 style="margin:0;text-align:center;font-weight:500;line-height:1.14;letter-spacing:-.034em;font-size:40px">Vad behöver du<br>hjälp med?</h2></div>
+<div class="v" style="position:absolute;z-index:2;left:16px;right:16px;bottom:112px;display:flex;justify-content:center;opacity:{{ ask.o }};visibility:{{ ask.v }};transform:{{ ask.t }}"><button type="button" onClick="{{ sample }}" style="min-height:44px;padding:8px 18px;border:1px solid rgba(255,222,214,.13);border-radius:22px;background:transparent;color:#FCEDE8;font-size:16px;line-height:1.35;letter-spacing:-.011em">{{ hint }}</button></div>
+<div class="v" style="position:absolute;z-index:2;left:16px;right:16px;top:100px;display:flex;flex-direction:column;gap:20px;opacity:{{ talk.o }};visibility:{{ talk.v }};transform:{{ talk.t }}"><div style="align-self:flex-end;max-width:306px;box-sizing:border-box;padding:14px 20px 15px;border-radius:26px 26px 8px 26px;background:#7D2338;color:#FFF1EC;font-size:17px;line-height:1.45">{{ asked }}</div><div class="v" style=";opacity:{{ ans.o }};visibility:{{ ans.v }};transform:{{ ans.t }}"><div style="background:#4C1421;border-radius:28px;box-shadow:0 10px 30px rgba(20,0,6,.18);padding:22px 24px;font-size:17px;line-height:1.5;display:flex;flex-direction:column;gap:14px"><sc-if value="{{ isChords }}" hint-placeholder-val="{{ true }}"><div>De här ligger nära varandra. Ringfingret och lillfingret står kvar på tredje bandet hela tiden.</div><div><div style="display:flex;justify-content:space-between;align-items:center;height:42px;border-bottom:1px solid rgba(255,222,214,.13)"><span style="font-weight:600">G</span><span style="color:#D8AFAD;letter-spacing:.14em;font-variant-numeric:tabular-nums">320033</span></div><div style="display:flex;justify-content:space-between;align-items:center;height:42px;border-bottom:1px solid rgba(255,222,214,.13)"><span style="font-weight:600">Em7</span><span style="color:#D8AFAD;letter-spacing:.14em;font-variant-numeric:tabular-nums">022033</span></div><div style="display:flex;justify-content:space-between;align-items:center;height:42px;border-bottom:1px solid rgba(255,222,214,.13)"><span style="font-weight:600">Cadd9</span><span style="color:#D8AFAD;letter-spacing:.14em;font-variant-numeric:tabular-nums">x32033</span></div><div style="display:flex;justify-content:space-between;align-items:center;height:42px;"><span style="font-weight:600">Dsus4</span><span style="color:#D8AFAD;letter-spacing:.14em;font-variant-numeric:tabular-nums">xx0233</span></div></div><div>Börja med två slag per ackord och öka tempot när bytena sitter.</div></sc-if><sc-if value="{{ isText }}" hint-placeholder-val="{{ false }}"><div>{{ answer }}</div></sc-if></div><div style="display:flex;padding:4px 0 0 10px"><button type="button" aria-label="Kopiera" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#D8AFAD"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><rect x="9" y="9" width="10.5" height="10.5" rx="3"></rect><path d="M15 9V7.5a3 3 0 0 0-3-3H7.500a3 3 0 0 0-3 3V12a3 3 0 0 0 3 3H9"></path></svg></button><button type="button" aria-label="Gör om" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#D8AFAD"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M19 12a7 7 0 1 1-2.2-5.1L19 9"></path><path d="M19 4.500V9h-4.500"></path></svg></button></div></div></div>
+<div class="v" role="status" style="position:absolute;z-index:2;left:20px;right:20px;top:592px;text-align:center;font-size:22px;font-weight:500;letter-spacing:-.022em;opacity:{{ think.o }};visibility:{{ think.v }};transform:{{ think.t }}">Tänker</div>
+<div class="v" role="status" style="position:absolute;z-index:2;left:20px;right:20px;top:568px;text-align:center;opacity:{{ seek.o }};visibility:{{ seek.v }};transform:{{ seek.t }}"><div style="font-size:22px;font-weight:500;letter-spacing:-.022em">Söker på nätet</div><div style="margin-top:5px;font-size:16px;color:#D8AFAD">Lyktan lyser upp det den hittar</div></div>
+<div class="v" style="position:absolute;z-index:3;left:16px;right:16px;bottom:26px;opacity:{{ app.o }};visibility:{{ app.v }};transform:{{ app.t }}"><div style="display:flex;align-items:center;gap:2px;box-sizing:border-box;padding:8px;border-radius:32px;background:#4C1421;box-shadow:0 18px 50px rgba(20,0,6,.34)"><button type="button" aria-label="Bifoga fil" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#FCEDE8"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 5.5v13M5.5 12h13"></path></svg></button><input aria-label="Meddelande" placeholder="Skriv till Nous" value="{{ q }}" onInput="{{ typ }}" onKeyDown="{{ key }}" style="flex:1;min-width:0;height:44px;padding:0 4px;border:0;background:transparent;color:#FCEDE8;font-size:17px;letter-spacing:-.011em"><button type="button" aria-label="Sök på nätet" aria-pressed="{{ net }}" onClick="{{ web }}" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:{{ netBg }};color:{{ netCol }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="12" cy="12" r="7.5"></circle><path d="M4.5 12h15M12 4.5c2.8 2.6 2.8 12.4 0 15M12 4.5c-2.8 2.6-2.8 12.4 0 15"></path></svg></button><div style="width:6px;flex:none"></div><sc-if value="{{ ready }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Skicka" onClick="{{ send }}" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F4D3C8"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#3B0B17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 18.5v-13M6.5 11L12 5.5 17.5 11"></path></svg></button></sc-if><sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Stoppa" onClick="{{ stop }}" style="width:44px;height:44px;flex:none;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#FCEDE8"><span style="width:13px;height:13px;border-radius:4px;background:#3B0B17"></span></button></sc-if></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  canvas = (el) => { this.el = el; };
+  look = { line: '#F0C6B8', back: '#3B0B17', glow: '240,154,124', px: 1.45 };
+  componentDidMount() {
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+    this.t0 = performance.now(); this.born = null;
+    const tick = () => { this.frame = requestAnimationFrame(tick); this.paint(performance.now()); };
+    tick(); this.begin();
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.frame); clearTimeout(this.wait); }
+  to(name, box, extra) { this.was = this.now; this.now = { name, box, ...extra }; this.at = performance.now(); }
+  paint(ms) {
+    const A = window.NousArt, c = this.el, n = this.now;
+    if (!A || !c || !n) return;
+    if (this.born == null) { this.born = ms; this.at = ms; }
+    const still = this.calm.matches, s = (ms - this.at) / 1000, x = c.getContext('2d');
+    x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 390, 844);
+    A.draw(x, { name: n.name, box: n.box, prev: this.was && this.was.name, prevBox: this.was && this.was.box, prevTouch: this.was && this.was.touch,
+      m: still || !this.was ? 1 : s / 1.25, show: still ? 1 : (ms - this.born) / 1500, t: still ? 1 : (ms - this.t0) / 1000,
+      open: still ? 1 : (s - (this.was ? 0.5 : 0.2)) / 1.7, touch: n.touch && !still ? Math.min(1, s / 0.7) : n.touch, alpha: n.alpha },
+      { ...this.look, px: n.px || 1.45 });
+  }
+  state = { p: 'hej', q: '', net: true, asked: '', answer: '' };
+  hint = 'Ge mig fyra ackord som är lätta att växla mellan';
+  scene = {
+    hej: ['shell', { cx: 195, cy: 312, w: 310 }], start: ['hands', { cx: 195, cy: 290, w: 390 }],
+    touch: ['hands', { cx: 195, cy: 300, w: 390 }, { touch: 1 }], think: ['think', { cx: 195, cy: 396, w: 192 }],
+    seek: ['lant', { cx: 200, cy: 392, w: 350 }], answer: ['hands', { cx: 195, cy: 690, w: 132 }, { px: 1.1 }]
+  };
+  begin() { this.go('hej'); }
+  go(p, next, ms) {
+    clearTimeout(this.wait);
+    const s = this.scene[p]; this.to(s[0], s[1], s[2]);
+    this.setState({ p });
+    if (next) this.wait = setTimeout(next, ms);
+  }
+  ask(q) {
+    if (['touch', 'think', 'seek'].includes(this.state.p)) return;
+    this.setState({ q: '', asked: q, answer: q === this.hint ? '' : 'Här skriver din egen modell svaret. Det här är en mockup, så texten är bara ett exempel.' });
+    this.go('touch', () => this.go('think', () => this.state.net ? this.go('seek', () => this.go('answer'), 5200) : this.go('answer'), 4600), 1050);
+  }
+  send = () => { this.ask(this.state.q.trim() || this.hint); };
+  renderVals() {
+    const { p, q, net, asked, answer } = this.state, work = ['touch', 'think', 'seek'].includes(p);
+    const on = (...l) => l.includes(p) ? { o: 1, v: 'visible', t: 'translateY(0px)' } : { o: 0, v: 'hidden', t: 'translateY(14px)' };
+    return { canvas: this.canvas, q, asked, answer, net, hint: this.hint, isChords: !answer, isText: !!answer, busy: work, ready: !work,
+      alt: { hej: 'En snäcka öppnar sig på havet', start: 'Två händer sträcker sig mot varandra', touch: 'Två fingrar möts', think: 'En man sitter och tänker', seek: 'En hand letar med en lykta', answer: 'Två händer' }[p],
+      hej: on('hej'), app: on('start', 'touch', 'think', 'seek', 'answer'), ask: on('start'), talk: on('touch', 'think', 'seek', 'answer'), think: on('think'), seek: on('seek'), ans: on('answer'),
+      netBg: net ? 'rgba(255,222,214,.13)' : 'transparent', netCol: net ? '#F4D3C8' : '#D8AFAD',
+      start: () => this.go('start'), restart: () => this.go('hej'), send: this.send, sample: () => this.ask(this.hint),
+      stop: () => { this.setState({ answer: 'Du stoppade svaret.' }); this.go('answer'); },
+      typ: (e) => this.setState({ q: e.target.value }), key: (e) => { if (e.key === 'Enter') this.send(); }, web: () => this.setState({ net: !net }) };
+  }
+}
+</script>
+</body>
+</html>
