@@ -134,16 +134,21 @@ final class Island {
         await live.update(ActivityContent(state: state, staleDate: nil))
     }
 
-    /// För byggets bild av ön.
+    /// För bygget: provar ön med alltmer innehåll och skriver ner om iOS kunde rita den. Den sista står kvar för bilden.
     func demo() {
         Task {
             // Ett arbete får bara startas när appen är framme.
             while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
-            var result = "ön startad"
-            do {
-                _ = try Activity.request(attributes: NousActivity(chat: "vera", title: "Vera", animal: .uggla, since: .now), content: ActivityContent(state: .init(doing: "Läser om värmepumpar", helpers: [true, false, false, false]), staleDate: nil))
-            } catch { result = "ön startade inte: \(error)" }
-            try? Data(result.utf8).write(to: URL(fileURLWithPath: NSHomeDirectory() + "/Documents/on.txt"))
+            var lines: [String] = []
+            for (name, animal, helpers) in [("en vanlig chatt", nil, []), ("en bot", Animal.uggla, []), ("en bot med hjälpare", Animal.uggla, [true, false, false, false])] as [(String, Animal?, [Bool])] {
+                do {
+                    let live = try Activity.request(attributes: NousActivity(chat: "vera", title: "Vera", animal: animal, since: .now), content: ActivityContent(state: .init(doing: "Läser om värmepumpar", helpers: helpers), staleDate: nil))
+                    try? await Task.sleep(for: .seconds(5))
+                    lines.append("ön, \(name): \(live.activityState)")
+                    if helpers.isEmpty { await live.end(nil, dismissalPolicy: .immediate) }
+                } catch { lines.append("ön, \(name): \(error)") }
+            }
+            try? Data(lines.joined(separator: "\n").utf8).write(to: URL(fileURLWithPath: NSHomeDirectory() + "/Documents/on.txt"))
         }
     }
 }

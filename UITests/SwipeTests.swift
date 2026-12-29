@@ -65,7 +65,8 @@ final class SwipeTests: XCTestCase {
     @MainActor func testTheIslandShowsTheWork() throws {
         let app = start("on"), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(app.buttons["Ny chatt"].waitForExistence(timeout: 60))
-        sleep(4)
+        // Provläget provar ön tre gånger, och den sista står kvar.
+        sleep(17)
         XCUIDevice.shared.press(.home)
         sleep(3)
         try photo("on-hem")

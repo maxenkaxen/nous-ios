@@ -57,11 +57,12 @@ struct Snore: View {
                 func ink(_ shape: [Point], _ opacity: Double = 1) { canvas.fill(Path(shape, at: .zero), with: .color(Look.line.opacity(opacity))) }
                 if dreaming {
                     let bob = sin(time * 1.1) * h * 0.03
-                    ink(Pen.cloud(Point(x: w * 0.56, y: h * 0.36 + bob), width: w * 0.86, height: h * 0.66, weight: weight))
-                    for (n, dot) in [(0.42, 0.8, 0.07), (0.31, 0.94, 0.045)].enumerated() {
-                        ink(Pen.ring(width: w * dot.2 * 2, height: w * dot.2 * 2, radius: w * dot.2, start: 0.2, weight: weight * 0.8).map { Point(x: $0.x + w * (dot.0 - dot.2), y: $0.y + h * (dot.1 - dot.2) + sin(time * 1.1 - Double(n + 1) * 0.6) * h * 0.02) })
+                    ink(Pen.cloud(Point(x: w * 0.56, y: h * 0.38 + bob), width: w * 0.86, height: h * 0.6, weight: weight))
+                    for (n, dot) in [(0.42, 0.82, 0.07), (0.3, 0.94, 0.04)].enumerated() {
+                        let r = w * dot.2, y = h * dot.1 + sin(time * 1.1 - Double(n + 1) * 0.6) * h * 0.02
+                        canvas.stroke(Path(ellipseIn: CGRect(x: w * dot.0 - r, y: y - r, width: r * 2, height: r * 2)), with: .color(Look.line), lineWidth: weight * 0.6)
                     }
-                    ink(Pen.star(Point(x: w * 0.56, y: h * 0.36 + bob), h * (0.13 + 0.035 * sin(time * 2.3))), 0.75 + 0.25 * sin(time * 2.3))
+                    ink(Pen.star(Point(x: w * 0.56, y: h * 0.38 + bob), h * (0.13 + 0.035 * sin(time * 2.3))), 0.75 + 0.25 * sin(time * 2.3))
                 } else {
                     for n in 0..<3 {
                         let p = (time / 4.2 + Double(n) / 3).truncatingRemainder(dividingBy: 1)

@@ -13,11 +13,13 @@ struct Drawer<Page: View>: View {
             let width = min(Double(proxy.size.width) * 0.85, 360), at = Ease.clamp((model.drawer ? width : 0) + pull, 0, width), part = at / width
             ZStack(alignment: .leading) {
                 Look.menu.ignoresSafeArea()
-                Sidebar()
-                    .frame(width: width)
-                    .opacity(part)
-                    .accessibilityHidden(!model.drawer)
-                    .allowsHitTesting(model.drawer)
+                // Finns bara när den syns, annars hittar VoiceOver knapparna i den.
+                if part > 0 || model.drawer {
+                    Sidebar()
+                        .frame(width: width)
+                        .opacity(part)
+                        .allowsHitTesting(model.drawer)
+                }
                 page
                     .frame(width: proxy.size.width)
                     .background { Look.back.ignoresSafeArea() }
@@ -111,7 +113,7 @@ private struct Sidebar: View {
         }
         .padding(.horizontal, 16)
         .task(id: query) { await store.search(query) }
-        .onChange(of: model.drawer, initial: true) { _, open in if open { section = store.mode } else { query = "" } }
+        .onAppear { section = store.mode }
         .alert("Byt namn", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { chat in
             TextField("Namn", text: $name)
             Button("Spara") { Task { await store.rename(chat.id, name) } }
