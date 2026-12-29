@@ -38,26 +38,33 @@ case "$1" in
     xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Nous.app
     xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
     N=1
-    VYER=(valkommen parkoppla ny skriver tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
-    for vy in "${VYER[@]}"; do
+    # Tar bilden först när appen har ritat något. Den tomma startbilden är en mycket liten fil.
+    # Tiden sparas, så att det syns om appen är långsam eller hänger sig vid start.
+    bild() {
+      local fil="vyer/$N-$2.png" borjan=$SECONDS
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
-      xcrun simctl launch "$ID" se.nous.app -demo -vy "$vy"
-      # Simulatorn är långsam, och bilden ska visa det färdiga läget.
-      sleep 13
-      xcrun simctl io "$ID" screenshot "vyer/$N-$vy.png"
+      xcrun simctl launch "$ID" se.nous.app -demo -vy "$1"
+      while sleep 2; do
+        xcrun simctl io "$ID" screenshot "$fil"
+        [ "$(stat -f %z "$fil")" -gt 150000 ] && break
+        if [ $((SECONDS - borjan)) -gt 90 ]; then echo "$2: TOM efter 90 s" | tee -a vyer/start.txt; N=$((N+1)); return; fi
+      done
+      echo "$2: ritad efter $((SECONDS - borjan)) s" | tee -a vyer/start.txt
+      # Rörelserna ska hinna till sitt färdiga läge.
+      sleep 7
+      xcrun simctl io "$ID" screenshot "$fil"
       N=$((N+1))
-    done
-    # Samma startskärm med stor text, för att se att inget trängs ihop.
+    }
+    VYER=(valkommen parkoppla ny skriver tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
+    for vy in "${VYER[@]}"; do bild "$vy" "$vy"; done
+    # Samma vy med stor text, för att se att inget trängs ihop.
     xcrun simctl ui "$ID" content_size accessibility-large
-    xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
-    xcrun simctl launch "$ID" se.nous.app -demo -vy foljdfraga
-    sleep 13
-    xcrun simctl io "$ID" screenshot "vyer/$N-stor-text.png" ;;
+    bild foljdfraga stor-text ;;
   samla)
     rm -rf ut; mkdir ut
     echo "$2 $GITHUB_RUN_NUMBER $GITHUB_SHA" > ut/status.txt
     bash "$0" logg test
-    cp vyer/*.png ut/ 2>/dev/null || true
+    cp vyer/*.png vyer/start.txt ut/ 2>/dev/null || true
     bash "$0" lagg bygglogg ;;
   logg)
     if [ -f "$2.log" ]; then
