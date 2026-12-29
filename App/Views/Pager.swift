@@ -47,7 +47,8 @@ final class Pager {
         guard !busy, let next = beside else { return }
         let way = next.rawValue > store.spot.rawValue ? -1.0 : 1.0
         busy = true
-        if (x + speed * 0.2) * way > width * 0.45 { return arrive(next, calm: calm) }
+        // En tredjedel av skärmen räcker, eller ett kort och snabbt svep.
+        if (x + speed * 0.2) * way > width * 0.33 { return arrive(next, calm: calm) }
         withAnimation(calm ? nil : .smooth(duration: 0.25)) { move(0) } completion: { self.rest() }
     }
 
