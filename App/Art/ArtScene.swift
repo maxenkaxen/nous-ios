@@ -6,7 +6,6 @@ enum Ink {
     /// En fylld form: en linje eller en stjärna.
     case fill([Point], opacity: Double)
     case dot(center: Point, radius: Double, opacity: Double)
-    case dashed(from: Point, to: Point, opacity: Double)
     case pearl(center: Point, radius: Double, opacity: Double)
 }
 
@@ -55,22 +54,14 @@ struct ArtScene {
         return a > 0 && r > 0 ? [.glow(center: pose.screen(g.x, g.y), radius: r, opacity: a)] : []
     }
 
-    /// Gnista, stjärnor, prickar, passarens linje och pärlan.
+    /// Gnista, stjärnor, prickar och pärlan.
     private static func extras(_ pose: Pose, _ a: Double) -> [Ink] {
         guard a > 0.01 else { return [] }
         let motion = pose.motion, k = pose.scale
         var out: [Ink] = motion.dots.map { .dot(center: pose.screen($0.x, $0.y), radius: max(0.9, $0.radius * k), opacity: a * $0.opacity) }
-        out += motion.stars.map { .fill(star(pose.screen($0.x, $0.y), max(2.4, $0.radius * k)), opacity: a * $0.opacity) }
-        if let s = motion.spark { out.append(.fill(star(pose.screen(s.x, s.y), 13 * s.opacity), opacity: a * s.opacity)) }
-        if let d = motion.dashed { out.append(.dashed(from: pose.screen(d.from, d.y), to: pose.screen(d.to, d.y), opacity: a * 0.55)) }
+        out += motion.stars.map { .fill(Pen.star(pose.screen($0.x, $0.y), max(2.4, $0.radius * k)), opacity: a * $0.opacity) }
+        if let s = motion.spark { out.append(.fill(Pen.star(pose.screen(s.x, s.y), 13 * s.opacity), opacity: a * s.opacity)) }
         if let p = motion.pearl, p.radius > 0.5 { out.append(.pearl(center: pose.screen(p.x, p.y), radius: p.radius * k, opacity: a)) }
         return out
-    }
-
-    private static func star(_ c: Point, _ r: Double) -> [Point] {
-        (0..<8).map { i in
-            let a = Double(i) * .pi / 4, q = i % 2 == 1 ? r * 0.24 : r
-            return Point(x: c.x + sin(a) * q, y: c.y - cos(a) * q)
-        }
     }
 }

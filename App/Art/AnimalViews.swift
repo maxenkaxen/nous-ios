@@ -7,18 +7,21 @@ struct AnimalView: View {
     var size = 62.0
     var weight = 1.7
     var drawn = false
+    /// Så länge väntar pennan, när flera djur ritas efter varandra.
+    var wait = 0.0
     @State private var born = Date.now
+    @State private var settled = false
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.stillArt) private var still
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         let calm = reduce || still, seed = Double(Animal.allCases.firstIndex(of: animal) ?? 0)
-        TimelineView(.animation(minimumInterval: 1 / 24, paused: calm || phase == .background || (mood == .asleep && !drawn))) { context in
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: calm || phase == .background || (mood == .asleep && (settled || !drawn)))) { context in
             Canvas { canvas, _ in
                 guard let beast = Beast.all[animal] else { return }
                 let time = context.date.timeIntervalSinceReferenceDate, age = context.date.timeIntervalSince(born)
-                let show = drawn && !calm ? age / 1.3 : 1, gaze = calm ? Gaze.rest(mood) : Gaze.at(time, mood, seed: seed)
+                let show = drawn && !calm && !settled ? (age - wait) / 1.3 : 1, gaze = calm ? Gaze.rest(mood) : Gaze.at(time, mood, seed: seed)
                 let ink = GraphicsContext.Shading.color(Look.line)
                 for shape in beast.body(size: size, weight: weight, show: show) { canvas.fill(Path(shape, at: .zero), with: ink) }
                 // Ögonen öppnas när resten är ritat.
@@ -28,8 +31,68 @@ struct AnimalView: View {
             }
         }
         .frame(width: size, height: size)
-        .onChange(of: animal) { born = .now }
+        .task(id: animal) {
+            guard drawn else { return }
+            (born, settled) = (.now, false)
+            try? await Task.sleep(for: .seconds(wait + 1.4))
+            if !Task.isCancelled { settled = true }
+        }
         .accessibilityHidden(true)
+    }
+}
+
+/// Små z som stiger från den som sover. I en dröm blir de ett moln med en stjärna i.
+struct Snore: View {
+    var dreaming = false
+    var weight = 1.7
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.stillArt) private var still
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let calm = reduce || still
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: calm || phase == .background)) { context in
+            Canvas { canvas, area in
+                let time = calm ? 1.2 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600), w = Double(area.width), h = Double(area.height)
+                func ink(_ shape: [Point], _ opacity: Double = 1) { canvas.fill(Path(shape, at: .zero), with: .color(Look.line.opacity(opacity))) }
+                if dreaming {
+                    let bob = sin(time * 1.1) * h * 0.03
+                    ink(Pen.cloud(Point(x: w * 0.56, y: h * 0.36 + bob), width: w * 0.86, height: h * 0.66, weight: weight))
+                    for (n, dot) in [(0.24, 0.8, 0.075), (0.1, 0.95, 0.045)].enumerated() {
+                        ink(Pen.ring(width: w * dot.2 * 2, height: w * dot.2 * 2, radius: w * dot.2, start: 0.2, weight: weight * 0.8).map { Point(x: $0.x + w * (dot.0 - dot.2), y: $0.y + h * (dot.1 - dot.2) + sin(time * 1.1 - Double(n + 1) * 0.6) * h * 0.02) })
+                    }
+                    ink(Pen.star(Point(x: w * 0.56, y: h * 0.36 + bob), h * (0.13 + 0.035 * sin(time * 2.3))), 0.75 + 0.25 * sin(time * 2.3))
+                } else {
+                    for n in 0..<3 {
+                        let p = (time / 4.2 + Double(n) / 3).truncatingRemainder(dividingBy: 1)
+                        let middle = Point(x: w * (0.16 + 0.62 * p + 0.05 * sin(p * 9)), y: h * (0.9 - 0.78 * p))
+                        ink(Pen.snooze(middle, size: h * (0.13 + 0.17 * p), weight: weight), min(1, 1.5 * sin(p * .pi)))
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Djuret som bot: sover den syns det.
+struct BotAnimal: View {
+    let bot: Bot
+    var size = 58.0
+    var weight = 1.7
+    var drawn = false
+    var wait = 0.0
+    /// Någon pratar med den just nu.
+    var stirred = false
+
+    var body: some View {
+        let mood = bot.mood(stirred: stirred)
+        AnimalView(animal: bot.animal, mood: mood, size: size, weight: weight, drawn: drawn, wait: wait)
+            .overlay(alignment: .topTrailing) {
+                if mood == .asleep { Snore(dreaming: bot.state == .dreaming, weight: weight * 0.85).frame(width: size * 0.46, height: size * 0.46).offset(x: size * 0.2, y: -size * 0.12).transition(.opacity) }
+            }
+            .animation(.smooth(duration: 0.4), value: mood)
     }
 }
 
@@ -39,6 +102,7 @@ struct RingedAnimal: View {
     let mood: Gaze.Mood
     var done = false
     var size = 66.0
+    var drawn = false
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.stillArt) private var still
 
@@ -55,7 +119,7 @@ struct RingedAnimal: View {
                     }
                 }
             }
-            AnimalView(animal: animal, mood: mood, size: size * 0.66, weight: size > 90 ? 2 : 1.5)
+            AnimalView(animal: animal, mood: mood, size: size * 0.66, weight: size > 90 ? 2 : 1.5, drawn: drawn)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -63,12 +127,11 @@ struct RingedAnimal: View {
 }
 
 extension Bot {
-    var mood: Gaze.Mood {
+    func mood(stirred: Bool = false) -> Gaze.Mood {
         switch state {
         case .working: .working
         case .asking: .asking
-        case .done: .awake
-        case .waiting, .resting: .asleep
+        default: sleeps() && !stirred ? .asleep : .awake
         }
     }
 
@@ -77,8 +140,8 @@ extension Bot {
         case .working: ("Jobbar", Look.accent)
         case .asking: ("Fråga", Look.warning)
         case .done: ("Klar", Look.good)
-        case .waiting: ("Sover", Look.muted)
-        case .resting: ("Vilar", Look.muted)
+        case .dreaming: ("Drömmer", Look.line)
+        case .waiting, .resting: (sleeps() ? "Sover" : "Vaken", Look.muted)
         }
     }
 }

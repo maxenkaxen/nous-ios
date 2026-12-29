@@ -8,30 +8,39 @@ struct Transcript: View {
     @State private var following = true
     /// Precis när samtalet öppnas mäts raderna om. Då ska slutet ändå hamna rätt.
     @State private var settling = true
+    let id: String
+    var bot: Bot?
+    /// Man skriver till boten, och då är den vaken.
+    var stirred = false
     let quill: Quill
 
     private struct Place: Equatable { let height: CGFloat, content: CGFloat, atEnd: Bool }
+
+    private var shown: [Message] { store.messages[id] ?? [] }
+    private var turn: Turn? { store.turns[id] }
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    if let bot = store.bot { BotTop(bot: bot) }
-                    ForEach(store.shown) { message in
-                        let last = message.id == store.shown.last?.id && store.turn == nil
+                    if let bot { BotTop(bot: bot, stirred: stirred) }
+                    ForEach(shown) { message in
+                        let last = message.id == shown.last?.id && turn == nil
                         switch message.role {
                         case .du: Bubble(message: message)
                         case .rutin: RoutineRow(message: message)
-                        case .nous: Reply(message: message, last: last, quill: last && quill.chat == store.current ? quill : nil)
+                        case .nous: Reply(chat: id, message: message, last: last, quill: last && quill.chat == id ? quill : nil)
                         }
                     }
-                    if let turn = store.turn {
+                    if let turn {
                         // Söker den mitt i svaret ska det som redan står där vara kvar.
-                        if !turn.text.isEmpty { AnswerView(text: quill.written(turn.text, in: store.current)).padding(.horizontal, 4) }
-                        if turn.stage != .answering { Pending(stage: turn.stage, animal: store.bot?.animal) }
+                        if !turn.text.isEmpty { AnswerView(text: quill.written(turn.text, in: id)).padding(.horizontal, 4) }
+                        if turn.stage != .answering { Pending(stage: turn.stage, animal: bot?.animal) }
                         if !turn.helpers.isEmpty, turn.stage != .answering { HelperTree(helpers: turn.helpers, since: turn.since) }
-                    } else if store.lost[store.current] != nil {
+                    } else if store.lost[id] != nil {
                         Fault(text: "Frågan kom inte fram.")
+                    } else if let bot, !shown.isEmpty, !stirred {
+                        TimelineView(.periodic(from: .now, by: 30)) { _ in if bot.sleeps() { SleepRow(bot: bot) } }
                     }
                     Color.clear.frame(height: 1).id("slut")
                 }
@@ -54,9 +63,9 @@ struct Transcript: View {
                 settling = false
             }
             .onChange(of: quill.count) { if following { reader.scrollTo("slut", anchor: .bottom) } }
-            .onChange(of: store.shown.count) { if following { reader.scrollTo("slut", anchor: .bottom) } }
-            .onChange(of: store.turn?.text) { if following { reader.scrollTo("slut", anchor: .bottom) } }
-            .onChange(of: store.turn?.ask.id) { _, new in
+            .onChange(of: shown.count) { if following { reader.scrollTo("slut", anchor: .bottom) } }
+            .onChange(of: turn?.text) { if following { reader.scrollTo("slut", anchor: .bottom) } }
+            .onChange(of: turn?.ask.id) { _, new in
                 // En ny fråga: ner till den, så att både den och det förra svaret syns.
                 if new != nil { toEnd(reader) }
             }
@@ -69,7 +78,7 @@ struct Transcript: View {
             }
             .animation(.smooth(duration: 0.2), value: following || atEnd)
         }
-        .id(store.current)
+        .id(id)
     }
 
     private func toEnd(_ reader: ScrollViewProxy) {
@@ -84,7 +93,7 @@ private struct RoutineRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Icon(.clock, size: 18)
+            Icon(message.text == "Hörde av sig" || message.text == "Nyss skapad" ? .memory : .clock, size: 18)
             Text(message.text == "Nu" ? "Körde direkt" : message.text)
             Text(message.at.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))
         }
@@ -135,6 +144,7 @@ struct Bubble: View {
 
 private struct Reply: View {
     @Environment(Store.self) private var store
+    let chat: String
     let message: Message
     let last: Bool
     /// Pennan, om svaret fortfarande skrivs ut.
@@ -142,7 +152,7 @@ private struct Reply: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !message.text.isEmpty { AnswerView(text: quill?.written(message.text, in: store.current) ?? message.text) }
+            if !message.text.isEmpty { AnswerView(text: quill?.written(message.text, in: chat) ?? message.text) }
             if quill == nil { after }
         }
         .padding(.horizontal, 4)
@@ -152,17 +162,17 @@ private struct Reply: View {
     @ViewBuilder private var after: some View {
         if let sources = message.sources, !sources.isEmpty { Sources(sources: sources) }
         ForEach(message.notes ?? [], id: \.self) { NoteRow(note: $0) }
-        if let fault = message.fault { Fault(text: fault, retry: last && store.canRedo) }
+        if let fault = message.fault { Fault(text: fault, retry: last && store.canRedo(chat)) }
         if message.stopped == true { Text("Du stoppade svaret.").font(.ink(.note)).foregroundStyle(Look.muted) }
         if !message.text.isEmpty {
             HStack(spacing: 0) {
                 CopyButton(label: "Kopiera svaret", text: message.text)
-                if last, message.fault == nil, store.canRedo { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
+                if last, message.fault == nil, store.canRedo(chat) { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
                 Spacer()
                 if let brain = message.brain { Text(brain).font(.ink(.tiny)).foregroundStyle(Look.muted) }
             }
             .padding(.leading, -13)
-        } else if message.stopped == true, last, store.canRedo {
+        } else if message.stopped == true, last, store.canRedo(chat) {
             RoundButton(label: "Gör om", icon: .redo) { store.redo() }.padding(.leading, -13)
         }
     }

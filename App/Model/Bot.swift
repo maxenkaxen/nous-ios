@@ -3,7 +3,7 @@ import Foundation
 /// En egen liten hjälpreda med ett jobb, ett minne och kanske en tid då den jobbar av sig själv.
 struct Bot: Codable, Identifiable, Equatable, Sendable {
     enum State: String, Codable, Sendable {
-        case working = "jobbar", asking = "fråga", done = "klar", waiting = "väntar", resting = "vilar"
+        case working = "jobbar", dreaming = "drömmer", asking = "fråga", done = "klar", waiting = "väntar", resting = "vilar"
         /// En nyare server kan ha fler lägen.
         init(from decoder: Decoder) throws { self = State(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .resting }
     }
@@ -13,27 +13,57 @@ struct Bot: Codable, Identifiable, Equatable, Sendable {
     var role: String
     var figure: String
     var on: Bool
-    /// Rutinen i ord, till exempel "Vardagar 07.30". Tom utan rutin.
+    /// Rutinen i ord, till exempel "Vardagar 07.30 och 18.00". Tom utan rutin.
     var when: String
     var days: [Int]?
-    var time: String?
+    var times: [String]?
+    /// När den vaknar av sig själv nästa gång.
     var next: Date?
     var state: State
     /// Vad den gör eller sa senast.
     var line: String
     var at: Date
+    /// Det senaste den drömde.
+    var dream: Dream?
 
     var animal: Animal { Animal(rawValue: figure) ?? .uggla }
+
+    /// Den somnar när det har varit lugnt i tio minuter. Den som väntar på ett svar håller sig vaken.
+    func sleeps(now: Date = .now) -> Bool {
+        switch state {
+        case .dreaming: true
+        case .waiting, .resting: now.timeIntervalSince(at) > 600
+        case .working, .asking, .done: false
+        }
+    }
 
     /// Det som står under namnet i listan.
     func news(now: Date = .now, calendar: Calendar = .current) -> String {
         switch state {
         case .working: return line.isEmpty ? "Jobbar" : line
-        case .waiting where next != nil: return "Vaknar " + Routine.soon(next ?? now, now: now, calendar: calendar)
-        case .resting where line.isEmpty: return "Skriv när du vill något"
+        case .dreaming: return "Drömmer och ordnar sina minnen"
+        case .waiting where next != nil && sleeps(now: now): return "Vaknar " + Routine.soon(next ?? now, now: now, calendar: calendar)
+        case .waiting where line.isEmpty, .resting where line.isEmpty: return "Skriv när du vill något"
         default: return line.isEmpty ? "Vilar" : line
         }
     }
+}
+
+/// En dröm: vad den handlade om, och hur många minnen som ordnades under tiden.
+struct Dream: Codable, Equatable, Sendable {
+    var text: String
+    var at: Date
+    var kept: Int
+    var dropped: Int
+}
+
+/// Något boten ska höra av sig om utöver rutinen.
+struct Plan: Codable, Identifiable, Equatable, Sendable {
+    var id: Int
+    var at: Date
+    var text: String
+    /// Användaren bad om det. Annars kom boten på det själv.
+    var asked: Bool
 }
 
 struct Memory: Codable, Identifiable, Equatable, Sendable {
@@ -47,15 +77,18 @@ struct BotDetail: Decodable, Equatable, Sendable {
     var bot: Bot
     var draft: BotDraft
     var memory: [Memory]
+    var plans: [Plan]
 
-    private enum Key: String, CodingKey { case memory }
+    private enum Key: String, CodingKey { case memory, wakes }
 
-    init(bot: Bot, draft: BotDraft, memory: [Memory]) { (self.bot, self.draft, self.memory) = (bot, draft, memory) }
+    init(bot: Bot, draft: BotDraft, memory: [Memory], plans: [Plan] = []) { (self.bot, self.draft, self.memory, self.plans) = (bot, draft, memory, plans) }
 
     init(from decoder: Decoder) throws {
         bot = try Bot(from: decoder)
         draft = try BotDraft(from: decoder)
-        memory = try decoder.container(keyedBy: Key.self).decodeIfPresent([Memory].self, forKey: .memory) ?? []
+        let box = try decoder.container(keyedBy: Key.self)
+        memory = try box.decodeIfPresent([Memory].self, forKey: .memory) ?? []
+        plans = try box.decodeIfPresent([Plan].self, forKey: .wakes) ?? []
     }
 }
 
@@ -67,17 +100,20 @@ struct BotDraft: Codable, Equatable, Sendable {
     var job: String
     /// Måndag är 1. Nil betyder ingen rutin.
     var days: [Int]?
-    var time: String?
+    /// Klockslagen gäller alla dagarna.
+    var times: [String]?
     var remembers: String?
     var asks: String?
+    /// Hur gärna den hör av sig på eget initiativ: 0 aldrig, 1 lagom, 2 ofta.
+    var drive: Int?
 
     var animal: Animal { Animal(rawValue: figure) ?? .uggla }
-    var when: String { Routine.describe(days, time) }
+    var when: String { Routine.describe(days, times) }
 
-    private enum Key: String, CodingKey { case name, role, figure, job, days, time, remembers, asks }
+    private enum Key: String, CodingKey { case name, role, figure, job, days, times, remembers, asks, drive }
 
-    init(name: String, role: String, figure: String, job: String, days: [Int]? = nil, time: String? = nil, remembers: String? = nil, asks: String? = nil) {
-        (self.name, self.role, self.figure, self.job, self.days, self.time, self.remembers, self.asks) = (name, role, figure, job, days, time, remembers, asks)
+    init(name: String, role: String, figure: String, job: String, days: [Int]? = nil, times: [String]? = nil, remembers: String? = nil, asks: String? = nil, drive: Int? = nil) {
+        (self.name, self.role, self.figure, self.job, self.days, self.times, self.remembers, self.asks, self.drive) = (name, role, figure, job, days, times, remembers, asks, drive)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -88,9 +124,10 @@ struct BotDraft: Codable, Equatable, Sendable {
         try c.encode(job, forKey: .job)
         // Null tar bort rutinen. Saknas fälten låter servern den vara.
         try c.encode(days, forKey: .days)
-        try c.encode(time, forKey: .time)
+        try c.encode(times.map(Routine.tidy), forKey: .times)
         try c.encodeIfPresent(remembers, forKey: .remembers)
         try c.encodeIfPresent(asks, forKey: .asks)
+        try c.encodeIfPresent(drive, forKey: .drive)
     }
 }
 
@@ -100,8 +137,21 @@ enum Routine {
     static let names = ["Måndagar", "Tisdagar", "Onsdagar", "Torsdagar", "Fredagar", "Lördagar", "Söndagar"]
     private static let short = ["mån", "tis", "ons", "tors", "fre", "lör", "sön"]
 
-    static func describe(_ days: [Int]?, _ time: String?) -> String {
-        guard let time, let days = days.map({ Set($0.filter { (1...7).contains($0) }).sorted() }), !days.isEmpty else { return "" }
+    /// Så många gånger om dagen kan en rutin köras.
+    static let most = 6
+
+    /// I ordning och utan dubbletter.
+    static func tidy(_ times: [String]) -> [String] { Set(times).sorted() }
+
+    /// En tid till, en som inte redan används och helst senare på dagen.
+    static func another(_ times: [String]) -> String? {
+        guard times.count < most else { return nil }
+        let free = ["08.00", "12.00", "18.00", "21.00", "15.00", "10.00", "06.00"].filter { !times.contains($0) }
+        return free.first { $0 > (times.max() ?? "") } ?? free.first
+    }
+
+    static func describe(_ days: [Int]?, _ times: [String]?) -> String {
+        guard let times = times.map(tidy), let last = times.last, let days = days.map({ Set($0.filter { (1...7).contains($0) }).sorted() }), !days.isEmpty else { return "" }
         let what: String
         switch days {
         case [1, 2, 3, 4, 5, 6, 7]: what = "Varje dag"
@@ -112,7 +162,7 @@ enum Routine {
             let words = days.map { short[$0 - 1] }.joined(separator: ", ")
             what = words.prefix(1).uppercased() + words.dropFirst()
         }
-        return what + " " + time
+        return what + " " + (times.count > 1 ? times.dropLast().joined(separator: ", ") + " och " : "") + last
     }
 
     /// "07.30" som timme och minut.
@@ -129,6 +179,10 @@ enum Routine {
         let part = calendar.dateComponents([.hour, .minute, .weekday], from: date), clock = time(part.hour ?? 0, part.minute ?? 0)
         if days <= 0 { return clock }
         if days == 1 { return "i morgon " + clock }
+        if days > 13 {
+            let day = calendar.dateComponents([.day, .month], from: date)
+            return "\(day.day ?? 1) \(Chat.months[(day.month ?? 1) - 1]) \(clock)"
+        }
         // Hos Apple är söndag dag 1.
         let name = names[((part.weekday ?? 2) + 5) % 7].lowercased().dropLast(2)
         return (days < 7 ? "på " : "nästa ") + name + " " + clock
@@ -137,9 +191,21 @@ enum Routine {
 
 /// Något som hände vid sidan av svaret.
 struct Note: Codable, Equatable, Hashable, Sendable {
-    /// minns, glömde, rutin eller hjälpare.
+    /// minns, glömde, rutin, påminner, återkommer, avbokat, initiativ eller hjälpare.
     var sort: String
     var text: String
+
+    /// Raden i chatten. När boten har planerat något själv visas bara när, för resten är en lapp till den själv.
+    var words: String {
+        switch sort {
+        case "glömde": "Glömde en sak som inte stämmer längre"
+        case "påminner": "Påminner " + text
+        case "återkommer": "Hör av sig " + (text.range(of: ": ").map { String(text[..<$0.lowerBound]) } ?? text)
+        case "avbokat": "Tog bort något inplanerat"
+        case "initiativ", "hjälpare": text
+        default: "Minns: " + text
+        }
+    }
 }
 
 /// En hjälpare som undersöker en del av en stor fråga.

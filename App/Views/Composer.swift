@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 /// Skrivfältet. Ser likadant ut på alla skärmar: texten överst, knapparna under.
 struct Composer: View {
     @Environment(Store.self) private var store
+    let id: String
+    var bot: Bot?
     @FocusState.Binding var writing: Bool
     @State private var picking = false
     @State private var choosing = false
@@ -13,10 +15,9 @@ struct Composer: View {
     @State private var chosen: [PhotosPickerItem] = []
 
     var body: some View {
-        @Bindable var store = store
         VStack(alignment: .leading, spacing: 4) {
             if !store.files.isEmpty || !store.photos.isEmpty { Waiting() }
-            TextField("", text: $store.draft, prompt: Text(hint).foregroundStyle(Look.muted), axis: .vertical)
+            TextField("", text: Binding(get: { store.drafts[id] ?? "" }, set: { store.drafts[id] = $0.isEmpty ? nil : $0 }), prompt: Text(hint).foregroundStyle(Look.muted), axis: .vertical)
                 .lineLimit(1...6)
                 .focused($writing)
                 .foregroundStyle(Look.text)
@@ -37,7 +38,7 @@ struct Composer: View {
                 .accessibilityLabel("Kamera")
                 .accessibilityHint("Håll inne för att välja en bild eller en fil")
                 Spacer(minLength: 0)
-                if store.turn == nil {
+                if store.turns[id] == nil {
                     RoundButton(label: "Skicka", icon: .up, kind: .main) {
                         writing = false
                         store.send()
@@ -76,8 +77,7 @@ struct Composer: View {
     }
 
     private var hint: String {
-        if let bot = store.bot { return "Skriv till " + bot.name }
-        return store.mode == .kod && store.isEmpty ? "Vad ska vi bygga?" : "Skriv till Nous"
+        "Skriv till " + (bot?.name ?? "Nous")
     }
 
     private func shoot() {

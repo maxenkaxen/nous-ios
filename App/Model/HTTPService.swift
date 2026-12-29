@@ -38,6 +38,8 @@ struct HTTPService: Service {
     func run(_ id: String) async throws { _ = try await call("POST", "api/bottar/\(id)/kor") }
     func deleteBot(_ id: String) async throws { _ = try await call("DELETE", "api/bottar/\(id)") }
     func forget(_ memory: Int) async throws { _ = try await call("DELETE", "api/minnen/\(memory)") }
+    func dream(_ id: String) async throws { _ = try await call("POST", "api/bottar/\(id)/drom") }
+    func cancel(_ plan: Int) async throws { _ = try await call("DELETE", "api/planer/\(plan)") }
 
     func suggest(_ text: String, earlier: BotDraft?) async throws -> BotDraft {
         struct Wish: Encodable { let text: String; let earlier: BotDraft? }

@@ -17,8 +17,6 @@ struct Motion {
     var spark: Dot?
     var dots: [Dot] = []
     var stars: [Dot] = []
-    /// Passarens prickade linje: från x, till x, y.
-    var dashed: (from: Double, to: Double, y: Double)?
     var pearl: Dot?
     var place: (Stroke, Double, Double, Int) -> Point
     var fade: (Stroke) -> Double = { _ in 1 }
@@ -45,7 +43,6 @@ extension Motif {
         case .hands: Self.hands(now)
         case .think: Self.think(now)
         case .lant: Self.lantern(now)
-        case .comp: Self.compass(now)
         case .icar: Self.icarus(now)
         case .shell: Self.shell(now)
         case .doodle: Self.doodle(now)
@@ -122,29 +119,6 @@ extension Motif {
             })
     }
 
-    private static func compass(_ now: Moment) -> Motion {
-        let t = now.time, c = 0.5 - 0.5 * cos(t * 1.25), d = 0.24 * c, half = 0.823 - d
-        let dy = 912 - 320 * cos(half) - 694, sw = 5 * sin(t * 0.62), foot = 320 * sin(half)
-        return Motion(
-            glow: Dot(x: 614 + sw, y: 694 + dy, radius: 130, opacity: 0.65 + 0.35 * c),
-            dashed: (612 + sw - foot, 612 + sw + foot, 926),
-            place: { s, x, y, _ in
-                switch s.group {
-                case "arc": return Point(x: x, y: y)
-                case "ray":
-                    let r = hypot(x - 615, y - 350), k = 1 + 0.05 * sin(t * 2.4 - Double(s.index) * 0.7) * ((r - 200) / 46)
-                    return Point(x: 615 + (x - 615) * k, y: 350 + (y - 350) * k)
-                case "legl", "legr":
-                    let q = turn(x, y, around: 612, 694, by: s.group == "legl" ? -d : d)
-                    return Point(x: q.x + sw, y: q.y + dy)
-                default:
-                    let w = Ease.smooth((y - 372) / 230)
-                    return Point(x: x + sw * w, y: y + dy * w)
-                }
-            })
-    }
-
-    /// Fjädrarna: när i fallet de är, var de tecknats och var de faller.
     private static let feathers: [(phase: Double, x: Double, y: Double, fall: Double)] = [(0.45, 466, 262, 452), (0.8, 430, 444, 420), (0.12, 590, 160, 566)]
 
     private static func feather(_ s: Stroke) -> Int? {

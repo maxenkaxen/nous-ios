@@ -41,7 +41,6 @@ final class ArtTests: XCTestCase {
         case .glow(let c, let r, let o): return ("glow", [o, c.x, c.y, r])
         case .fill(let p, let o): return ("fill", [o, Double(p.count)] + flat(p.enumerated().filter { $0.offset % 7 == 0 }.map(\.element)))
         case .dot(let c, let r, let o): return ("dot", [o, c.x, c.y, r])
-        case .dashed(let a, let b, let o): return ("dashed", [o] + flat([a, b]))
         case .pearl(let c, let r, let o): return ("pearl", [o, c.x, c.y, r])
         }
     }
@@ -49,7 +48,7 @@ final class ArtTests: XCTestCase {
     func testEveryShapeMatchesTheOriginal() throws {
         let gallery = try Gallery(file("nous-art"))
         let cases = try JSONDecoder().decode([Case].self, from: file("motor-facit"))
-        XCTAssertGreaterThan(cases.count, 40)
+        XCTAssertGreaterThan(cases.count, 30)
         for c in cases {
             let label = "\(c.prev ?? "") \(c.name) t=\(c.t) m=\(c.m ?? 1)"
             var scene = ArtScene(motif: try XCTUnwrap(Motif(rawValue: c.name)), frame: c.box.frame)

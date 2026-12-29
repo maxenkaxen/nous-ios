@@ -2,7 +2,7 @@
 # Stegen i bygget. Resultaten läggs på egna grenar: app, appfel, bygglogg och bilder.
 set -euo pipefail
 # Filer som påverkar hur appen ser ut. Ändras någon av dem tas nya bilder.
-SYNLIGT='^(App/(Views|Art|Fonts|Assets\.xcassets)/|App/(Look|NousApp)\.swift|App/Model/(Demo|Blocks|Quill|Bot)\.swift|Shared/|Island/|project\.yml)'
+SYNLIGT='^(App/(Views|Art|Fonts|Assets\.xcassets)/|App/(Look|NousApp)\.swift|App/Model/(Demo|Blocks|Quill|Bot|Greeting)\.swift|Shared/|Island/|UITests/|project\.yml)'
 
 case "$1" in
   forbered)
@@ -81,7 +81,7 @@ case "$1" in
     while vanta vy.txt; do
       VY=$(cat "$DATA/vy.txt"); [ "$VY" = slut ] && break
       # De här visar att texten och teckningen skrivs streck för streck.
-      if [ "$VY" = soker ]; then for i in $(seq -w 1 8); do foto "$N-$VY-skrivs-$i"; done; sleep 4; fi
+      case "$VY" in soker|bottar) for i in 1 2 3 4 5; do foto "$N-$VY-skrivs-$i"; done; sleep 3 ;; esac
       foto "$N-$VY"
       rm -f "$DATA/vy.txt"
       N=$((N+1))
@@ -90,17 +90,24 @@ case "$1" in
     # Dynamic Island syns först när appen har lämnats.
     oppna -vy on; vanta on.txt || true; sleep 4; foto on-framme
     echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
-    xcrun simctl launch "$ID" com.apple.Preferences; sleep 6; foto on-kompakt
+    xcrun simctl launch "$ID" com.apple.Preferences; sleep 6; foto on-kompakt; sleep 12; foto on-kompakt-senare
+    # Varför syns den inte? Bara raderna om Nous, från simulatorn.
+    xcrun simctl spawn "$ID" log show --last 1m --style compact --predicate 'eventMessage CONTAINS "se.nous"' 2>/dev/null | grep -iE 'activit|widget|error|fail' | cut -c1-300 | tail -60 > vyer/on-logg.txt || true
     xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Samma vy med stor text, för att se att inget trängs ihop.
     xcrun simctl ui "$ID" content_size accessibility-large
     oppna -vy foljdfraga; vanta start.txt || true; sleep 6; foto stor-text
     touch vyer/klart ;;
+  svep)
+    # shellcheck disable=SC2086
+    xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
+    tail -5 svep.log ;;
   samla)
     rm -rf ut; mkdir ut
     echo "$2 $GITHUB_RUN_NUMBER $GITHUB_SHA" > ut/status.txt
     bash "$0" logg test
-    cp vyer/*.png vyer/start.txt ut/ 2>/dev/null || true
+    bash "$0" logg svep
+    cp vyer/*.png vyer/*.txt ut/ 2>/dev/null || true
     [ -f vyer/klart ] || echo 'inga nya bilder, de senaste ligger på grenen bilder' >> ut/status.txt
     bash "$0" lagg bygglogg
     if [ -f vyer/klart ]; then rm -rf ut; mkdir ut; cp vyer/*.png ut/; bash "$0" lagg bilder; fi ;;

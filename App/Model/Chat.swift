@@ -1,6 +1,13 @@
 import Foundation
 
-enum Mode: String, Codable, Sendable { case chat, kod, bot }
+enum Mode: String, Codable, Sendable {
+    case chat, bot
+    /// Förr fanns ett läge för kod. De chattarna är vanliga chattar.
+    init(from decoder: Decoder) throws { self = Mode(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .chat }
+}
+
+/// Sidorna, från vänster till höger: chatten, listan med bottar och chatten med en av dem.
+enum Spot: Int, CaseIterable, Sendable { case chat, bots, bot }
 
 struct Message: Codable, Identifiable, Equatable, Sendable {
     /// `rutin` är en bot som började jobba av sig själv. Texten är då när.
@@ -148,9 +155,11 @@ extension Chat {
         switch days {
         case ...0: return String(format: "%02d.%02d", part.hour ?? 0, part.minute ?? 0)
         case 1: return "I går"
-        default: return "\(part.day ?? 1) " + ["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"][(part.month ?? 1) - 1]
+        default: return "\(part.day ?? 1) " + Self.months[(part.month ?? 1) - 1]
         }
     }
+
+    static let months = ["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"]
 }
 
 /// Chattlistans rubriker.

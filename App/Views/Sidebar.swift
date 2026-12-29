@@ -3,6 +3,7 @@ import SwiftUI
 /// Sidan med chattlistan bakom. Sidan skjuts åt höger när listan öppnas.
 struct Drawer<Page: View>: View {
     @Environment(AppModel.self) private var model
+    @Environment(Store.self) private var store
     @ViewBuilder let page: Page
     /// Nollas av sig själv, även om systemet avbryter dragningen.
     @GestureState(resetTransaction: Transaction(animation: .smooth(duration: 0.28))) private var pull = 0.0
@@ -40,7 +41,7 @@ struct Drawer<Page: View>: View {
         }
     }
 
-    /// Dra från vänsterkanten för att öppna, och var som helst för att stänga.
+    /// Dra från vänsterkanten för att öppna, och var som helst för att stänga. Hos en bot går man tillbaka i stället.
     private func drag(_ width: Double) -> some Gesture {
         DragGesture(minimumDistance: 20)
             .updating($pull) { drag, pull, _ in if counts(drag) { pull = Double(drag.translation.width) } }
@@ -51,7 +52,7 @@ struct Drawer<Page: View>: View {
     }
 
     private func counts(_ drag: DragGesture.Value) -> Bool {
-        (model.drawer || drag.startLocation.x < 32) && abs(drag.translation.width) > abs(drag.translation.height)
+        (model.drawer || (drag.startLocation.x < 32 && store.spot != .bot)) && abs(drag.translation.width) > abs(drag.translation.height)
     }
 }
 
@@ -73,7 +74,7 @@ private struct Sidebar: View {
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
-            Tabs(chosen: section) { section = $0 }.padding(.bottom, 12)
+            Tabs(at: section == .bot ? 1 : 0) { new in withAnimation(.smooth(duration: 0.25)) { section = new } }.padding(.bottom, 12)
             HStack(spacing: 10) {
                 Icon(.search, size: 19).foregroundStyle(Look.text)
                 TextField("", text: $query, prompt: Text("Sök").foregroundStyle(Look.muted)).foregroundStyle(Look.text).tint(Look.accent).submitLabel(.search).accessibilityLabel("Sök bland chattar")
@@ -90,10 +91,12 @@ private struct Sidebar: View {
                         if section == .bot {
                             action("Skapa en bot", .plus) { model.making = true }
                             ForEach(store.bots) { botRow($0) }
-                        } else { action(section == .kod ? "Nytt projekt" : "Ny chatt", section == .kod ? .code : .new) { store.startNew(section) } }
-                        ForEach(ChatGroup.group(store.chats(in: section))) { group in
-                            Text(group.name).font(.ink(.label)).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
-                            ForEach(group.chats) { row($0) }
+                        } else {
+                            action("Ny chatt", .new) { store.startNew() }
+                            ForEach(ChatGroup.group(store.chats)) { group in
+                                Text(group.name).font(.ink(.label)).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
+                                ForEach(group.chats) { row($0) }
+                            }
                         }
                     } else {
                         let found = store.found(query)
@@ -140,7 +143,7 @@ private struct Sidebar: View {
             Task { await store.open(bot.id) }
         } label: {
             HStack(spacing: 12) {
-                AnimalView(animal: bot.animal, mood: bot.mood, size: 40, weight: 1.3)
+                AnimalView(animal: bot.animal, mood: bot.mood(), size: 40, weight: 1.3)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bot.name).foregroundStyle(Look.text).lineLimit(1)
                     Text(bot.role).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1)

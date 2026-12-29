@@ -1,51 +1,49 @@
 import SwiftUI
 
+/// Chatten, listan med bottar och en bots chatt, bredvid varandra.
 struct ChatPage: View {
+    @Environment(AppModel.self) private var model
     @Environment(Store.self) private var store
     @FocusState private var writing: Bool
     @State private var quill = Quill()
     @Environment(\.accessibilityReduceMotion) private var calm
 
-    private enum Face: Equatable { case fresh, waiting, lost, talk, bots }
-
-    private var face: Face {
-        if store.bot != nil { return .talk }
-        if store.mode == .bot { return .bots }
-        if let turn = store.turn, store.shown.count == 1, turn.stage != .answering, turn.text.isEmpty, turn.helpers.isEmpty { return .waiting }
-        if store.lost[store.current] != nil, store.shown.count == 1 { return .lost }
-        if store.isEmpty { return store.offline ? .lost : .fresh }
-        return .talk
-    }
+    /// Flikarna står kvar mellan en tom chatt och listan med bottar. I ett samtal behövs platsen till annat.
+    private var tabbed: Bool { store.face(store.chatID) == .fresh && !writing }
 
     var body: some View {
+        let pager = model.pager
         VStack(spacing: 0) {
-            ChatHeader()
-            ZStack {
-                switch face {
-                case .fresh: FreshView(writing: writing)
-                case .waiting: WaitingView()
-                case .lost: LostView()
-                case .talk: Transcript(quill: quill)
-                case .bots: BotsPage()
+            ChatHeader(spot: pager.heading, stirred: writing)
+            ZStack(alignment: .top) {
+                ForEach(pager.shown, id: \.self) { spot in
+                    Sliding(spot: spot) { page(spot).frame(maxWidth: .infinity, maxHeight: .infinity) }.transition(.identity)
                 }
+                if tabbed || store.spot != .chat || pager.beside != nil { TabBar(stays: tabbed).transition(.opacity) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.opacity)
             .contentShape(.rect)
-            // Tryck eller dra nedåt ovanför skrivfältet tar ner tangentbordet. Knappar och länkar fungerar som vanligt.
-            .simultaneousGesture(TapGesture().onEnded { writing = false }, isEnabled: writing)
-            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 40, abs($0.translation.width) < 60 { writing = false } }, isEnabled: writing && face != .talk)
-            if let notice = store.notice { NoticeRow(text: notice) }
-            if face != .lost, face != .bots { Composer(writing: $writing) }
+            .gesture(Swipe { start, way in
+                // Från vänsterkanten öppnas chattlistan, utom hos en bot. Där går man tillbaka.
+                !writing && !model.drawer && pager.can(way) && (start.x >= 32 || store.spot == .bot)
+            } moved: { pager.drag($0) } ended: { pager.drop($0, speed: $1, calm: calm) })
+            .onGeometryChange(for: Double.self) { Double($0.size.width) } action: { if $0 > 0 { pager.width = $0 } }
         }
-        .animation(.smooth(duration: 0.35), value: face)
         .animation(.smooth(duration: 0.35), value: writing)
-        .animation(.smooth(duration: 0.25), value: store.notice)
+        .animation(.smooth(duration: 0.35), value: tabbed)
         .onChange(of: store.current) { writing = false }
         .onChange(of: store.turn?.ask.id) { _, new in if new != nil { follow(from: 0) } }
         .onChange(of: store.current) { follow(from: store.turn?.text.count ?? 0) }
         .task(id: quill.chat) { await write() }
         .task { if Demo.page == .skriver { writing = true } }
+    }
+
+    @ViewBuilder private func page(_ spot: Spot) -> some View {
+        switch spot {
+        case .chat: TalkPage(id: store.chatID, quill: quill, writing: $writing)
+        case .bots: BotsPage(drawn: model.pager.draws)
+        case .bot: if let bot = store.bots.first(where: { $0.id == store.botID }) { TalkPage(id: bot.id, bot: bot, quill: quill, writing: $writing) }
+        }
     }
 
     private func follow(from count: Int) {
@@ -64,7 +62,82 @@ struct ChatPage: View {
     }
 }
 
-private struct NoticeRow: View {
+/// Flikarna ovanför sidorna. De ligger still mellan chatten och bottarna, och följer annars med listan ut.
+private struct TabBar: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var calm
+    /// Sidan med chatten har också flikar just nu.
+    let stays: Bool
+
+    var body: some View {
+        let pager = model.pager, list = pager.place(.bots)
+        Tabs(at: stays ? Ease.clamp(-pager.place(.chat) / pager.width) : 1) { pager.go($0 == .chat ? .chat : .bots, calm: calm) }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .modifier(Slide(x: stays ? min(0, list) : list))
+    }
+}
+
+/// Lämnar plats åt flikarna.
+struct TabSpace: View {
+    var body: some View { Tabs(at: 0) { _ in }.hidden().padding(.top, 8).accessibilityHidden(true) }
+}
+
+extension Store {
+    enum Face: Equatable { case fresh, waiting, lost, talk }
+
+    /// Hur en vanlig chatt ser ut just nu.
+    func face(_ id: String) -> Face {
+        let count = messages[id]?.count ?? 0
+        if let turn = turns[id], count == 1, turn.stage != .answering, turn.text.isEmpty, turn.helpers.isEmpty { return .waiting }
+        if lost[id] != nil, count == 1 { return .lost }
+        if isEmpty(id) { return offline ? .lost : .fresh }
+        return .talk
+    }
+}
+
+/// En chatt med Nous eller med en bot.
+private struct TalkPage: View {
+    @Environment(Store.self) private var store
+    let id: String
+    var bot: Bot?
+    let quill: Quill
+    @FocusState.Binding var writing: Bool
+
+    private var face: Store.Face { bot == nil ? store.face(id) : .talk }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                switch face {
+                case .fresh: FreshView(id: id, writing: writing)
+                case .waiting: WaitingView(id: id)
+                case .lost: LostView()
+                case .talk: Transcript(id: id, bot: bot, stirred: writing, quill: quill)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(.opacity)
+            .contentShape(.rect)
+            // Tryck eller dra nedåt ovanför skrivfältet tar ner tangentbordet. Knappar och länkar fungerar som vanligt.
+            .simultaneousGesture(TapGesture().onEnded { writing = false }, isEnabled: writing)
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 40, abs($0.translation.width) < 60 { writing = false } }, isEnabled: writing && face != .talk)
+            if let notice = store.notice { NoticeRow(text: notice) }
+            if face != .lost { Composer(id: id, bot: bot, writing: $writing) }
+        }
+        .animation(.smooth(duration: 0.35), value: face)
+        .animation(.smooth(duration: 0.25), value: store.notice)
+        .task(id: bot?.id) {
+            // Boten kan somna, drömma eller vakna medan man tittar.
+            while bot != nil, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(store.bots.contains { $0.id == id && $0.state == .dreaming } ? 5 : 20))
+                if !Task.isCancelled, store.visible, store.turns[id] == nil { await store.refresh() }
+            }
+        }
+    }
+}
+
+struct NoticeRow: View {
     @Environment(Store.self) private var store
     let text: String
 
@@ -78,76 +151,90 @@ private struct NoticeRow: View {
     }
 }
 
-/// Rubriken, med vem som svarar och om kopplingen fungerar.
+/// Rubriken, med vem som svarar och om kopplingen fungerar. Hos en bot syns boten själv, och om den sover.
 struct ChatHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(Store.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var calm
+    let spot: Spot
+    /// Man skriver, och då är boten vaken.
+    let stirred: Bool
 
-    private var title: String { store.bot?.name ?? store.chat?.title ?? (store.mode == .chat ? "Nous" : store.mode.name) }
+    private var bot: Bot? { spot == .bot ? store.bot : nil }
+
+    private var title: String {
+        switch spot {
+        case .chat: store.chats.first { $0.id == store.chatID }?.title ?? "Nous"
+        case .bots: "Bottar"
+        case .bot: bot?.name ?? ""
+        }
+    }
 
     private var status: (color: Color, text: String) {
         switch store.link {
-        case .ok where store.bot != nil: (store.bot?.word.color ?? Look.good, store.bot?.role ?? "")
-        case .ok where store.mode == .bot && !store.bots.isEmpty: (store.bots.contains { $0.state == .asking } ? Look.warning : Look.good, summary)
-        case .ok: (Look.good, store.chosen.map { "\($0.name) · \($0.place)" } ?? "Ansluten")
-        case .retrying: (Look.warning, "Återansluter")
-        case .lost: (Look.warning, "Ingen kontakt")
+        case .ok:
+            if let bot { return (bot.word.color, stirred || store.turns[bot.id] != nil ? bot.role : bot.role + " · " + bot.word.text) }
+            if spot == .bots, !store.bots.isEmpty { return (store.bots.contains { $0.state == .asking } ? Look.warning : Look.good, summary) }
+            return (Look.good, store.chosen.map { "\($0.name) · \($0.place)" } ?? "Ansluten")
+        case .retrying: return (Look.warning, "Återansluter")
+        case .lost: return (Look.warning, "Ingen kontakt")
         }
     }
 
     /// Hur många bottar som gör något eller vill något.
     private var summary: String {
-        let working = store.bots.filter { $0.state == .working }.count, asking = store.bots.filter { $0.state == .asking }.count
-        let parts = [working > 0 ? "\(working) jobbar" : nil, asking > 0 ? "\(asking) vill dig något" : nil].compactMap { $0 }
-        return parts.isEmpty ? "Alla är klara" : parts.joined(separator: ", ")
+        let count = { (state: Bot.State) in store.bots.filter { $0.state == state }.count }
+        let working = count(.working), asking = count(.asking), dreaming = count(.dreaming)
+        let parts = [working > 0 ? "\(working) jobbar" : nil, asking > 0 ? "\(asking) vill dig något" : nil, dreaming > 0 ? "\(dreaming) drömmer" : nil].compactMap { $0 }
+        return parts.isEmpty ? (store.bots.allSatisfy { $0.sleeps() } ? "Alla sover" : "Alla är klara") : parts.joined(separator: ", ")
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            if store.bot != nil { RoundButton(label: "Alla bottar", icon: .back, kind: .ring) { store.startNew(.bot) } } else { RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true } }
-            VStack(spacing: 2) {
-                Text(title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
-                HStack(spacing: 6) {
-                    Circle().fill(status.color).frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text(status.text).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1)
+            if spot == .bot { RoundButton(label: "Alla bottar", icon: .back, kind: .ring) { model.pager.go(.bots, calm: calm) } } else { RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true } }
+            HStack(spacing: 14) {
+                if let bot { BotAnimal(bot: bot, size: 40, weight: 1.4, stirred: stirred || store.turns[bot.id] != nil) }
+                VStack(spacing: 2) {
+                    Text(title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 6) {
+                        Circle().fill(status.color).frame(width: 7, height: 7).accessibilityHidden(true)
+                        Text(status.text).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-            if let bot = store.bot {
-                RoundButton(label: "Om \(bot.name)", icon: .memory, kind: .ring) { model.looking = bot.id }
-            } else if store.mode == .bot {
-                RoundButton(label: "Skapa en bot", icon: .plus, kind: .ring) { model.making = true }
-            } else {
-                RoundButton(label: store.mode == .kod ? "Nytt projekt" : "Ny chatt", icon: .new, kind: .ring) { store.startNew(store.mode) }
+            .id(spot)
+            .transition(.opacity)
+            switch spot {
+            case .chat: RoundButton(label: "Ny chatt", icon: .new, kind: .ring) { store.startNew() }
+            case .bots: RoundButton(label: "Skapa en bot", icon: .plus, kind: .ring) { model.making = true }
+            case .bot: RoundButton(label: "Om \(bot?.name ?? "boten")", icon: .memory, kind: .ring) { model.looking = bot?.id }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .animation(.smooth(duration: 0.2), value: spot)
     }
 }
 
 private struct FreshView: View {
     @Environment(Store.self) private var store
+    let id: String
     let writing: Bool
 
     var body: some View {
-        let projects = store.chats(in: .kod).prefix(3)
         VStack(spacing: 0) {
-            if !writing { Tabs(chosen: store.mode) { store.startNew($0) }.padding(.horizontal, 24).padding(.top, 8).layoutPriority(3) }
+            if !writing { TabSpace().layoutPriority(3) }
             Spacer(minLength: 0)
-            ArtSlot(motif: store.mode == .kod ? .comp : .hands).padding(.top, store.mode == .kod && !writing ? 18 : 0).layoutPriority(1).padding(.bottom, writing ? 12 : store.mode == .kod ? 20 : 36)
-            if store.mode == .kod, !projects.isEmpty, !writing {
-                Projects(chats: Array(projects)).layoutPriority(2)
-            } else {
-            Headline(store.mode == .kod ? "Vad ska vi bygga?" : "Vad behöver du\nhjälp med?")
+            ArtSlot(motif: .hands).layoutPriority(1).padding(.bottom, writing ? 12 : 36)
+            Headline(Greeting.text(id))
                 .scaleEffect(writing ? 0.8 : 1)
                 .padding(.horizontal, 20)
                 .layoutPriority(2)
-            }
             Spacer(minLength: 0)
-            if store.mode == .chat, !writing, let latest = store.chats(in: .chat).first {
+            if !writing, let latest = store.chats.first {
                 Button { Task { await store.open(latest.id) } } label: {
                     HStack(spacing: 6) {
                         Text("Fortsätt med").foregroundStyle(Look.muted)
@@ -165,50 +252,16 @@ private struct FreshView: View {
     }
 }
 
-/// De senaste kodprojekten. Resten finns i listan.
-private struct Projects: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Store.self) private var store
-    let chats: [Chat]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Dina projekt").foregroundStyle(Look.muted).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if store.chats(in: .kod).count > chats.count {
-                    Button("Visa alla") { model.drawer = true }.foregroundStyle(Look.accent).frame(minHeight: 44)
-                }
-            }
-            .font(.ink(.label))
-            .frame(minHeight: 44)
-            ForEach(chats) { chat in
-                Button { Task { await store.open(chat.id) } } label: {
-                    HStack(spacing: 14) {
-                        Icon(.code, size: 22).foregroundStyle(Look.accent)
-                        Text(chat.title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(store.turns[chat.id] == nil ? chat.when() : "Skriver").font(.ink(.small)).foregroundStyle(store.turns[chat.id] == nil ? Look.muted : Look.good)
-                    }
-                    .frame(minHeight: 56)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(Press())
-                if chat.id != chats.last?.id { PenLine(weight: 1.2).fill(Look.pen.opacity(0.7)).frame(height: 3) }
-            }
-        }
-        .padding(.horizontal, 28)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-}
-
 /// Första frågan: då är skärmen ändå tom, och teckningen får vara stor.
 private struct WaitingView: View {
     @Environment(Store.self) private var store
+    let id: String
+
+    private var stage: Turn.Stage? { store.turns[id]?.stage }
 
     private var motif: Motif {
-        switch store.turn?.stage {
-        case .touching: store.mode == .kod ? .comp : .hands
+        switch stage {
+        case .touching: .hands
         case .searching: .lant
         default: .think
         }
@@ -216,10 +269,10 @@ private struct WaitingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let question = store.shown.first { Bubble(message: question).lineLimit(8).padding(.top, 12).layoutPriority(3) }
+            if let question = store.messages[id]?.first { Bubble(message: question).lineLimit(8).padding(.top, 12).layoutPriority(3) }
             Spacer(minLength: 40)
-            ArtSlot(motif: motif, touch: store.turn?.stage == .touching && store.mode == .chat, written: motif == .think || motif == .lant).layoutPriority(1)
-            Status(stage: store.turn?.stage).padding(.top, 24).layoutPriority(2)
+            ArtSlot(motif: motif, touch: stage == .touching, written: motif == .think || motif == .lant).layoutPriority(1)
+            Status(stage: stage).padding(.top, 24).layoutPriority(2)
             Spacer(minLength: 12)
         }
         .padding(.horizontal, 16)

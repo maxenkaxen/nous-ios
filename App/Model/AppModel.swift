@@ -9,6 +9,7 @@ final class AppModel {
     enum Page { case welcome, pair, chat }
 
     let store: Store
+    let pager: Pager
     private(set) var page: Page
     private(set) var pairing = false
     private(set) var pairingFault: String?
@@ -27,12 +28,14 @@ final class AppModel {
             archive = nil
             let service = Demo(page: demo)
             store = Store(service: service, shelf: .init(folder: .temporaryDirectory.appending(path: "demo")))
+            pager = Pager(store: store)
             page = demo == .valkommen ? .welcome : demo == .parkoppla ? .pair : .chat
             show(demo)
         } else {
             let archive = Archive(folder: .applicationSupportDirectory), service = Keys.load()
             self.archive = archive
             store = Store(service: service, shelf: Shelf(folder: .cachesDirectory.appending(path: "bilder")))
+            pager = Pager(store: store)
             page = service == nil ? .welcome : .chat
             if service != nil, let saved = archive.load() { store.restore(saved.overview, saved.messages) }
             store.onChange = { [weak store] in
@@ -140,12 +143,16 @@ final class AppModel {
                 await store.open("ackord")
                 ask("Skriv en vers till dem")
             case .skriver: store.draft = "Ge mig fyra ackord som är lätta"
-            case .kod: store.startNew(.kod)
             case .kodsvar: await store.open("tonart")
-            case .bottar: store.startNew(.bot)
+            case .svep:
+                // Halvvägs mellan sidorna.
+                try? await Task.sleep(for: .seconds(1))
+                pager.drag(-pager.width * 0.45)
+            case .bottar: store.go(.bots)
             case .bot: await store.open("rut")
+            case .sover: await store.open("ivar")
             case .skapa:
-                store.startNew(.bot)
+                store.go(.bots)
                 making = true
             case .botinfo:
                 await store.open("rut")

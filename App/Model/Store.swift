@@ -46,8 +46,10 @@ final class Store {
     private(set) var chats: [Chat] = []
     private(set) var brains: [Brain] = []
     private(set) var brain: String?
-    /// Chatten på skärmen. En ny chatt har ett nummer men finns inte i listan förrän första frågan skickats.
-    private(set) var current: String
+    /// Chatten på sidan Chatt, som är kvar medan man är hos bottarna. En ny chatt har ett nummer men finns inte i listan förrän första frågan skickats.
+    private(set) var chatID: String
+    /// Boten vars chatt är öppen. Nil betyder listan med alla bottar.
+    private(set) var botID: String?
     private(set) var mode = Mode.chat
     private(set) var messages: [String: [Message]] = [:]
     private(set) var turns: [String: Turn] = [:]
@@ -57,7 +59,8 @@ final class Store {
     private(set) var offline = false
     private(set) var notice: String?
     private(set) var unpaired = false
-    var draft = ""
+    /// Det man har börjat skriva, i varje chatt för sig.
+    var drafts: [String: String] = [:]
     var files: [Attachment] = []
     private(set) var photos: [Photo] = []
     private(set) var hits: [Hit] = []
@@ -82,26 +85,33 @@ final class Store {
         self.shelf = shelf
         self.pace = pace
         self.newID = newID
-        current = newID()
+        chatID = newID()
     }
 
+    /// Chatten eller boten på skärmen. Tom när listan med bottar visas.
+    var current: String { mode == .chat ? chatID : botID ?? "" }
+    var spot: Spot { mode == .chat ? .chat : bot == nil ? .bots : .bot }
+    var draft: String {
+        get { drafts[current] ?? "" }
+        set { if !current.isEmpty { drafts[current] = newValue.isEmpty ? nil : newValue } }
+    }
     /// Boten på skärmen. Nil i läget bot betyder listan med alla bottar.
-    var bot: Bot? { mode == .bot ? bots.first { $0.id == current } : nil }
+    var bot: Bot? { mode == .bot ? bots.first { $0.id == botID } : nil }
     var chat: Chat? { chats.first { $0.id == current } }
     var shown: [Message] { messages[current] ?? [] }
     var turn: Turn? { turns[current] }
-    var isEmpty: Bool { shown.isEmpty && turn == nil }
+    var isEmpty: Bool { isEmpty(current) }
+    func isEmpty(_ id: String) -> Bool { messages[id]?.isEmpty != false && turns[id] == nil }
     var chosen: Brain? { brains.first { $0.id == brain } ?? brains.first }
     enum Link: Equatable { case ok, retrying, lost }
     /// Kopplingen till servern, för sidhuvudet.
     var link: Link { turn?.retrying == true ? .retrying : offline ? .lost : .ok }
     var canSend: Bool { turn == nil && (!photos.isEmpty || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
-    /// Chattarna i en av sektionerna, senast använda först.
-    func chats(in mode: Mode) -> [Chat] { chats.filter { $0.mode == mode } }
     /// Vad en chatt heter, eller boten i den.
     func title(_ id: String) -> String { bots.first { $0.id == id }?.name ?? chats.first { $0.id == id }?.title ?? "Nous" }
     /// Svaret på en rutin går inte att göra om härifrån.
-    var canRedo: Bool { shown.last { $0.role != .nous }?.role == .du }
+    var canRedo: Bool { canRedo(current) }
+    func canRedo(_ id: String) -> Bool { messages[id]?.last { $0.role != .nous }?.role == .du }
 
     func knows(_ id: String) -> Bool { bots.contains { $0.id == id } || chats.contains { $0.id == id } }
 
@@ -140,24 +150,44 @@ final class Store {
             brain = new.brain
             bots = new.bots ?? []
             offline = false
-            let known = Set(chats.map(\.id)).union(bots.map(\.id)).union([current])
+            let known = Set(chats.map(\.id)).union(bots.map(\.id)).union([chatID])
             messages = messages.filter { known.contains($0.key) }
             onChange()
             for open in new.open ?? [] where turns[open.chat] == nil { join(open) }
         } catch { note(error) { self.offline = true } }
     }
 
-    func startNew(_ mode: Mode = .chat) {
-        if !isEmpty || lost[current] != nil || bot != nil { current = newID() }
-        self.mode = mode
+    /// En ny, tom chatt.
+    func startNew() {
+        if !isEmpty(chatID) || lost[chatID] != nil { chatID = newID() }
+        mode = .chat
         notice = nil
     }
 
-    func open(_ id: String) async {
-        guard let mode = bots.contains(where: { $0.id == id }) ? Mode.bot : chats.first(where: { $0.id == id })?.mode else { return }
-        current = id
-        self.mode = mode
+    /// Till sidan med chatten, där man lämnade den, eller till listan med bottar.
+    func go(_ spot: Spot) {
+        switch spot {
+        case .chat:
+            mode = .chat
+            if !shown.isEmpty { read(chatID) }
+        case .bots: (mode, botID) = (.bot, nil)
+        case .bot: return
+        }
         notice = nil
+    }
+
+    func open(_ id: String) async { if enter(id) { await load(id) } }
+
+    /// Byter chatt direkt. Falskt om den inte finns.
+    @discardableResult
+    func enter(_ id: String) -> Bool {
+        if bots.contains(where: { $0.id == id }) { (mode, botID) = (.bot, id) } else if chats.contains(where: { $0.id == id }) { (mode, chatID) = (.chat, id) } else { return false }
+        notice = nil
+        return true
+    }
+
+    /// Hämtar det som har sagts i chatten.
+    func load(_ id: String) async {
         guard let service, turns[id] == nil else { return }
         do {
             let new = try await service.messages(id)
@@ -176,7 +206,8 @@ final class Store {
             lost[id] = nil
             messages[id] = nil
             chats.removeAll { $0.id == id }
-            if current == id { current = newID() }
+            drafts[id] = nil
+            if chatID == id { chatID = newID() }
             onChange()
         } catch { note(error) { self.notice = "Chatten gick inte att ta bort. Försök igen." } }
     }
@@ -250,7 +281,8 @@ final class Store {
         turns[id] = nil
         lost[id] = nil
         messages[id] = nil
-        if current == id { current = newID() }
+        drafts[id] = nil
+        if botID == id { botID = nil }
         onTurn(id)
         onChange()
         return true

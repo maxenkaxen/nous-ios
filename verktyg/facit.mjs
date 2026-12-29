@@ -20,7 +20,7 @@ function record(scene) {
     arc(x, y, radius) { arc = [x, y, radius] },
     // Var sjunde punkt räcker och håller filen liten.
     fill() { out.push(arc ? ['dot', r(ctx.globalAlpha), ...arc.map(r)] : ['fill', r(ctx.globalAlpha), path.length, ...path.filter((_, i) => i % 7 === 0).flat().map(r)]) },
-    stroke() { if (arc) out.at(-1)[0] = 'pearl'; else out.push(['dashed', r(ctx.globalAlpha), ...path.flat().map(r)]) }
+    stroke() { if (arc) out.at(-1)[0] = 'pearl' }
   }
   NousArt.draw(ctx, scene, { line: 'linje', back: 'bak', glow: '1,2,3', px: scene.px })
   return out
@@ -28,10 +28,11 @@ function record(scene) {
 
 const box = { cx: 195, cy: 300, w: 340 }, small = { cx: 195, cy: 690, w: 132 }
 const scenes = []
-for (const name of NousArt.names) for (const t of [1, 3.37, 12.9]) scenes.push({ name, box, t, px: 1.45 })
+// Passaren finns kvar i förlagan, men appen använder den inte.
+for (const name of NousArt.names.filter(name => name !== 'comp')) for (const t of [1, 3.37, 12.9]) scenes.push({ name, box, t, px: 1.45 })
 scenes.push({ name: 'hands', box, t: 2, touch: 1, px: 1.45 }, { name: 'shell', box, t: 0.4, open: 0.3, show: 0.35, px: 1.45 }, { name: 'shell', box, t: 0.9, open: 0.8, show: 0.8, px: 1.45 },
   { name: 'hands', box: small, t: 1, px: 1.1, alpha: 0.6 })
-for (const [prev, name] of [['shell', 'hands'], ['hands', 'think'], ['think', 'lant'], ['lant', 'hands'], ['hands', 'comp'], ['comp', 'icar'], ['icar', 'shell']])
+for (const [prev, name] of [['shell', 'hands'], ['hands', 'think'], ['think', 'lant'], ['lant', 'hands'], ['hands', 'icar'], ['icar', 'shell']])
   for (const m of [0.1, 0.5, 0.9]) scenes.push({ prev, prevBox: small, prevTouch: 1, name, box, m, t: 2.2, open: 0.6, px: 1.45 })
 writeFileSync(at('Tests/motor-facit.json'), '[\n' + scenes.map(s => JSON.stringify({ ...s, shapes: record(s) })).join(',\n') + '\n]\n')
 console.log(scenes.length, 'lägen')

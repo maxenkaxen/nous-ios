@@ -82,9 +82,23 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+  # Sveper på riktigt i simulatorn. Tar en stund, så det körs bara när bygget tar bilder.
+  NousUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Nous }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Nous:
     build:
       targets: { Nous: all, NousIsland: all, NousTests: [test] }
     test:
       targets: [NousTests]
+  Svep:
+    build:
+      targets: { Nous: all, NousIsland: all, NousUITests: [test] }
+    test:
+      targets: [NousUITests]

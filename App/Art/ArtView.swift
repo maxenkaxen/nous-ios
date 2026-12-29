@@ -54,7 +54,6 @@ struct ArtSlot: View {
         case .hands: 1
         case .lant, .icar: 0.88
         case .shell: 0.8
-        case .comp: 0.64
         case .think, .doodle: 0.52
         }
     }
@@ -86,7 +85,7 @@ extension View {
     func artBehind() -> some View {
         backgroundPreferenceValue(SlotKey.self) { slot in
             GeometryReader { proxy in
-                ArtView(cue: slot.flatMap { slot in
+                Beside { ArtView(cue: slot.flatMap { slot in
                     let r = proxy[slot.bounds], ratio = (Gallery.shared.drawings[slot.motif]).map { $0.width / $0.height } ?? 1
                     // Platsen kan vara bredare än motivet när höjden tar slut. Är den för låg göms teckningen.
                     let width = min(Double(r.width), Double(r.height) * ratio)
@@ -95,10 +94,18 @@ extension View {
                 })
                 .mask {
                     LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.13), .init(color: .black, location: 0.87), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                }
+                } }
             }
         }
     }
+}
+
+/// Teckningen hör till sidan med chatten och följer med när den sveps åt sidan.
+private struct Beside<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let content: Content
+
+    var body: some View { content.modifier(Slide(x: model.page == .chat ? model.pager.place(.chat) : 0).ignoredByLayout()) }
 }
 
 /// Händerna som liten symbol.
@@ -132,11 +139,6 @@ extension GraphicsContext {
             fill(path, with: .color(Look.line.opacity(opacity)))
         case .dot(let center, let radius, let opacity):
             fill(round(center, radius), with: .color(Look.line.opacity(opacity)))
-        case .dashed(let from, let to, let opacity):
-            var path = Path()
-            path.move(to: cg(from))
-            path.addLine(to: cg(to))
-            stroke(path, with: .color(Look.line.opacity(opacity)), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [1, 5]))
         case .pearl(let center, let radius, let opacity):
             fill(round(center, radius), with: .color(Look.back.opacity(opacity)))
             stroke(round(center, radius), with: .color(Look.line.opacity(opacity)), lineWidth: 1.3)

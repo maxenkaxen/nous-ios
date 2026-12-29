@@ -2,7 +2,7 @@ import Foundation
 
 /// Påhittat innehåll för skärmbilder och prov: -demo -vy <namn>, och -stilla för linjer i vila.
 struct Demo: Service {
-    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, tanker, soker, chatt, foljdfraga, skriver, bild, kod, kodsvar, bottar, bot, skapa, botinfo, djup, on, kontakt, chattar }
+    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, svep, tanker, soker, chatt, foljdfraga, skriver, bild, kodsvar, bottar, bot, sover, skapa, botinfo, djup, on, kontakt, chattar }
 
     let page: Page
 
@@ -21,8 +21,8 @@ struct Demo: Service {
         for next in Page.allCases where next != .on {
             page = next
             show()
-            // Där ska det synas att orden och lyktan skrivs, så bilderna börjar direkt.
-            try? await Task.sleep(for: .seconds(next == .soker ? 0.5 : 5))
+            // Där ska det synas att orden, lyktan och djuren skrivs, så bilderna börjar direkt.
+            try? await Task.sleep(for: .seconds(next == .soker || next == .bottar ? 0.4 : 5))
             try? Data(next.rawValue.utf8).write(to: sign, options: .atomic)
             while FileManager.default.fileExists(atPath: sign.path), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
         }
@@ -71,27 +71,28 @@ struct Demo: Service {
 
     static let list = Overview(chats: [
         Chat(id: "ackord", title: "Lätta gitarrackord", mode: .chat, updated: .now),
-        Chat(id: "tonart", title: "Funktion som byter tonart", mode: .kod, updated: .now.addingTimeInterval(-60)),
-        Chat(id: "hemsida", title: "Hemsida åt kören", mode: .kod, updated: hours(26)),
+        Chat(id: "tonart", title: "Funktion som byter tonart", mode: .chat, updated: .now.addingTimeInterval(-60)),
         Chat(id: "blad", title: "Gula blad", mode: .chat, updated: hours(27)),
-        Chat(id: "packa", title: "Packlistan som app", mode: .kod, updated: hours(70)),
         Chat(id: "resan", title: "Packlista till resan", mode: .chat, updated: hours(72)),
         Chat(id: "himlen", title: "Varför himlen är blå", mode: .chat, updated: hours(96)),
         Chat(id: "middag", title: "Veckans middagar", mode: .chat, updated: hours(120))
     ], brains: [Brain(id: "moln", name: "Claude", place: "Molnet", ready: true), Brain(id: "dator", name: "Qwen3.5-9B", place: "Din dator", ready: false)], brain: "moln", bots: [
         Bot(id: "vera", name: "Vera", role: "Forskaren", figure: "uggla", on: true, when: "", state: .working, line: "Läser example.com om värmepumpar", at: .now),
-        Bot(id: "rut", name: "Rut", role: "Morgonbrevet", figure: "hare", on: true, when: "Vardagar 07.30", days: [1, 2, 3, 4, 5], time: "07.30", next: tomorrow, state: .done, line: "Mulet och två grader. Tågen går som de ska.", at: hours(3)),
-        Bot(id: "sixten", name: "Sixten", role: "Fyndaren", figure: "rav", on: true, when: "Varje dag 12.00", days: [1, 2, 3, 4, 5, 6, 7], time: "12.00", next: tomorrow, state: .asking, line: "Rom för 890 kr i mars. Ska jag hålla koll?", at: hours(5)),
-        Bot(id: "ivar", name: "Ivar", role: "Läxförhöret", figure: "snigel", on: true, when: "Vardagar 16.00", days: [1, 2, 3, 4, 5], time: "16.00", next: tomorrow, state: .waiting, line: "", at: hours(26))
+        Bot(id: "rut", name: "Rut", role: "Morgonbrevet", figure: "hare", on: true, when: "Vardagar 07.30 och 18.00", days: [1, 2, 3, 4, 5], times: ["07.30", "18.00"], next: tomorrow, state: .done, line: "Mulet och två grader. Tågen går som de ska.", at: hours(3)),
+        Bot(id: "sixten", name: "Sixten", role: "Fyndaren", figure: "rav", on: true, when: "Varje dag 12.00", days: [1, 2, 3, 4, 5, 6, 7], times: ["12.00"], next: tomorrow, state: .asking, line: "Rom för 890 kr i mars. Ska jag hålla koll?", at: hours(5)),
+        Bot(id: "ivar", name: "Ivar", role: "Läxförhöret", figure: "snigel", on: true, when: "Vardagar 16.00", days: [1, 2, 3, 4, 5], times: ["16.00"], next: tomorrow, state: .waiting, line: "Nio av tio rätt!", at: hours(26), dream: dream),
+        Bot(id: "alva", name: "Alva", role: "Vardagshjälpen", figure: "katt", on: true, when: "", state: .dreaming, line: "Skjortan är struken.", at: hours(4))
     ])
 
     private static var tomorrow: Date { Calendar.current.date(bySettingHour: 16, minute: 0, second: 0, of: .now.addingTimeInterval(86_400)) ?? .now }
 
-    static let draft = BotDraft(name: "Majken", role: "Middagskocken", figure: "bi", job: "Du föreslår tre enkla middagar i veckan och skriver en inköpslista till dem. Välj rätter som går att laga på en halvtimme, och ta inte samma rätt två veckor i rad.", days: [1, 3, 5], time: "18.00", remembers: "Vad du redan har lagat", asks: "Innan den ändrar listan")
+    private static let dream = Dream(text: "Jag drömde om en trappa av glosor. För varje rätt svar blev det ett steg till, och längst upp stod en skål med jordgubbar.", at: hours(2), kept: 2, dropped: 1)
 
-    static let detail = BotDetail(bot: list.bots![1], draft: BotDraft(name: "Rut", role: "Morgonbrevet", figure: "hare", job: "Du skriver ett kort morgonbrev med vädret, det senaste om rymden och om tågen strular.", days: [1, 2, 3, 4, 5], time: "07.30", remembers: "Vad du bryr dig om", asks: "Innan den ändrar tiden"), memory: [
+    static let draft = BotDraft(name: "Majken", role: "Middagskocken", figure: "bi", job: "Du föreslår tre enkla middagar i veckan och skriver en inköpslista till dem. Välj rätter som går att laga på en halvtimme, och ta inte samma rätt två veckor i rad.", days: [1, 3, 5], times: ["18.00"], remembers: "Vad du redan har lagat", asks: "Innan den ändrar listan", drive: 1)
+
+    static let detail = BotDetail(bot: { var bot = list.bots![1]; bot.dream = Dream(text: "Jag drömde om ett tåg som gick hela vägen till månen, och det var i tid.", at: hours(6), kept: 3, dropped: 1); return bot }(), draft: BotDraft(name: "Rut", role: "Morgonbrevet", figure: "hare", job: "Du skriver ett kort morgonbrev med vädret, det senaste om rymden och om tågen strular.", days: [1, 2, 3, 4, 5], times: ["07.30", "18.00"], remembers: "Vad du bryr dig om", asks: "Innan den ändrar tiden", drive: 1), memory: [
         Memory(id: 1, text: "Vill inte ha sport.", at: hours(50)), Memory(id: 2, text: "Åker tåg till jobbet på tisdagar och torsdagar.", at: hours(40)), Memory(id: 3, text: "Gillar teleskop mer än raketer.", at: hours(20))
-    ])
+    ], plans: [Plan(id: 1, at: tomorrow, text: "Ta med passet till jobbet", asked: true), Plan(id: 2, at: tomorrow.addingTimeInterval(86_400), text: "Fråga hur intervjun gick", asked: false)])
 
     static let texts: [String: [Message]] = [
         "ackord": [Message(id: "f1", role: .du, text: "Ge mig fyra ackord som är lätta att växla mellan", at: hours(1)), Message(id: "s1", role: .nous, text: chords, at: hours(1), brain: "Claude")],
@@ -104,6 +105,11 @@ struct Demo: Service {
                 Message(id: "s5", role: .nous, text: "Sport är struket.", at: hours(25), brain: "Claude", notes: [Note(sort: "minns", text: "Vill inte ha sport.")]),
                 Message(id: "f6", role: .rutin, text: "Vardagar 07.30", at: hours(3)),
                 Message(id: "s6", role: .nous, text: "**Mulet och två grader.** Det klarnar efter lunch.\n\nEtt nytt teleskop har skickat sina första bilder. Tågen går som de ska.", at: hours(3), brain: "Claude", sources: [Source(title: "Vädret i dag", url: "https://example.com/vader")])],
+        "ivar": [Message(id: "f7", role: .rutin, text: "Vardagar 16.00", at: hours(27)),
+                 Message(id: "s7", role: .nous, text: "Tio glosor i dag. Vad heter **jordgubbe** på spanska?", at: hours(27), brain: "Claude"),
+                 Message(id: "f8", role: .du, text: "Fresa. Jag har prov på torsdag!", at: hours(26)),
+                 Message(id: "s8", role: .nous, text: "Nio av tio rätt! Då tar vi de svåraste en gång till på onsdag, och på torsdag håller jag tummarna.", at: hours(26), brain: "Claude",
+                         notes: [Note(sort: "minns", text: "Har prov i spanska på torsdag."), Note(sort: "återkommer", text: "tors 31 dec. 16.00: Fråga hur provet gick"), Note(sort: "påminner", text: "i morgon 19.00: Lägg fram pennor och miniräknare")])],
         "tonart": [Message(id: "f2", role: .du, text: "Skriv en funktion som byter tonart på ett ackord", at: hours(1)), Message(id: "s2", role: .nous, text: code, at: hours(1), brain: "Claude")]
     ]
 
@@ -127,6 +133,8 @@ struct Demo: Service {
     func run(_ id: String) async throws {}
     func deleteBot(_ id: String) async throws {}
     func forget(_ memory: Int) async throws {}
+    func dream(_ id: String) async throws {}
+    func cancel(_ plan: Int) async throws {}
 
     func ask(_ ask: Ask) -> AsyncThrowingStream<Numbered, Error> {
         AsyncThrowingStream { out in
@@ -158,7 +166,7 @@ struct Demo: Service {
                 await say(1, .thinking)
                 var n = 2
                 try? await Task.sleep(for: .seconds(3))
-                let text = ask.mode == .kod ? Self.code : Self.chords
+                let text = Self.chords
                 for word in text.split(separator: " ", omittingEmptySubsequences: false) { await say(n, .text(word + " "), after: 0.03); n += 1 }
                 await say(n, .done(Message(id: "s" + ask.id, role: .nous, text: text, at: .now, brain: "Claude")))
                 out.finish()

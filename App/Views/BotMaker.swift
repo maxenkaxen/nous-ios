@@ -108,6 +108,7 @@ struct BotMaker: View {
     private static func rows(_ draft: BotDraft) -> [Row] {
         var out = [Row(icon: .clock, what: "När", text: draft.when.isEmpty ? "När du skriver till mig" : draft.when), Row(icon: .file, what: "Gör", text: draft.job)]
         if let text = draft.remembers, !text.isEmpty { out.append(Row(icon: .memory, what: "Minns", text: text)) }
+        if let drive = draft.drive, drive > 0 { out.append(Row(icon: .dream, what: "Själv", text: drive == 1 ? "Hör av sig när något är värt det" : "Hör gärna av sig, även utan att du frågar")) }
         if let text = draft.asks, !text.isEmpty { out.append(Row(icon: .copied, what: "Frågar", text: text)) }
         return out
     }

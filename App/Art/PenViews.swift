@@ -21,10 +21,16 @@ struct PenRing: Shape {
 /// En avdelare. Vågrät eller lodrät, efter ytans form.
 struct PenLine: Shape {
     var weight = 1.3
+    var show = 1.0
+
+    var animatableData: Double {
+        get { show }
+        set { show = newValue }
+    }
 
     func path(in rect: CGRect) -> Path {
         let upright = rect.height > rect.width
-        let points = Pen.wave(length: upright ? rect.height : rect.width, weight: weight)
+        let points = Pen.wave(length: upright ? rect.height : rect.width, weight: weight, show: show)
         return Path(upright ? points.map { Point(x: $0.y, y: $0.x) } : points, at: CGPoint(x: upright ? rect.midX : rect.minX, y: upright ? rect.minY : rect.midY))
     }
 }

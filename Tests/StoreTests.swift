@@ -43,6 +43,8 @@ private actor Script: Service {
     func run(_ id: String) { list.open = [Overview.Open(id: "rutin", chat: id)] }
     func deleteBot(_ id: String) { list.bots?.removeAll { $0.id == id } }
     func forget(_ memory: Int) {}
+    func dream(_ id: String) {}
+    func cancel(_ plan: Int) {}
     private func next(_ ask: Ask) -> [Step] { asks.append(ask); return scripts.isEmpty ? [.drop] : scripts.removeFirst() }
 
     nonisolated func ask(_ ask: Ask) -> AsyncThrowingStream<Numbered, Error> {
@@ -194,10 +196,10 @@ final class StoreTests: XCTestCase {
         store.draft = "Hej"
         store.send()
         let first = store.current
-        store.startNew(.kod)
+        store.startNew()
         XCTAssertNotEqual(store.current, first)
         XCTAssertTrue(store.isEmpty)
-        XCTAssertEqual(store.mode, .kod)
+        XCTAssertEqual(store.mode, .chat)
         await until("klar") { store.messages[first]?.last?.text == "Bakom" }
         // En tom chatt återanvänds.
         let empty = store.current
@@ -262,11 +264,33 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(shelf.load("../annan"))
     }
 
-    func testSectionsKeepTheirOwnChats() {
-        let store = store(Script()), chat = { (id: String, mode: Mode) in Chat(id: id, title: id, mode: mode, updated: .now) }
-        store.restore(Overview(chats: [chat("a", .chat), chat("b", .kod), chat("c", .chat)], brains: [], brain: nil), [:])
-        XCTAssertEqual(store.chats(in: .chat).map(\.id), ["a", "c"])
-        XCTAssertEqual(store.chats(in: .kod).map(\.id), ["b"])
+    func testTheChatIsStillThereAfterALookAtTheBots() async {
+        let service = Script([[.say(1, .done(answer("Ett")))]]), store = store(service)
+        let bot = Bot(id: "b1", name: "Rut", role: "", figure: "hare", on: true, when: "", state: .resting, line: "", at: .now)
+        store.restore(Overview(chats: [], brains: [], brain: nil, bots: [bot]), ["b1": [answer("Hej")]])
+        store.draft = "Hej"
+        store.send()
+        await until("klar") { store.turn == nil }
+        let chat = store.current
+        store.draft = "Halva frå"
+        XCTAssertEqual(store.spot, .chat)
+        store.go(.bots)
+        XCTAssertEqual(store.spot, .bots)
+        XCTAssertEqual(store.draft, "", "det man skrev i chatten följer inte med")
+        XCTAssertTrue(store.enter("b1"))
+        XCTAssertEqual(store.spot, .bot)
+        XCTAssertEqual(store.shown.map(\.text), ["Hej"])
+        XCTAssertFalse(store.enter("finns inte"))
+        store.draft = "Till Rut"
+        store.go(.bots)
+        XCTAssertNil(store.bot)
+        store.go(.chat)
+        XCTAssertEqual(store.current, chat)
+        XCTAssertEqual(store.shown.map(\.text), ["Hej", "Ett"])
+        XCTAssertEqual(store.draft, "Halva frå")
+        store.startNew()
+        XCTAssertNotEqual(store.current, chat)
+        XCTAssertEqual(store.draft, "")
     }
 
     /// Hela vägen: spara på telefonen, starta om utan nät och läs den gamla chatten.
@@ -325,7 +349,7 @@ final class StoreTests: XCTestCase {
     func testCreatingABotOpensItsChat() async {
         let service = Script([[.say(1, .thinking), .say(2, .done(answer("Hej, jag är Majken.")))]])
         let store = store(service)
-        store.startNew(.bot)
+        store.go(.bots)
         XCTAssertNil(store.bot)
         store.draft = "Hej"
         store.send()
@@ -334,13 +358,14 @@ final class StoreTests: XCTestCase {
         let trouble = await store.create(draft)
         XCTAssertNil(trouble)
         XCTAssertEqual(store.bot?.name, "Majken")
+        store.draft = "Hej"
         store.send()
         await until("svaret kom") { store.turn == nil && store.shown.last?.text == "Hej, jag är Majken." }
         XCTAssertTrue(store.chats.isEmpty, "en bot är ingen vanlig chatt")
         let id = store.current, asks = await service.asks
         XCTAssertEqual(asks.map(\.mode), [.bot])
         await until("läst") { await service.reads.last == id }
-        store.startNew(.bot)
+        store.go(.bots)
         XCTAssertNil(store.bot)
         XCTAssertNotEqual(store.current, id)
         let gone = await store.deleteBot(id)

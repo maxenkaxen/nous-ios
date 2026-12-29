@@ -35,4 +35,8 @@ protocol Service: Sendable {
     func run(_ id: String) async throws
     func deleteBot(_ id: String) async throws
     func forget(_ memory: Int) async throws
+    /// Låter boten drömma nu.
+    func dream(_ id: String) async throws
+    /// Tar bort något inplanerat.
+    func cancel(_ plan: Int) async throws
 }

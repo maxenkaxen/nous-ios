@@ -1,8 +1,8 @@
 import Foundation
 
-/// Motiven. Alla utom krumeluren finns i nous-art.json, med samma namn.
+/// Motiven. Alla utom krumeluren finns i nous-art.json, med samma namn. Passaren där används inte längre.
 enum Motif: String, CaseIterable, Sendable {
-    case hands, think, lant, comp, icar, shell, doodle
+    case hands, think, lant, icar, shell, doodle
 }
 
 /// En punkt i vanliga tal. CGPoint blandar in CGFloat, som gör formlerna svårlästa.
