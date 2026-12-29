@@ -15,7 +15,9 @@ struct Transcript: View {
                         if message.role == .du { Bubble(message: message) } else { Reply(message: message, last: message.id == store.shown.last?.id && store.turn == nil) }
                     }
                     if let turn = store.turn {
-                        if turn.stage == .answering { AnswerView(text: turn.text).padding(.horizontal, 4) } else { Pending(stage: turn.stage) }
+                        // Söker den mitt i svaret ska det som redan står där vara kvar.
+                        if !turn.text.isEmpty { AnswerView(text: turn.text).padding(.horizontal, 4) }
+                        if turn.stage != .answering { Pending(stage: turn.stage) }
                     } else if store.lost[store.current] != nil {
                         Fault(text: "Frågan kom inte fram.")
                     }

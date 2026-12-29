@@ -7,7 +7,7 @@ struct ChatPage: View {
     private enum Face: Equatable { case fresh, waiting, lost, talk }
 
     private var face: Face {
-        if let turn = store.turn, store.shown.count == 1, turn.stage != .answering { return .waiting }
+        if let turn = store.turn, store.shown.count == 1, turn.stage != .answering, turn.text.isEmpty { return .waiting }
         if store.lost[store.current] != nil, store.shown.count == 1 { return .lost }
         if store.isEmpty { return store.offline ? .lost : .fresh }
         return .talk
