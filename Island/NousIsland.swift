@@ -15,7 +15,7 @@ struct NousIsland: Widget {
             let state = context.state, animal = context.attributes.animal, since = context.attributes.since
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Figure(animal: animal, since: since, working: state.answer == nil).frame(width: 56, height: 56).padding(.leading, 4)
+                    Figure(animal: animal, since: since, working: state.answer == nil).frame(width: 46, height: 46).padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if state.answer == nil { Elapsed(since: since).foregroundStyle(Look.muted).padding(.trailing, 6) }
@@ -24,12 +24,13 @@ struct NousIsland: Widget {
                     Text(context.attributes.title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(state.answer ?? state.doing).font(.ink(.body)).foregroundStyle(Look.text).lineLimit(4).frame(maxWidth: .infinity, alignment: .leading).contentTransition(.opacity)
-                        if state.answer == nil { Crew(helpers: state.helpers) }
+                    // Ön har en högsta höjd och klipper det som inte får plats, så hjälparna är mindre här och texten kortare.
+                    let crew = state.answer == nil && !state.helpers.isEmpty
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(state.answer ?? state.doing).font(.ink(.body)).foregroundStyle(Look.text).lineLimit(crew ? 1 : 3).minimumScaleFactor(0.8).frame(maxWidth: .infinity, alignment: .leading).contentTransition(.opacity)
+                        if crew { Crew(helpers: state.helpers, size: 32) }
                     }
                     .padding(.horizontal, 10)
-                    .padding(.bottom, 6)
                 }
             } compactLeading: {
                 Figure(animal: animal, since: since, working: state.answer == nil).frame(width: 29, height: 29)
@@ -85,6 +86,7 @@ private struct LockCard: View {
 /// Hjälparna. Den som är klar har en hel ring runt sig.
 private struct Crew: View {
     let helpers: [Bool]
+    var size = 40.0
 
     var body: some View {
         if !helpers.isEmpty {
@@ -98,9 +100,9 @@ private struct Crew: View {
                             AnimalShape(animal: animal, part: .eyes(Gaze(y: done ? 0 : 0.6)), weight: 1.2)
                         }
                         .foregroundStyle(Look.line)
-                        .frame(width: 27, height: 27)
+                        .frame(width: size * 0.68, height: size * 0.68)
                     }
-                    .frame(width: 40, height: 40)
+                    .frame(width: size, height: size)
                 }
             }
             .accessibilityElement()
@@ -195,7 +197,7 @@ private extension Path {
 
 /// Ringen runt en hjälpare som är klar.
 private struct DoneRing: Shape {
-    func path(in rect: CGRect) -> Path { Path(lean: Pen.ring(width: rect.width, height: rect.height, radius: 20, start: 0.1, weight: 1.9, seed: 2), at: rect.origin) }
+    func path(in rect: CGRect) -> Path { Path(lean: Pen.ring(width: rect.width, height: rect.height, radius: rect.height / 2, start: 0.1, weight: 1.9, seed: 2), at: rect.origin) }
 }
 
 private struct AnimalShape: Shape {
