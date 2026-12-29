@@ -17,10 +17,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ github.event.workflow_run.id }}
       SHA: ${{ github.event.workflow_run.head_sha }}
+      GREN: ${{ github.event.workflow_run.head_branch }}
     steps:
       - run: |
           api() { gh api "repos/$GITHUB_REPOSITORY/$1" --jq "$2"; }
-          [ "$(api commits/main .sha)" = "$SHA" ] || { echo "Det finns en nyare version."; exit 0; }
+          [ "$(api "commits/$GREN" .sha)" = "$SHA" ] || { echo "Det finns en nyare version."; exit 0; }
           N=$(api "actions/runs/$RUN/jobs?per_page=50" '[.jobs[] | select((.steps | length) == 0)] | length')
           [ "$N" -gt 0 ] || { echo "Bygget fick en Mac, så felet är på riktigt."; exit 0; }
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
