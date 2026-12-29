@@ -49,11 +49,13 @@ Går före bilderna i `design/skarmar/` där de skiljer sig.
 - **Väntan:** stor teckning bara på tom skärm och vid första frågan. Vid följdfrågor en liten rörlig teckning i flödet.
 - **Mått:** inga fasta koordinater. Teckningen fyller den plats som är ledig och göms när tangentbordet tar platsen.
 - **Skrivfältet** är likadant överallt: texten överst och knapparna under. Ett tryck på kameran öppnar den, och håller man inne går det att välja en bild eller en fil. Nous söker på nätet när det behövs, utan knapp.
-- **Bottarna** är en egen flik. De ritas som djur ur `design/djur.json` med samma penna: ögonen läser när de jobbar, blinkar när de är vakna och är slutna när de sover. En bot har ett jobb, ett minne och högst en rutin.
+- **Bottarna** är en egen flik. De ritas som djur ur `design/djur.json` med samma penna: ögonen läser när de jobbar, blinkar när de är vakna och är slutna när de sover. En bot har ett jobb, ett minne, valda dagar och upp till flera klockslag. Den kan också höra av sig på eget initiativ, och hur ofta väljer man själv. I botens egen chatt syns det när den sover, och när den sover drömmer den: då städar den minnet och förbereder sådant som kommer.
 - **Djupdykning:** Nous delar upp en stor fråga på hjälpare, som syns som djur på varsin gren med vad de gör just nu.
 - **Dynamic Island och notiser** fungerar som i Duet. iOS håller en förfrågan öppen när appen stängs, och appen visar notisen när svaret kommer (`App/Background.swift`). Hinner den inte skickar servern notisen. Ön är tillägget i `Island/`.
 - **Väntan** börjar med en krumelur. Först efter drygt en sekund växer den till Tänkaren eller lyktan, så att snabba svar slipper vänta på teckningen.
-- **Kod** är en egen sektion med egna projekt, bredvid Chatt.
+- **Chatt och Bottar** ligger sida vid sida. Man sveper mellan dem eller trycker på flikarna, och det som kommer in ritar upp sig. Kod som egen sektion är borttagen.
+- **Hälsningen** i en ny chatt varierar med tid, veckodag och helg.
+- **Händerna:** Guds hand är ritad av efter målningen, så `design/nous-art.json` skiljer sig från bilderna.
 - **Svar** ligger direkt mot bakgrunden i full bredd. Bara frågor, kod och tabeller får en ruta.
 - **Sidhuvudet** visar vem som svarar och om kopplingen fungerar. Gamla chattar läses från en kopia på telefonen.
 
@@ -62,13 +64,13 @@ Går före bilderna i `design/skarmar/` där de skiljer sig.
 | Läge | Motiv | Text |
 |---|---|---|
 | Välkommen (första gången) | `shell`, snäckan ur Venus födelse | Hej, jag är Nous |
-| Ny chatt | `hands`, Adams skapelse | Vad behöver du hjälp med? |
+| Ny chatt | `hands`, Adams skapelse | En hälsning som varierar |
 | Chatt | inget, eller små händer under svaret | |
 | Tänker | `think`, Rodins Tänkaren | Tänker |
 | Söker på nätet | `lant`, Diogenes lykta | Söker på nätet, och vad den söker efter |
-| Kod | `comp`, Blakes hand med passaren | Vad ska vi bygga? |
+| Bottar | djuren ur `design/djur.json` | Varje bots namn och vad den gör nu |
 | Utan kontakt | `icar`, Ikaros ben i havet | Tappade kontakten |
-| Chattar | liten symbol av händerna | Sök, Ny chatt, Kod, listan, modellen |
+| Chattar | liten symbol av händerna | Sök, Ny chatt, listan, modellen |
 
 Stora teckningar visas bara när skärmen är tom eller när man väntar. De får aldrig ta plats från en pågående chatt.
 
