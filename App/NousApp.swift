@@ -8,11 +8,14 @@ struct NousApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // En ny modell i rundturen ska börja om från början.
+                .id(ObjectIdentifier(model))
                 .environment(model)
                 .environment(model.store)
                 .environment(\.stillArt, Demo.still)
                 .house()
                 .task { Demo.note() }
+                .task { await Demo.tour { model = AppModel() } }
                 .onOpenURL { model.open($0) }
         }
     }

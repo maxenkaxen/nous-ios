@@ -4,7 +4,7 @@ name: Bygg
 # när bygget startas för hand. Får bygget ingen Mac ställs det i kön igen av forsok-igen.yml.
 on:
   push:
-    branches: [main]
+    branches: [main, prov]
     paths-ignore: ['design/**', 'verktyg/**', '*.md']
   workflow_dispatch:
     inputs:
@@ -16,14 +16,14 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: bygg
+  group: bygg-${{ github.ref_name }}
   cancel-in-progress: true
 env:
   GH_TOKEN: ${{ github.token }}
   SNABBT: CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES
 jobs:
   mac:
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || (github.ref_name == 'prov' && 'macos-26') || 'macos-26-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

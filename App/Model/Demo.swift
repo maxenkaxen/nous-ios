@@ -6,12 +6,28 @@ struct Demo: Service {
 
     let page: Page
 
-    static let page: Page? = {
+    nonisolated(unsafe) static var page: Page? = {
         let words = ProcessInfo.processInfo.arguments
         guard words.contains("-demo") else { return nil }
         guard let at = words.firstIndex(of: "-vy"), at + 1 < words.count else { return .valkommen }
         return Page(rawValue: words[at + 1]) ?? .valkommen
     }()
+
+    /// Rundturen visar alla sidor i en enda start, för byggets bilder. Appen skriver sidans namn i Documents/vy.txt
+    /// när den har kommit till ro och går vidare när filen är borta.
+    @MainActor static func tour(_ show: () -> Void) async {
+        guard page != nil, ProcessInfo.processInfo.arguments.contains("-rundtur") else { return }
+        let sign = URL(fileURLWithPath: NSHomeDirectory() + "/Documents/vy.txt")
+        for next in Page.allCases where next != .on {
+            page = next
+            show()
+            // Där ska det synas att orden och lyktan skrivs, så bilderna börjar direkt.
+            try? await Task.sleep(for: .seconds(next == .soker ? 0.5 : 5))
+            try? Data(next.rawValue.utf8).write(to: sign, options: .atomic)
+            while FileManager.default.fileExists(atPath: sign.path), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        try? Data("slut".utf8).write(to: sign, options: .atomic)
+    }
 
     static let still = ProcessInfo.processInfo.arguments.contains("-stilla")
 
