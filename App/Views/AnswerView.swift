@@ -1,0 +1,147 @@
+import SwiftUI
+
+/// Ett svar direkt mot bakgrunden i full bredd. Bara kod och tabeller får en ruta.
+struct AnswerView: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(Block.parse(text).enumerated()), id: \.offset) { _, block in
+                BlockView(block: block)
+            }
+        }
+        .font(.body)
+        .lineSpacing(4)
+        .foregroundStyle(Look.text)
+        .tint(Look.accent)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static func inline(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}
+
+private struct BlockView: View {
+    let block: Block
+
+    var body: some View {
+        switch block {
+        case .text(let text): Text(AnswerView.inline(text))
+        case .heading(let text): Text(AnswerView.inline(text)).font(.headline).accessibilityAddTraits(.isHeader)
+        case .list(let items):
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(item.mark).foregroundStyle(Look.muted).monospacedDigit()
+                        Text(AnswerView.inline(item.text))
+                    }
+                    .padding(.leading, Double(item.depth) * 18)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        case .quote(let text):
+            Text(AnswerView.inline(text))
+                .foregroundStyle(Look.muted)
+                .padding(.leading, 14)
+                .overlay(alignment: .leading) { Capsule().fill(Look.edge).frame(width: 3) }
+        case .code(let language, let code): CodeView(language: language, code: code)
+        case .table(let head, let rows): TableView(head: head, rows: rows)
+        case .line: Rectangle().fill(Look.divider).frame(height: 1)
+        }
+    }
+}
+
+private struct CodeView: View {
+    let language: String
+    let code: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(language.isEmpty ? "kod" : language).font(.footnote).foregroundStyle(Look.muted)
+                Spacer()
+                CopyButton(label: "Kopiera koden", text: code)
+            }
+            .padding(.leading, 14)
+            ScrollView(.horizontal) {
+                Text(code)
+                    .font(.system(.subheadline, design: .monospaced))
+                    .fixedSize()
+                    .padding([.horizontal, .bottom], 14)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(Look.menu, in: .rect(cornerRadius: 16))
+        // Koden får gå nästan ända ut till skärmens kanter.
+        .padding(.horizontal, -10)
+    }
+}
+
+private struct TableView: View {
+    let head: [String]
+    let rows: [[String]]
+    private var titled: Bool { head.contains { !$0.isEmpty } }
+
+    var body: some View {
+        Group {
+            if head.count == 2 {
+                VStack(spacing: 0) {
+                    if titled { row(head).font(.footnote) }
+                    ForEach(Array(rows.enumerated()), id: \.offset) { i, cells in
+                        row(cells)
+                        if i < rows.count - 1 { Rectangle().fill(Look.divider).frame(height: 1) }
+                    }
+                }
+                .padding(.horizontal, 14)
+            } else {
+                ScrollView(.horizontal) {
+                    Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 10) {
+                        if titled { GridRow { ForEach(Array(head.enumerated()), id: \.offset) { _, cell in Text(AnswerView.inline(cell)).fontWeight(.semibold) } } }
+                        ForEach(Array(rows.enumerated()), id: \.offset) { _, cells in
+                            Rectangle().fill(Look.divider).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                            GridRow { ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in Text(AnswerView.inline(cell)) } }
+                        }
+                    }
+                    .padding(14)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .background(Look.card, in: .rect(cornerRadius: 16))
+        .padding(.horizontal, -10)
+    }
+
+    private func row(_ cells: [String]) -> some View {
+        // Grepp och nummer blir lättare att läsa med luft emellan.
+        let figures = cells[1].count > 3 && cells[1].allSatisfy { $0.isNumber || $0 == "x" }
+        return HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(AnswerView.inline(cells[0])).fontWeight(.semibold)
+            Spacer(minLength: 0)
+            Text(AnswerView.inline(cells[1])).monospacedDigit().tracking(figures ? 2.4 : 0).foregroundStyle(Look.muted).multilineTextAlignment(.trailing)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CopyButton: View {
+    let label: String
+    let text: String
+    @State private var done = false
+
+    var body: some View {
+        RoundButton(label: done ? "Kopierat" : label, icon: done ? "checkmark" : "square.on.square") {
+            UIPasteboard.general.string = text
+            done = true
+        }
+        .sensoryFeedback(.success, trigger: done) { _, new in new }
+        .task(id: done) {
+            guard done else { return }
+            try? await Task.sleep(for: .seconds(1.6))
+            done = false
+        }
+    }
+}

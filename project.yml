@@ -15,7 +15,9 @@ targets:
   Nous:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      - { path: design/nous-art.json, buildPhase: resources }
     info:
       path: Info.plist
       properties:
@@ -26,6 +28,9 @@ targets:
         UIUserInterfaceStyle: Dark
         UILaunchScreen:
           UIColorName: Start
+        # Så att webbläsaren kan öppna appen med parkopplingslänken.
+        CFBundleURLTypes:
+          - { CFBundleURLName: se.nous.app, CFBundleURLSchemes: [nous] }
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.nous.app

@@ -1,0 +1,161 @@
+import Foundation
+
+enum Mode: String, Codable, Sendable { case chat, kod }
+
+struct Message: Codable, Identifiable, Equatable, Sendable {
+    enum Role: String, Codable, Sendable { case du, nous }
+    var id: String
+    var role: Role
+    var text: String
+    var at: Date
+    /// Vilken hjärna som svarade.
+    var brain: String?
+    var stopped: Bool?
+    /// Varför svaret inte blev klart.
+    var fault: String?
+    var sources: [Source]?
+    /// Namnen på filerna som följde med frågan.
+    var files: [String]?
+}
+
+struct Source: Codable, Equatable, Sendable, Hashable {
+    var title: String
+    var url: String
+}
+
+/// En fil som text. Bilder kan Nous inte ta emot än.
+struct Attachment: Codable, Equatable, Sendable {
+    static let limit = 200_000
+    var name: String
+    var text: String
+}
+
+/// En chatt som innehåller det man söker efter.
+struct Hit: Codable, Equatable, Sendable, Identifiable {
+    var id: String
+    var snippet: String
+}
+
+struct Chat: Codable, Identifiable, Equatable, Sendable {
+    var id: String
+    var title: String
+    var mode: Mode
+    var updated: Date
+}
+
+/// En hjärna som kan svara, till exempel datorn hemma eller molnet.
+struct Brain: Codable, Identifiable, Equatable, Sendable {
+    var id: String
+    var name: String
+    var place: String
+    var ready: Bool
+}
+
+struct Overview: Codable, Equatable, Sendable {
+    var chats: [Chat]
+    var brains: [Brain]
+    /// Den valda hjärnan.
+    var brain: String?
+}
+
+struct Ask: Codable, Equatable, Sendable {
+    /// Appens eget nummer på frågan. Skickas samma igen efter ett avbrott hakar appen på samma svar.
+    var id: String
+    var chat: String
+    var text: String
+    var web: Bool
+    var mode: Mode
+    /// Gör om svaret på den här frågan i stället för att ställa en ny.
+    var redo: String?
+    var files: [Attachment]?
+    /// Sista händelsen som appen har sett.
+    var after = 0
+}
+
+/// Det som servern berättar medan den svarar.
+enum TurnEvent: Equatable, Sendable {
+    case title(String)
+    case thinking
+    case searching(String)
+    case text(String)
+    case done(Message)
+    case failed(String)
+}
+
+struct Numbered: Equatable, Sendable {
+    var number: Int
+    var event: TurnEvent
+}
+
+enum Wire {
+    static let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .millisecondsSince1970; return d }()
+    static let encoder: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .millisecondsSince1970; return e }()
+
+    /// En rad ur strömmen. Nil för tomma rader, livstecken och sorter som en äldre app inte känner till.
+    static func event(_ line: String) throws -> Numbered? {
+        guard !line.isEmpty else { return nil }
+        struct Row: Decodable { let nr: Int?; let sort: String; let text: String?; let svar: Message? }
+        let row = try decoder.decode(Row.self, from: Data(line.utf8))
+        let event: TurnEvent
+        switch row.sort {
+        case "titel": event = .title(row.text ?? "")
+        case "tänker": event = .thinking
+        case "söker": event = .searching(row.text ?? "")
+        case "svarar": event = .text(row.text ?? "")
+        case "klar":
+            guard let message = row.svar else { throw CocoaError(.coderReadCorrupt) }
+            event = .done(message)
+        case "fel": event = .failed(row.text ?? "Det gick inte att svara.")
+        default: return nil
+        }
+        return Numbered(number: row.nr ?? 0, event: event)
+    }
+}
+
+/// Chattlistans rubriker.
+struct ChatGroup: Equatable, Identifiable {
+    var id: String { name }
+    let name: String
+    let chats: [Chat]
+
+    static func group(_ chats: [Chat], now: Date = .now, calendar: Calendar = .current) -> [ChatGroup] {
+        let today = calendar.startOfDay(for: now)
+        func name(_ date: Date) -> String {
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? 0
+            switch days {
+            case ...0: return "I dag"
+            case 1: return "I går"
+            case ...7: return "Förra veckan"
+            case ...31: return "Förra månaden"
+            default: return "Tidigare"
+            }
+        }
+        var out: [ChatGroup] = []
+        for chat in chats.sorted(by: { $0.updated > $1.updated }) {
+            let title = name(chat.updated)
+            if out.last?.name == title { out[out.count - 1] = ChatGroup(name: title, chats: out[out.count - 1].chats + [chat]) }
+            else { out.append(ChatGroup(name: title, chats: [chat])) }
+        }
+        return out
+    }
+}
+
+/// Parkopplingslänken, till exempel https://exempel.ts.net:10000/?kod=123456 eller nous://exempel.ts.net:10000/?kod=123456
+struct PairingLink: Equatable {
+    let server: URL
+    let code: String
+
+    init?(_ text: String) {
+        guard var parts = URLComponents(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), let host = parts.host, !host.isEmpty,
+              let code = parts.queryItems?.first(where: { $0.name == "kod" })?.value, code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let local = host == "localhost" || host == "127.0.0.1"
+        guard parts.scheme == "https" || parts.scheme == "nous" || (parts.scheme == "http" && local), parts.user == nil else { return nil }
+        if parts.scheme == "nous" { parts.scheme = "https" }
+        parts.query = nil
+        parts.fragment = nil
+        parts.path = ""
+        guard let url = parts.url else { return nil }
+        server = url
+        self.code = code
+    }
+}

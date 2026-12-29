@@ -38,11 +38,11 @@ case "$1" in
     xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Nous.app
     xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
     N=1
-    VYER=(tom)
+    VYER=(valkommen parkoppla ny skriver tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
     for vy in "${VYER[@]}"; do
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
       xcrun simctl launch "$ID" se.nous.app -demo -vy "$vy"
-      sleep 9
+      sleep 6
       xcrun simctl io "$ID" screenshot "vyer/$N-$vy.png"
       N=$((N+1))
     done ;;
