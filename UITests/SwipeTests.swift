@@ -13,6 +13,13 @@ final class SwipeTests: XCTestCase {
 
     @MainActor private func row(_ name: String, _ app: XCUIApplication) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
 
+    /// Knappen som går att trycka på. Fler än en vore ett fel för den som använder VoiceOver.
+    @MainActor private func press(_ name: String, _ app: XCUIApplication) {
+        let all = app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+        XCTAssertEqual(all.count, 1, "\(name): \(all.map { "\($0.frame) \($0.isHittable)" })")
+        all.first { $0.isHittable }?.tap()
+    }
+
     @MainActor func testSwipingBetweenChatAndBots() {
         let app = start("ny"), chat = app.buttons["Ny chatt"], vera = row("Vera", app)
         XCTAssertTrue(chat.waitForExistence(timeout: 60))
@@ -24,9 +31,9 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(chat.waitForExistence(timeout: 5), "ett svep åt höger går tillbaka till chatten")
         XCTAssertTrue(vera.waitForNonExistence(timeout: 5))
         // Flikarna gör samma sak.
-        app.buttons["Bottar"].tap()
+        press("Bottar", app)
         XCTAssertTrue(vera.waitForExistence(timeout: 5))
-        app.buttons["Chatt"].tap()
+        press("Chatt", app)
         XCTAssertTrue(chat.waitForExistence(timeout: 5))
         XCTAssertTrue(vera.waitForNonExistence(timeout: 5))
     }
@@ -52,5 +59,26 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(vera.waitForExistence(timeout: 5))
         app.swipeRight()
         XCTAssertTrue(copy.waitForExistence(timeout: 5), "samtalet är kvar när man kommer tillbaka")
+    }
+
+    /// Går till hemskärmen medan Vera jobbar och tar bilder av Dynamic Island, liten och stor.
+    @MainActor func testTheIslandShowsTheWork() throws {
+        let app = start("on"), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(app.buttons["Ny chatt"].waitForExistence(timeout: 60))
+        sleep(4)
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        try photo("on-hem")
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
+        sleep(2)
+        try photo("on-stor")
+        let seen = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Vera' OR label CONTAINS 'värmepumpar'")).allElementsBoundByIndex
+        XCTAssertFalse(seen.isEmpty, "ön syns inte på hemskärmen")
+    }
+
+    /// Bygget säger var bilderna ska ligga.
+    @MainActor private func photo(_ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["MAPP"] else { return }
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder + "/" + name + ".png"))
     }
 }

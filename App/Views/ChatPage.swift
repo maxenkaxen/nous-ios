@@ -80,7 +80,10 @@ private struct TabBar: View {
 
 /// Lämnar plats åt flikarna.
 struct TabSpace: View {
-    var body: some View { Tabs(at: 0) { _ in }.hidden().padding(.top, 8).accessibilityHidden(true) }
+    var body: some View {
+        // Samma höjd som flikarna, även med stor text.
+        Text("Chatt").font(.ink(.title)).frame(maxWidth: .infinity, minHeight: 44).dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.top, 8).hidden()
+    }
 }
 
 extension Store {

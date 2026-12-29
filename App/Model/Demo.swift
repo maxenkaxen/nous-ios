@@ -78,8 +78,8 @@ struct Demo: Service {
         Chat(id: "middag", title: "Veckans middagar", mode: .chat, updated: hours(120))
     ], brains: [Brain(id: "moln", name: "Claude", place: "Molnet", ready: true), Brain(id: "dator", name: "Qwen3.5-9B", place: "Din dator", ready: false)], brain: "moln", bots: [
         Bot(id: "vera", name: "Vera", role: "Forskaren", figure: "uggla", on: true, when: "", state: .working, line: "Läser example.com om värmepumpar", at: .now),
-        Bot(id: "rut", name: "Rut", role: "Morgonbrevet", figure: "hare", on: true, when: "Vardagar 07.30 och 18.00", days: [1, 2, 3, 4, 5], times: ["07.30", "18.00"], next: tomorrow, state: .done, line: "Mulet och två grader. Tågen går som de ska.", at: hours(3)),
-        Bot(id: "sixten", name: "Sixten", role: "Fyndaren", figure: "rav", on: true, when: "Varje dag 12.00", days: [1, 2, 3, 4, 5, 6, 7], times: ["12.00"], next: tomorrow, state: .asking, line: "Rom för 890 kr i mars. Ska jag hålla koll?", at: hours(5)),
+        Bot(id: "rut", name: "Rut", role: "Morgonbrevet", figure: "hare", on: true, when: "Vardagar 07.30 och 18.00", days: [1, 2, 3, 4, 5], times: ["07.30", "18.00"], next: tomorrow.addingTimeInterval(-8.5 * 3600), state: .done, line: "Mulet och två grader. Tågen går som de ska.", at: hours(3)),
+        Bot(id: "sixten", name: "Sixten", role: "Fyndaren", figure: "rav", on: true, when: "Varje dag 12.00", days: [1, 2, 3, 4, 5, 6, 7], times: ["12.00"], next: tomorrow.addingTimeInterval(-4 * 3600), state: .asking, line: "Rom för 890 kr i mars. Ska jag hålla koll?", at: hours(5)),
         Bot(id: "ivar", name: "Ivar", role: "Läxförhöret", figure: "snigel", on: true, when: "Vardagar 16.00", days: [1, 2, 3, 4, 5], times: ["16.00"], next: tomorrow, state: .waiting, line: "Nio av tio rätt!", at: hours(26), dream: dream),
         Bot(id: "alva", name: "Alva", role: "Vardagshjälpen", figure: "katt", on: true, when: "", state: .dreaming, line: "Skjortan är struken.", at: hours(4))
     ])

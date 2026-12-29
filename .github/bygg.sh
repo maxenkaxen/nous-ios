@@ -100,7 +100,7 @@ case "$1" in
     touch vyer/klart ;;
   svep)
     # shellcheck disable=SC2086
-    xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
+    TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
     tail -5 svep.log ;;
   samla)
     rm -rf ut; mkdir ut

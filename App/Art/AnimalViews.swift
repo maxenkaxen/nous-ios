@@ -58,7 +58,7 @@ struct Snore: View {
                 if dreaming {
                     let bob = sin(time * 1.1) * h * 0.03
                     ink(Pen.cloud(Point(x: w * 0.56, y: h * 0.36 + bob), width: w * 0.86, height: h * 0.66, weight: weight))
-                    for (n, dot) in [(0.24, 0.8, 0.075), (0.1, 0.95, 0.045)].enumerated() {
+                    for (n, dot) in [(0.42, 0.8, 0.07), (0.31, 0.94, 0.045)].enumerated() {
                         ink(Pen.ring(width: w * dot.2 * 2, height: w * dot.2 * 2, radius: w * dot.2, start: 0.2, weight: weight * 0.8).map { Point(x: $0.x + w * (dot.0 - dot.2), y: $0.y + h * (dot.1 - dot.2) + sin(time * 1.1 - Double(n + 1) * 0.6) * h * 0.02) })
                     }
                     ink(Pen.star(Point(x: w * 0.56, y: h * 0.36 + bob), h * (0.13 + 0.035 * sin(time * 2.3))), 0.75 + 0.25 * sin(time * 2.3))
@@ -90,7 +90,7 @@ struct BotAnimal: View {
         let mood = bot.mood(stirred: stirred)
         AnimalView(animal: bot.animal, mood: mood, size: size, weight: weight, drawn: drawn, wait: wait)
             .overlay(alignment: .topTrailing) {
-                if mood == .asleep { Snore(dreaming: bot.state == .dreaming, weight: weight * 0.85).frame(width: size * 0.46, height: size * 0.46).offset(x: size * 0.2, y: -size * 0.12).transition(.opacity) }
+                if mood == .asleep { Snore(dreaming: bot.state == .dreaming, weight: weight * 0.85).frame(width: size * 0.46, height: size * 0.46).offset(x: size * (bot.state == .dreaming ? 0.23 : 0.2), y: -size * (bot.state == .dreaming ? 0.16 : 0.12)).transition(.opacity) }
             }
             .animation(.smooth(duration: 0.4), value: mood)
     }

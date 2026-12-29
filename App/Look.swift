@@ -67,31 +67,44 @@ struct Tabs: View {
     private let gap = 6.0
 
     var body: some View {
-        HStack(spacing: gap) {
-            tab("Chatt", .chat, on: at < 0.5)
-            tab("Bottar", .bot, on: at >= 0.5)
-        }
-        .background {
-            GeometryReader { proxy in
-                let width = max(0, (proxy.size.width - gap) / 2)
-                Color.clear.pen(22, fill: Look.accent, start: 0.6, weight: 1.9, seed: 3).frame(width: width).offset(x: at * (width + gap))
+        words
+            .foregroundStyle(Look.text)
+            // Orden är ljusa utanför den ljusa ytan och mörka på den, även när den är halvvägs.
+            .mask { Rectangle().padding(-8).overlay { spot.blendMode(.destinationOut) }.compositingGroup() }
+            .background { place(Color.clear.pen(22, fill: Look.accent, start: 0.6, weight: 1.9, seed: 3)) }
+            .overlay { words.foregroundStyle(Look.back).mask { spot } }
+            .accessibilityHidden(true)
+            .overlay {
+                HStack(spacing: gap) {
+                    button("Chatt", .chat, on: at < 0.5)
+                    button("Bottar", .bot, on: at >= 0.5)
+                }
             }
-        }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .sensoryFeedback(.selection, trigger: at >= 0.5)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .sensoryFeedback(.selection, trigger: at >= 0.5)
     }
 
-    private func tab(_ title: String, _ mode: Mode, on: Bool) -> some View {
-        Button { choose(mode) } label: {
-            Text(title)
-                .font(.ink(.title))
-                .foregroundStyle(on ? Look.back : Look.text)
-                .animation(.smooth(duration: 0.15), value: on)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.rect)
+    private var words: some View {
+        HStack(spacing: gap) {
+            ForEach(["Chatt", "Bottar"], id: \.self) { Text($0).font(.ink(.title)).frame(maxWidth: .infinity, minHeight: 44) }
         }
-        .buttonStyle(Press())
-        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Lika stor som färgen i den ljusa ytan, som ligger tre punkter vid sidan av strecket.
+    private var spot: some View { place(RoundedRectangle(cornerRadius: 22).offset(x: 3, y: 3)) }
+
+    private func place(_ shape: some View) -> some View {
+        GeometryReader { proxy in
+            let width = max(0, (proxy.size.width - gap) / 2)
+            shape.frame(width: width).offset(x: at * (width + gap))
+        }
+    }
+
+    private func button(_ title: String, _ mode: Mode, on: Bool) -> some View {
+        Button { choose(mode) } label: { Color.clear.contentShape(.rect) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
