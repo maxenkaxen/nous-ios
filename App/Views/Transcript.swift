@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// Samtalet. Följer med nedåt när svaret växer, men bara om man redan är längst ner.
+/// Samtalet. Följer med nedåt när svaret växer, tills man själv bläddrar uppåt.
 struct Transcript: View {
     @Environment(Store.self) private var store
     @State private var atEnd = true
+    /// Falskt när man själv har bläddrat ifrån slutet.
+    @State private var following = true
+    /// Precis när samtalet öppnas mäts raderna om. Då ska slutet ändå hamna rätt.
+    @State private var settling = true
     let quill: Quill
 
-    private struct Place: Equatable { let height: CGFloat, atEnd: Bool }
+    private struct Place: Equatable { let height: CGFloat, content: CGFloat, atEnd: Bool }
 
     var body: some View {
         ScrollViewReader { reader in
@@ -36,27 +40,41 @@ struct Transcript: View {
             }
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .scrollDismissesKeyboard(.interactively)
-            .onScrollGeometryChange(for: Place.self) { Place(height: $0.containerSize.height, atEnd: $0.contentOffset.y + $0.containerSize.height > $0.contentSize.height - 80) } action: { old, new in
-                // Kommer tangentbordet upp när man är längst ner ska slutet fortfarande synas.
-                if old.height != new.height, old.atEnd { reader.scrollTo("slut", anchor: .bottom) } else { atEnd = new.atEnd }
+            .onScrollGeometryChange(for: Place.self) { Place(height: $0.containerSize.height, content: $0.contentSize.height, atEnd: $0.contentOffset.y + $0.containerSize.height > $0.contentSize.height - 80) } action: { old, new in
+                atEnd = new.atEnd
+                // Växer skrivfältet eller kommer tangentbordet upp ska slutet fortfarande synas.
+                if following, old.height != new.height || (settling && old.content != new.content) { reader.scrollTo("slut", anchor: .bottom) }
             }
-            .onChange(of: quill.count) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
-            .onChange(of: store.shown.count) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
-            .onChange(of: store.turn?.text) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
+            .onScrollPhaseChange { old, new in
+                if new == .interacting { following = false } else if new == .idle, old == .interacting || old == .decelerating { following = atEnd }
+            }
+            .task {
+                try? await Task.sleep(for: .seconds(1))
+                if following { reader.scrollTo("slut", anchor: .bottom) }
+                settling = false
+            }
+            .onChange(of: quill.count) { if following { reader.scrollTo("slut", anchor: .bottom) } }
+            .onChange(of: store.shown.count) { if following { reader.scrollTo("slut", anchor: .bottom) } }
+            .onChange(of: store.turn?.text) { if following { reader.scrollTo("slut", anchor: .bottom) } }
             .onChange(of: store.turn?.ask.id) { _, new in
                 // En ny fråga: ner till den, så att både den och det förra svaret syns.
-                if new != nil { withAnimation(.smooth) { reader.scrollTo("slut", anchor: .bottom) } }
+                if new != nil { toEnd(reader) }
             }
             .overlay(alignment: .bottom) {
-                if !atEnd {
-                    RoundButton(label: "Till slutet", icon: .down, kind: .solid) { withAnimation(.smooth) { reader.scrollTo("slut", anchor: .bottom) } }
+                if !following, !atEnd {
+                    RoundButton(label: "Till slutet", icon: .down, kind: .solid) { toEnd(reader) }
                         .padding(.bottom, 10)
                         .transition(.opacity)
                 }
             }
-            .animation(.smooth(duration: 0.2), value: atEnd)
+            .animation(.smooth(duration: 0.2), value: following || atEnd)
         }
         .id(store.current)
+    }
+
+    private func toEnd(_ reader: ScrollViewProxy) {
+        following = true
+        withAnimation(.smooth) { reader.scrollTo("slut", anchor: .bottom) }
     }
 }
 

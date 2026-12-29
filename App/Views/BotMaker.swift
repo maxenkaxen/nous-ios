@@ -89,7 +89,7 @@ struct BotMaker: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Icon(row.icon, size: 21).foregroundStyle(Look.accent).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                         Text(row.what).foregroundStyle(Look.muted).frame(width: 72, alignment: .leading)
-                        Text(row.text).foregroundStyle(Look.text).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.text).foregroundStyle(Look.text).frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 12)
                     }
                     .font(.ink(.note))
                     .padding(.vertical, 12)

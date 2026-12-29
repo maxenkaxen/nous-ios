@@ -137,7 +137,7 @@ private struct FreshView: View {
         VStack(spacing: 0) {
             if !writing { Tabs(chosen: store.mode) { store.startNew($0) }.padding(.horizontal, 24).padding(.top, 8).layoutPriority(3) }
             Spacer(minLength: 0)
-            ArtSlot(motif: store.mode == .kod ? .comp : .hands).layoutPriority(1).padding(.bottom, writing ? 12 : store.mode == .kod ? 20 : 36)
+            ArtSlot(motif: store.mode == .kod ? .comp : .hands).padding(.top, store.mode == .kod && !writing ? 18 : 0).layoutPriority(1).padding(.bottom, writing ? 12 : store.mode == .kod ? 20 : 36)
             if store.mode == .kod, !projects.isEmpty, !writing {
                 Projects(chats: Array(projects)).layoutPriority(2)
             } else {

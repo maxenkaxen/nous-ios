@@ -71,7 +71,7 @@ case "$1" in
     foto() { xcrun simctl io "$ID" screenshot "vyer/$1.png" 2>/dev/null || true; }
     oppna() {
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
-      rm -f "$DATA/start.txt" "$DATA/vy.txt"
+      rm -f "$DATA/start.txt" "$DATA/vy.txt" "$DATA/on.txt"
       xcrun simctl launch "$ID" se.nous.app -demo "$@" -start "$(date +%s)"
     }
     # Väntar tills appen har skrivit filen, som finns först när den har ritat något.
@@ -81,14 +81,15 @@ case "$1" in
     while vanta vy.txt; do
       VY=$(cat "$DATA/vy.txt"); [ "$VY" = slut ] && break
       # De här visar att texten och teckningen skrivs streck för streck.
-      if [ "$VY" = soker ]; then for i in $(seq -w 1 24); do foto "$N-$VY-skrivs-$i"; done; sleep 4; fi
+      if [ "$VY" = soker ]; then for i in $(seq -w 1 8); do foto "$N-$VY-skrivs-$i"; done; sleep 4; fi
       foto "$N-$VY"
       rm -f "$DATA/vy.txt"
       N=$((N+1))
     done
     echo "starten: $(cat "$DATA/start.txt" 2>/dev/null || echo okänd), alla bilder $SECONDS s" | tee -a vyer/start.txt
     # Dynamic Island syns först när appen har lämnats.
-    oppna -vy on; vanta start.txt || true; sleep 4
+    oppna -vy on; vanta on.txt || true; sleep 4; foto on-framme
+    echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
     xcrun simctl launch "$ID" com.apple.Preferences; sleep 6; foto on-kompakt
     xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Samma vy med stor text, för att se att inget trängs ihop.

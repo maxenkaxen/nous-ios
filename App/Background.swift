@@ -136,7 +136,15 @@ final class Island {
 
     /// För byggets bild av ön.
     func demo() {
-        start(NousActivity(chat: "vera", title: "Vera", animal: .uggla, since: .now), .init(doing: "Läser om värmepumpar", helpers: [true, false, false, false]))
+        Task {
+            // Ett arbete får bara startas när appen är framme.
+            while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
+            var result = "ön startad"
+            do {
+                _ = try Activity.request(attributes: NousActivity(chat: "vera", title: "Vera", animal: .uggla, since: .now), content: ActivityContent(state: .init(doing: "Läser om värmepumpar", helpers: [true, false, false, false]), staleDate: nil))
+            } catch { result = "ön startade inte: \(error)" }
+            try? Data(result.utf8).write(to: URL(fileURLWithPath: NSHomeDirectory() + "/Documents/on.txt"))
+        }
     }
 }
 

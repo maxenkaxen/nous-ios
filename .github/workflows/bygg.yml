@@ -1,7 +1,7 @@
 name: Bygg
 # En enda Mac gör allt, så att grönt betyder att både appen och testerna gick igenom.
-# GitHub har ont om Mac-datorer. macos-26-intel är den sort som brukar bli ledig, och en annan går att välja
-# när bygget startas för hand. Får bygget ingen Mac ställs det i kön igen av forsok-igen.yml.
+# macos-26 är klart snabbast: 13 minuter med bilder den 29 december 2026, mot 35 till 50 på macos-26-intel.
+# Är det ont om dem går en annan sort att välja när bygget startas för hand. Får bygget ingen Mac ställs det i kön igen av forsok-igen.yml.
 on:
   push:
     branches: [main, prov]
@@ -11,8 +11,8 @@ on:
       mac:
         description: Sorts Mac
         type: choice
-        default: macos-26-intel
-        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+        default: macos-26
+        options: [macos-26, macos-26-intel, macos-15-intel, macos-15]
       bilder:
         description: Ta bilder även om inget synligt har ändrats
         type: boolean
@@ -27,7 +27,7 @@ env:
   SNABBT: CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf ONLY_ACTIVE_ARCH=YES
 jobs:
   mac:
-    runs-on: ${{ inputs.mac || (github.ref_name == 'prov' && 'macos-26') || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
