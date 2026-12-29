@@ -375,6 +375,7 @@ final class Store {
             if var turn = turns[ask.chat], turn.ask.id == ask.id, turn.stage == .touching {
                 turn.stage = turn.next ?? .thinking
                 turns[ask.chat] = turn
+                onTurn(ask.chat)
             }
         }
     }

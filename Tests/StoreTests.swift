@@ -4,7 +4,11 @@ import XCTest
 
 /// En tjänst som gör det provet säger. Varje fråga får nästa manus i kön.
 private actor Script: Service {
-    enum Step { case say(Int, TurnEvent), wait(Double), drop, refuse(ServiceError) }
+    /// `pause` väntar tills provet säger `go`, så att en långsam dator aldrig missar ett läge.
+    enum Step { case say(Int, TurnEvent), wait(Double), pause, drop, refuse(ServiceError) }
+    private var steps = 0
+    func go() { steps += 1 }
+    private func pass() -> Bool { if steps > 0 { steps -= 1; return true }; return false }
     private var scripts: [[Step]]
     private(set) var asks: [Ask] = []
     private(set) var stopped: [String] = []
@@ -48,6 +52,7 @@ private actor Script: Service {
                     switch step {
                     case .say(let n, let event): out.yield(Numbered(number: n, event: event))
                     case .wait(let s): try? await Task.sleep(for: .seconds(s))
+                    case .pause: while await !pass(), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(2)) }
                     case .drop: return out.finish(throwing: ServiceError.lost)
                     case .refuse(let error): return out.finish(throwing: error)
                     }
@@ -74,7 +79,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testQuestionGetsAnAnswer() async {
-        let service = Script([[.say(1, .title("Ackord")), .say(2, .thinking), .wait(0.05), .say(3, .searching("gitarr")), .wait(0.05), .say(4, .text("He")), .say(5, .text("j")), .wait(0.03), .say(6, .done(answer("Hej")))]])
+        let service = Script([[.say(1, .title("Ackord")), .say(2, .thinking), .say(3, .searching("gitarr")), .pause, .say(4, .text("He")), .say(5, .text("j")), .pause, .say(6, .done(answer("Hej")))]])
         let store = store(service)
         XCTAssertFalse(store.canSend)
         store.draft = "  Fråga nummer 17 \n"
@@ -83,7 +88,9 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.turn?.stage, .touching)
         XCTAssertEqual(store.chat?.title, "Fråga nummer 17")
         await until("söker") { store.turn?.stage == .searching("gitarr") }
+        await service.go()
         await until("svarar") { store.turn?.stage == .answering && store.turn?.text == "Hej" }
+        await service.go()
         await until("klar") { store.turn == nil }
         XCTAssertEqual(store.shown.map(\.text), ["Fråga nummer 17", "Hej"])
         XCTAssertEqual(store.chat?.title, "Ackord")
@@ -344,7 +351,7 @@ final class StoreTests: XCTestCase {
     }
 
     func testRoutineOnTheServerIsFollowed() async {
-        let service = Script([[.say(1, .thinking), .say(2, .searching("vädret")), .wait(0.1), .say(3, .done(answer("Mulet.")))]])
+        let service = Script([[.say(1, .thinking), .say(2, .searching("vädret")), .pause, .say(3, .done(answer("Mulet.")))]])
         let store = store(service)
         _ = await store.create(BotDraft(name: "Rut", role: "", figure: "hare", job: "Vädret"))
         let id = store.current
@@ -353,6 +360,7 @@ final class StoreTests: XCTestCase {
         await store.adjust { try await $0.run(id) }
         await until("söker") { store.turns[id]?.doing == "Söker: vädret" }
         await service.set({ var list = store.overview; list.open = nil; return list }())
+        await service.go()
         // Chatten hämtas från servern när svaret är klart, för där finns också rutinens egen rad.
         await until("hämtad") { store.turn == nil && store.shown.map(\.text) == ["gammal"] }
         XCTAssertEqual(states.first, "Tänker")
@@ -376,14 +384,16 @@ final class StoreTests: XCTestCase {
 
     func testHelpersAreCollected() async {
         let help = { (id: Int, text: String, done: Bool) in TurnEvent.helper(Helper(id: id, name: "Del \(id)", text: text, done: done)) }
-        let service = Script([[.say(1, .thinking), .say(2, help(1, "Börjar", false)), .say(3, help(2, "Börjar", false)), .say(4, help(1, "Klar", true)), .wait(0.1), .say(5, help(2, "Klar", true)), .wait(0.1), .say(6, .done(answer("Färdigt")))]])
+        let service = Script([[.say(1, .thinking), .say(2, help(1, "Börjar", false)), .say(3, help(2, "Börjar", false)), .say(4, help(1, "Klar", true)), .pause, .say(5, help(2, "Klar", true)), .pause, .say(6, .done(answer("Färdigt")))]])
         let store = store(service)
         store.draft = "Djupdyk"
         store.send()
         await until("en är klar") { store.turn?.stage == .diving && store.turn?.helpers.map(\.done) == [true, false] }
         XCTAssertEqual(store.turn?.stage, .diving)
         XCTAssertEqual(store.turn?.doing, "Djupdyker med 2 hjälpare")
+        await service.go()
         await until("samlar ihop") { store.turn?.stage == .thinking }
+        await service.go()
         await until("klar") { store.shown.last?.text == "Färdigt" }
     }
 

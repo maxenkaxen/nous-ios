@@ -34,7 +34,9 @@ jobs:
       - name: Enhetstester
         id: test
         run: bash .github/bygg.sh test
+      # Bilderna behövs mest när något har gått fel.
       - name: Bilder av varje vy med påhittat innehåll
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         run: bash .github/bygg.sh bilder
       - name: Spara resultatet på grenen bygglogg
         if: always() && !cancelled() && steps.test.outcome != 'skipped'
