@@ -1,6 +1,8 @@
 #!/bin/bash
-# Stegen i bygget. Resultaten läggs på egna grenar: app, appfel och bygglogg.
+# Stegen i bygget. Resultaten läggs på egna grenar: app, appfel, bygglogg och bilder.
 set -euo pipefail
+# Filer som påverkar hur appen ser ut. Ändras någon av dem tas nya bilder.
+SYNLIGT='^(App/(Views|Art|Fonts|Assets\.xcassets)/|App/(Look|NousApp)\.swift|App/Model/(Demo|Blocks|Quill|Bot)\.swift|Shared/|Island/|project\.yml)'
 
 case "$1" in
   forbered)
@@ -40,6 +42,26 @@ case "$1" in
     # shellcheck disable=SC2086
     xcodebuild test-without-building -project Nous.xcodeproj -scheme Nous -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT | tee -a test.log | tail -60 || { echo "testerna föll: $SECONDS s" | tee -a vyer/start.txt; exit 1; }
     echo "testerna klara: $SECONDS s" | tee -a vyer/start.txt ;;
+  valj)
+    # Bilderna tas bara när något som syns har ändrats sedan de senaste bilderna, som ligger på grenen bilder.
+    # Går det inte att jämföra tas de. [bilder] eller [utan bilder] i meddelandet till ändringen bestämmer i stället.
+    SVAR=ja
+    TEXT=$(git log -1 --format=%B)
+    case "$TEXT" in
+      *'[bilder]'*) echo 'bilder: begärda' ;;
+      *'[utan bilder]'*) SVAR=nej; echo 'bilder: bortvalda' ;;
+      *)
+        GREN=bilder; [ "${GITHUB_REF_NAME:-main}" = main ] || GREN="bilder-$GITHUB_REF_NAME"
+        FORRA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GREN" --jq '.commit.message' 2>/dev/null | head -1 | grep -oE '[0-9a-f]{40}' || true)
+        if [ -n "$FORRA" ] && FILER=$(gh api "repos/$GITHUB_REPOSITORY/compare/$FORRA...$GITHUB_SHA" --jq '.files[].filename'); then
+          SYNS=$(echo "$FILER" | grep -E "$SYNLIGT" || true)
+          if [ -z "$SYNS" ]; then SVAR=nej; echo "bilder: inget synligt ändrat sedan $FORRA"; else echo "bilder: ändrat sedan $FORRA:"; echo "$SYNS"; fi
+        else
+          echo 'bilder: inget att jämföra med'
+        fi ;;
+    esac
+    [ "${BILDER:-false}" = true ] && SVAR=ja
+    echo "svar=$SVAR" | tee -a "$GITHUB_OUTPUT" ;;
   bilder)
     # En bild av varje vy, med påhittat innehåll. Appen bläddrar själv, för varje start tar upp till en minut.
     mkdir -p vyer
@@ -71,13 +93,16 @@ case "$1" in
     xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Samma vy med stor text, för att se att inget trängs ihop.
     xcrun simctl ui "$ID" content_size accessibility-large
-    oppna -vy foljdfraga; vanta start.txt || true; sleep 6; foto stor-text ;;
+    oppna -vy foljdfraga; vanta start.txt || true; sleep 6; foto stor-text
+    touch vyer/klart ;;
   samla)
     rm -rf ut; mkdir ut
     echo "$2 $GITHUB_RUN_NUMBER $GITHUB_SHA" > ut/status.txt
     bash "$0" logg test
     cp vyer/*.png vyer/start.txt ut/ 2>/dev/null || true
-    bash "$0" lagg bygglogg ;;
+    [ -f vyer/klart ] || echo 'inga nya bilder, de senaste ligger på grenen bilder' >> ut/status.txt
+    bash "$0" lagg bygglogg
+    if [ -f vyer/klart ]; then rm -rf ut; mkdir ut; cp vyer/*.png ut/; bash "$0" lagg bilder; fi ;;
   logg)
     if [ -f "$2.log" ]; then
       { grep -E "error:|warning:|failed|passed|\*\* " "$2.log" | sort -u | head -120; tail -60 "$2.log"; } > "ut/$2.txt" || true

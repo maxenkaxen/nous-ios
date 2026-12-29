@@ -21,7 +21,7 @@ Serverkoden ligger i ett eget, privat repo och ska inte läggas här. Det gälle
 
 ## Tester och skärmdumpar
 
-UI-tester och skärmdumpar körs bara med påhittade data i simulatorn, aldrig mot den riktiga servern. Skärmdumpar från byggena hamnar publikt på grenen `bygglogg`.
+UI-tester och skärmdumpar körs bara med påhittade data i simulatorn, aldrig mot den riktiga servern. Skärmdumpar från byggena hamnar publikt på grenarna `bygglogg` och `bilder`. De tas bara när något synligt har ändrats. `[bilder]` eller `[utan bilder]` i commitmeddelandet bestämmer i stället.
 
 ## Hemlighetskollen
 

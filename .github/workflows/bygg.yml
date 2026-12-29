@@ -13,6 +13,10 @@ on:
         type: choice
         default: macos-26-intel
         options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+      bilder:
+        description: Ta bilder även om inget synligt har ändrats
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -34,9 +38,15 @@ jobs:
       - name: Enhetstester
         id: test
         run: bash .github/bygg.sh test
-      # Bilderna behövs mest när något har gått fel.
-      - name: Bilder av varje vy med påhittat innehåll
+      - name: Behövs nya bilder?
+        id: valj
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        env:
+          BILDER: ${{ inputs.bilder }}
+        run: bash .github/bygg.sh valj
+      # Tas även när ett test har fallit, för då behövs de som mest.
+      - name: Bilder av varje vy med påhittat innehåll
+        if: ${{ !cancelled() && steps.valj.outputs.svar == 'ja' }}
         run: bash .github/bygg.sh bilder
       - name: Spara resultatet på grenen bygglogg
         if: always() && !cancelled() && steps.test.outcome != 'skipped'
