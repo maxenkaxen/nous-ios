@@ -2,7 +2,7 @@ import Foundation
 
 /// Påhittat innehåll för skärmbilder och prov: -demo -vy <namn>, och -stilla för linjer i vila.
 struct Demo: Service {
-    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, tanker, soker, chatt, foljdfraga, skriver, bild, kod, kodsvar, kontakt, chattar }
+    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, tanker, soker, chatt, foljdfraga, skriver, bild, kod, kodsvar, bottar, bot, skapa, botinfo, djup, on, kontakt, chattar }
 
     let page: Page
 
@@ -62,13 +62,32 @@ struct Demo: Service {
         Chat(id: "resan", title: "Packlista till resan", mode: .chat, updated: hours(72)),
         Chat(id: "himlen", title: "Varför himlen är blå", mode: .chat, updated: hours(96)),
         Chat(id: "middag", title: "Veckans middagar", mode: .chat, updated: hours(120))
-    ], brains: [Brain(id: "moln", name: "Claude", place: "Molnet", ready: true), Brain(id: "dator", name: "Qwen3.5-9B", place: "Din dator", ready: false)], brain: "moln")
+    ], brains: [Brain(id: "moln", name: "Claude", place: "Molnet", ready: true), Brain(id: "dator", name: "Qwen3.5-9B", place: "Din dator", ready: false)], brain: "moln", bots: [
+        Bot(id: "vera", name: "Vera", role: "Forskaren", figure: "uggla", on: true, when: "", state: .working, line: "Läser example.com om värmepumpar", at: .now),
+        Bot(id: "rut", name: "Rut", role: "Morgonbrevet", figure: "hare", on: true, when: "Vardagar 07.30", days: [1, 2, 3, 4, 5], time: "07.30", next: tomorrow, state: .done, line: "Mulet och två grader. Tågen går som de ska.", at: hours(3)),
+        Bot(id: "sixten", name: "Sixten", role: "Fyndaren", figure: "rav", on: true, when: "Varje dag 12.00", days: [1, 2, 3, 4, 5, 6, 7], time: "12.00", next: tomorrow, state: .asking, line: "Rom för 890 kr i mars. Ska jag hålla koll?", at: hours(5)),
+        Bot(id: "ivar", name: "Ivar", role: "Läxförhöret", figure: "snigel", on: true, when: "Vardagar 16.00", days: [1, 2, 3, 4, 5], time: "16.00", next: tomorrow, state: .waiting, line: "", at: hours(26))
+    ])
+
+    private static var tomorrow: Date { Calendar.current.date(bySettingHour: 16, minute: 0, second: 0, of: .now.addingTimeInterval(86_400)) ?? .now }
+
+    static let draft = BotDraft(name: "Majken", role: "Middagskocken", figure: "bi", job: "Du föreslår tre enkla middagar i veckan och skriver en inköpslista till dem. Välj rätter som går att laga på en halvtimme, och ta inte samma rätt två veckor i rad.", days: [1, 3, 5], time: "18.00", remembers: "Vad du redan har lagat", asks: "Innan den ändrar listan")
+
+    static let detail = BotDetail(bot: list.bots![1], draft: BotDraft(name: "Rut", role: "Morgonbrevet", figure: "hare", job: "Du skriver ett kort morgonbrev med vädret, det senaste om rymden och om tågen strular.", days: [1, 2, 3, 4, 5], time: "07.30", remembers: "Vad du bryr dig om", asks: "Innan den ändrar tiden"), memory: [
+        Memory(id: 1, text: "Vill inte ha sport.", at: hours(50)), Memory(id: 2, text: "Åker tåg till jobbet på tisdagar och torsdagar.", at: hours(40)), Memory(id: 3, text: "Gillar teleskop mer än raketer.", at: hours(20))
+    ])
 
     static let texts: [String: [Message]] = [
         "ackord": [Message(id: "f1", role: .du, text: "Ge mig fyra ackord som är lätta att växla mellan", at: hours(1)), Message(id: "s1", role: .nous, text: chords, at: hours(1), brain: "Claude")],
         "blad": [Message(id: "f3", role: .du, text: "Varför blir bladen gula?", at: hours(27), photos: ["blad"]),
                  Message(id: "s3", role: .nous, text: "Troligen för mycket vatten. De äldsta bladen gulnar först, och det är så det börjar.\n\nLåt jorden torka tre centimeter ner innan du vattnar igen, och ställ den ljusare.", at: hours(27), brain: "Claude",
                          sources: [Source(title: "Gula blad på krukväxter", url: "https://example.com/blad"), Source(title: "Vattna lagom", url: "https://example.org/vatten")])],
+        "rut": [Message(id: "f4", role: .du, text: "Berätta vädret, nyheter om rymden och om tågen strular", at: hours(26)),
+                Message(id: "s4", role: .nous, text: "Det gör jag. Du får det på en halv minut, varje vardag.", at: hours(26), brain: "Claude", notes: [Note(sort: "rutin", text: "Vardagar 07.30")]),
+                Message(id: "f5", role: .du, text: "Hoppa över sport", at: hours(25)),
+                Message(id: "s5", role: .nous, text: "Sport är struket.", at: hours(25), brain: "Claude", notes: [Note(sort: "minns", text: "Vill inte ha sport.")]),
+                Message(id: "f6", role: .rutin, text: "Vardagar 07.30", at: hours(3)),
+                Message(id: "s6", role: .nous, text: "**Mulet och två grader.** Det klarnar efter lunch.\n\nEtt nytt teleskop har skickat sina första bilder. Tågen går som de ska.", at: hours(3), brain: "Claude", sources: [Source(title: "Vädret i dag", url: "https://example.com/vader")])],
         "tonart": [Message(id: "f2", role: .du, text: "Skriv en funktion som byter tonart på ett ackord", at: hours(1)), Message(id: "s2", role: .nous, text: code, at: hours(1), brain: "Claude")]
     ]
 
@@ -84,6 +103,14 @@ struct Demo: Service {
     func rename(_ chat: String, _ title: String) async throws {}
     func choose(_ brain: String) async throws {}
     func search(_ text: String) async throws -> [Hit] { [] }
+    func read(_ chat: String) async throws {}
+    func bot(_ id: String) async throws -> BotDetail { Self.detail }
+    func suggest(_ text: String, earlier: BotDraft?) async throws -> BotDraft { try await Task.sleep(for: .seconds(2)); return Self.draft }
+    func save(_ id: String, _ draft: BotDraft) async throws {}
+    func turn(_ id: String, on: Bool) async throws {}
+    func run(_ id: String) async throws {}
+    func deleteBot(_ id: String) async throws {}
+    func forget(_ memory: Int) async throws {}
 
     func ask(_ ask: Ask) -> AsyncThrowingStream<Numbered, Error> {
         AsyncThrowingStream { out in
@@ -96,6 +123,13 @@ struct Demo: Service {
                 if page == .tanker || page == .foljdfraga {
                     if page == .tanker { await say(1, .title("Vers i G-dur")) }
                     await say(2, .thinking)
+                    return
+                }
+                if page == .djup {
+                    await say(1, .title("Värmepump till villan"))
+                    await say(2, .thinking)
+                    let rows = [("Läser forskning", "Klar, 6 sidor", true), ("Jämför priser", "Söker: pris luft-vatten 2026", false), ("Kollar vad ägare säger", "Läser example.org", false), ("Dubbelkollar siffror", "Börjar", false)]
+                    for (n, row) in rows.enumerated() { await say(3 + n, .helper(Helper(id: n + 1, name: row.0, text: row.1, done: row.2)), after: 0.3) }
                     return
                 }
                 if page == .soker {

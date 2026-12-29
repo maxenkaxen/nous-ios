@@ -16,7 +16,7 @@ struct Composer: View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 4) {
             if !store.files.isEmpty || !store.photos.isEmpty { Waiting() }
-            TextField("", text: $store.draft, prompt: Text(store.mode == .kod ? store.isEmpty ? "Vad ska vi bygga?" : "Skriv till Nous" : "Skriv till Nous").foregroundStyle(Look.muted), axis: .vertical)
+            TextField("", text: $store.draft, prompt: Text(hint).foregroundStyle(Look.muted), axis: .vertical)
                 .lineLimit(1...6)
                 .focused($writing)
                 .foregroundStyle(Look.text)
@@ -73,6 +73,11 @@ struct Composer: View {
             guard case .success(let urls) = result else { return }
             for url in urls { attach(url) }
         }
+    }
+
+    private var hint: String {
+        if let bot = store.bot { return "Skriv till " + bot.name }
+        return store.mode == .kod && store.isEmpty ? "Vad ska vi bygga?" : "Skriv till Nous"
     }
 
     private func shoot() {

@@ -22,6 +22,23 @@ private actor Script: Service {
     func choose(_ brain: String) throws { if let fault { throw fault } }
     func photo(_ id: String) throws -> Data { if let fault { throw fault }; return Data(id.utf8) }
     func search(_ text: String) throws -> [Hit] { [Hit(id: "b", snippet: "…" + text)] }
+    private(set) var reads: [String] = []
+    private(set) var saved: [String: BotDraft] = [:]
+    func read(_ chat: String) { reads.append(chat) }
+    func bot(_ id: String) throws -> BotDetail { throw ServiceError.lost }
+    func suggest(_ text: String, earlier: BotDraft?) throws -> BotDraft {
+        if let fault { throw fault }
+        return BotDraft(name: text, role: earlier == nil ? "Ny" : "Ändrad", figure: "bi", job: "Jobb")
+    }
+    func save(_ id: String, _ draft: BotDraft) throws {
+        if let fault { throw fault }
+        saved[id] = draft
+        list.bots = (list.bots ?? []) + [Bot(id: id, name: draft.name, role: draft.role, figure: draft.figure, on: true, when: "", state: .resting, line: "", at: .now)]
+    }
+    func turn(_ id: String, on: Bool) {}
+    func run(_ id: String) { list.open = [Overview.Open(id: "rutin", chat: id)] }
+    func deleteBot(_ id: String) { list.bots?.removeAll { $0.id == id } }
+    func forget(_ memory: Int) {}
     private func next(_ ask: Ask) -> [Step] { asks.append(ask); return scripts.isEmpty ? [.drop] : scripts.removeFirst() }
 
     nonisolated func ask(_ ask: Ask) -> AsyncThrowingStream<Numbered, Error> {
@@ -296,5 +313,89 @@ final class StoreTests: XCTestCase {
         await service.set(store.overview, fault: .unpaired)
         await store.refresh()
         XCTAssertTrue(store.unpaired)
+    }
+
+    func testCreatingABotOpensItsChat() async {
+        let service = Script([[.say(1, .thinking), .say(2, .done(answer("Hej, jag är Majken.")))]])
+        let store = store(service)
+        store.startNew(.bot)
+        XCTAssertNil(store.bot)
+        store.draft = "Hej"
+        store.send()
+        XCTAssertNil(store.turn, "listan med bottar är ingen chatt")
+        guard case .success(let draft) = await store.suggest("Majken", earlier: nil) else { return XCTFail("inget förslag") }
+        let trouble = await store.create(draft)
+        XCTAssertNil(trouble)
+        XCTAssertEqual(store.bot?.name, "Majken")
+        store.send()
+        await until("svaret kom") { store.turn == nil && store.shown.last?.text == "Hej, jag är Majken." }
+        XCTAssertTrue(store.chats.isEmpty, "en bot är ingen vanlig chatt")
+        let id = store.current, asks = await service.asks
+        XCTAssertEqual(asks.map(\.mode), [.bot])
+        await until("läst") { await service.reads.last == id }
+        store.startNew(.bot)
+        XCTAssertNil(store.bot)
+        XCTAssertNotEqual(store.current, id)
+        let gone = await store.deleteBot(id)
+        XCTAssertTrue(gone && store.bots.isEmpty)
+        await service.set(Overview(chats: [], brains: [], brain: nil), fault: .refused("Fullt."))
+        let full = await store.create(draft)
+        XCTAssertEqual(full, Trouble(text: "Fullt."))
+    }
+
+    func testRoutineOnTheServerIsFollowed() async {
+        let service = Script([[.say(1, .thinking), .say(2, .searching("vädret")), .wait(0.1), .say(3, .done(answer("Mulet.")))]])
+        let store = store(service)
+        _ = await store.create(BotDraft(name: "Rut", role: "", figure: "hare", job: "Vädret"))
+        let id = store.current
+        var states: [String] = []
+        store.onTurn = { states.append(store.turns[$0]?.doing ?? "klar") }
+        await store.adjust { try await $0.run(id) }
+        await until("söker") { store.turns[id]?.doing == "Söker: vädret" }
+        await service.set({ var list = store.overview; list.open = nil; return list }())
+        // Chatten hämtas från servern när svaret är klart, för där finns också rutinens egen rad.
+        await until("hämtad") { store.turn == nil && store.shown.map(\.text) == ["gammal"] }
+        XCTAssertEqual(states.first, "Tänker")
+        XCTAssertEqual(states.last, "klar")
+        let asks = await service.asks
+        XCTAssertEqual(asks.map(\.join), [true])
+        XCTAssertEqual(asks.map(\.id), ["rutin"])
+    }
+
+    func testFollowingAnAnswerThatIsGoneIsQuiet() async {
+        let service = Script([[.refuse(.refused("Svaret finns inte kvar."))]])
+        let store = store(service)
+        await service.set(Overview(chats: [Chat(id: "a", title: "A", mode: .chat, updated: .now)], brains: [], brain: nil, open: [Overview.Open(id: "x", chat: "a")]))
+        await store.refresh()
+        XCTAssertNotNil(store.turns["a"])
+        await service.set(store.overview)
+        await until("släppt") { store.turns.isEmpty }
+        XCTAssertNil(store.notice)
+        XCTAssertTrue(store.lost.isEmpty)
+    }
+
+    func testHelpersAreCollected() async {
+        let help = { (id: Int, text: String, done: Bool) in TurnEvent.helper(Helper(id: id, name: "Del \(id)", text: text, done: done)) }
+        let service = Script([[.say(1, .thinking), .say(2, help(1, "Börjar", false)), .say(3, help(2, "Börjar", false)), .say(4, help(1, "Klar", true)), .wait(0.1), .say(5, help(2, "Klar", true)), .wait(0.1), .say(6, .done(answer("Färdigt")))]])
+        let store = store(service)
+        store.draft = "Djupdyk"
+        store.send()
+        await until("en är klar") { store.turn?.stage == .diving && store.turn?.helpers.map(\.done) == [true, false] }
+        XCTAssertEqual(store.turn?.stage, .diving)
+        XCTAssertEqual(store.turn?.doing, "Djupdyker med 2 hjälpare")
+        await until("samlar ihop") { store.turn?.stage == .thinking }
+        await until("klar") { store.shown.last?.text == "Färdigt" }
+    }
+
+    func testUnseenAnswersAreNotRead() async {
+        let service = Script([[.say(1, .done(answer("Ett")))]])
+        let store = store(service)
+        store.visible = false
+        store.draft = "Hej"
+        store.send()
+        await until("klar") { store.turn == nil }
+        try? await Task.sleep(for: .milliseconds(50))
+        let reads = await service.reads
+        XCTAssertEqual(reads, [])
     }
 }

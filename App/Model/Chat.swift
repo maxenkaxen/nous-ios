@@ -1,9 +1,10 @@
 import Foundation
 
-enum Mode: String, Codable, Sendable { case chat, kod }
+enum Mode: String, Codable, Sendable { case chat, kod, bot }
 
 struct Message: Codable, Identifiable, Equatable, Sendable {
-    enum Role: String, Codable, Sendable { case du, nous }
+    /// `rutin` är en bot som började jobba av sig själv. Texten är då när.
+    enum Role: String, Codable, Sendable { case du, nous, rutin }
     var id: String
     var role: Role
     var text: String
@@ -18,6 +19,10 @@ struct Message: Codable, Identifiable, Equatable, Sendable {
     var files: [String]?
     /// Numren på bilderna som följde med frågan.
     var photos: [String]?
+    /// Vad som hände vid sidan av svaret.
+    var notes: [Note]?
+    /// Boten väntar på ett svar.
+    var needs: Bool?
 }
 
 struct Source: Codable, Equatable, Sendable, Hashable {
@@ -65,6 +70,14 @@ struct Overview: Codable, Equatable, Sendable {
     var brains: [Brain]
     /// Den valda hjärnan.
     var brain: String?
+    var bots: [Bot]?
+    /// Svaren som servern håller på med just nu.
+    var open: [Open]?
+
+    struct Open: Codable, Equatable, Sendable {
+        var id: String
+        var chat: String
+    }
 }
 
 struct Ask: Codable, Equatable, Sendable {
@@ -79,6 +92,10 @@ struct Ask: Codable, Equatable, Sendable {
     var photos: [Photo]?
     /// Sista händelsen som appen har sett.
     var after = 0
+    /// Följ bara ett svar som redan pågår. Finns det inte säger servern nej.
+    var join: Bool?
+    /// Säg till med en notis om ingen läser svaret.
+    var tell = true
 }
 
 /// Det som servern berättar medan den svarar.
@@ -86,6 +103,7 @@ enum TurnEvent: Equatable, Sendable {
     case title(String)
     case thinking
     case searching(String)
+    case helper(Helper)
     case text(String)
     case done(Message)
     case failed(String)
@@ -103,13 +121,14 @@ enum Wire {
     /// En rad ur strömmen. Nil för tomma rader, livstecken och sorter som en äldre app inte känner till.
     static func event(_ line: String) throws -> Numbered? {
         guard !line.isEmpty else { return nil }
-        struct Row: Decodable { let nr: Int?; let sort: String; let text: String?; let svar: Message? }
+        struct Row: Decodable { let nr: Int?; let sort: String; let text: String?; let svar: Message?; let id: Int?; let name: String?; let state: String? }
         let row = try decoder.decode(Row.self, from: Data(line.utf8))
         let event: TurnEvent
         switch row.sort {
         case "titel": event = .title(row.text ?? "")
         case "tänker": event = .thinking
         case "söker": event = .searching(row.text ?? "")
+        case "hjälpare": event = .helper(Helper(id: row.id ?? 0, name: row.name ?? "Hjälpare", text: row.text ?? "", done: row.state == "klar"))
         case "svarar": event = .text(row.text ?? "")
         case "klar":
             guard let message = row.svar else { throw CocoaError(.coderReadCorrupt) }

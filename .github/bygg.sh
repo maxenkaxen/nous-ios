@@ -70,8 +70,14 @@ case "$1" in
       xcrun simctl io "$ID" screenshot "$fil"
       N=$((N+1))
     }
-    VYER=(valkommen parkoppla ny skriver bild tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
+    VYER=(valkommen parkoppla ny skriver bild tanker soker chatt foljdfraga kod kodsvar bottar bot skapa botinfo djup kontakt chattar)
     for vy in "${VYER[@]}"; do bild "$vy" "$vy"; done
+    # Dynamic Island syns först när appen har lämnats.
+    bild on on
+    xcrun simctl launch "$ID" com.apple.Preferences
+    sleep 5
+    xcrun simctl io "$ID" screenshot vyer/on-kompakt.png
+    xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Samma vy med stor text, för att se att inget trängs ihop.
     xcrun simctl ui "$ID" content_size accessibility-large
     bild foljdfraga stor-text ;;

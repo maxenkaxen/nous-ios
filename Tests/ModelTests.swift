@@ -53,3 +53,58 @@ final class ModelTests: XCTestCase {
         }
     }
 }
+
+final class BotTests: XCTestCase {
+    func testBotsAreReadAsTheServerWritesThem() throws {
+        let row = #"{"id":"b1","name":"Rut","role":"Morgonbrevet","figure":"hare","on":true,"when":"Vardagar 07.30","days":[1,2,3,4,5],"time":"07.30","next":1799082300000,"state":"fråga","line":"Hej","at":1799082300000,"job":"Berätta vädret.","remembers":"","asks":"","memory":[{"id":3,"text":"Ingen sport","at":1799082300000}]}"#
+        let detail = try Wire.decoder.decode(BotDetail.self, from: Data(row.utf8))
+        XCTAssertEqual(detail.bot.state, .asking)
+        XCTAssertEqual(detail.bot.animal, .hare)
+        XCTAssertEqual(detail.draft.job, "Berätta vädret.")
+        XCTAssertEqual(detail.draft.when, "Vardagar 07.30")
+        XCTAssertEqual(detail.memory.map(\.text), ["Ingen sport"])
+        // En nyare server, och en bot utan rutin.
+        let new = row.replacingOccurrences(of: "fråga", with: "dansar").replacingOccurrences(of: "[1,2,3,4,5]", with: "null").replacingOccurrences(of: #""07.30","next":1799082300000"#, with: #"null,"next":null"#).replacingOccurrences(of: "hare", with: "drake")
+        let bot = try Wire.decoder.decode(Bot.self, from: Data(new.utf8))
+        XCTAssertEqual(bot.state, .resting)
+        XCTAssertEqual(bot.animal, .uggla)
+        XCTAssertNil(bot.next)
+        // Null tar bort rutinen på servern, så fälten måste skickas.
+        let sent = try JSONSerialization.jsonObject(with: Wire.encoder.encode(BotDraft(name: "A", role: "B", figure: "bi", job: "C"))) as? [String: Any]
+        XCTAssertTrue(sent?["days"] is NSNull && sent?["time"] is NSNull)
+        XCTAssertNil(sent?["asks"])
+        // En äldre server har inga bottar.
+        XCTAssertNil(try Wire.decoder.decode(Overview.self, from: Data(#"{"chats":[],"brains":[],"brain":"claude"}"#.utf8)).bots)
+    }
+
+    func testTimesInWords() throws {
+        XCTAssertEqual([[1, 2, 3, 4, 5], [7, 6], [5, 1], [3], [1, 2, 3, 4, 5, 6, 7]].map { Routine.describe($0, "18.00") }, ["Vardagar 18.00", "Helger 18.00", "Mån, fre 18.00", "Onsdagar 18.00", "Varje dag 18.00"])
+        XCTAssertEqual(Routine.describe([], "18.00"), "")
+        XCTAssertEqual(Routine.describe(nil, nil), "")
+        XCTAssertEqual(Routine.clock("07.05")?.minute, 5)
+        XCTAssertNil(Routine.clock("24.00"))
+        XCTAssertEqual(Routine.time(7, 5), "07.05")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        let tuesday = Date(timeIntervalSince1970: 1_798_560_000)
+        let soon = { (hours: Double) in Routine.soon(tuesday.addingTimeInterval(hours * 3600), now: tuesday, calendar: calendar) }
+        XCTAssertEqual(soon(1), "18.00")
+        XCTAssertEqual(soon(12), "i morgon 05.00")
+        XCTAssertEqual(soon(4 * 24), "på lördag 17.00")
+        XCTAssertEqual(soon(7 * 24), "nästa tisdag 17.00")
+    }
+
+    func testLinksOnlyOpenChats() throws {
+        func link(_ text: String) -> String? { URL(string: text).flatMap { ChatLink($0) }?.id }
+        XCTAssertEqual(link("nous://chatt/b1-c_2"), "b1-c_2")
+        XCTAssertEqual(ChatLink.url("b1").flatMap { ChatLink($0) }?.id, "b1")
+        for bad in ["nous://chatt/", "nous://chatt/a/b", "nous://chatt/a%2Fb", "https://chatt/b1", "nous://exempel.ts.net:10000/?kod=123456", "nous://chatt/b1?kod=123456"] { XCTAssertNil(link(bad), bad) }
+        XCTAssertNil(PairingLink("nous://chatt/b1"))
+    }
+
+    func testHelpersComeThroughTheWire() throws {
+        XCTAssertEqual(try Wire.event(#"{"nr":7,"sort":"hjälpare","id":2,"name":"Jämför priser","state":"klar","text":"Klar, 3 sidor"}"#), Numbered(number: 7, event: .helper(Helper(id: 2, name: "Jämför priser", text: "Klar, 3 sidor", done: true))))
+        XCTAssertEqual(Helper(id: 1, name: "", text: "", done: false).animal, .uggla)
+        XCTAssertEqual(Helper(id: 9, name: "", text: "", done: false).animal, .uggla)
+    }
+}

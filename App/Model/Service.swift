@@ -22,4 +22,17 @@ protocol Service: Sendable {
     /// Bilden som JPEG.
     func photo(_ id: String) async throws -> Data
     func search(_ text: String) async throws -> [Hit]
+    /// Chatten är läst, så notisen om den behövs inte.
+    func read(_ chat: String) async throws
+
+    // Bottarna
+    func bot(_ id: String) async throws -> BotDetail
+    /// Ett förslag på en bot efter en beskrivning, eller en ändring av det förra förslaget.
+    func suggest(_ text: String, earlier: BotDraft?) async throws -> BotDraft
+    /// Skapar eller ändrar.
+    func save(_ id: String, _ draft: BotDraft) async throws
+    func turn(_ id: String, on: Bool) async throws
+    func run(_ id: String) async throws
+    func deleteBot(_ id: String) async throws
+    func forget(_ memory: Int) async throws
 }

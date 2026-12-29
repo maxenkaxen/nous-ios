@@ -6,10 +6,12 @@ struct ChatPage: View {
     @State private var quill = Quill()
     @Environment(\.accessibilityReduceMotion) private var calm
 
-    private enum Face: Equatable { case fresh, waiting, lost, talk }
+    private enum Face: Equatable { case fresh, waiting, lost, talk, bots }
 
     private var face: Face {
-        if let turn = store.turn, store.shown.count == 1, turn.stage != .answering, turn.text.isEmpty { return .waiting }
+        if store.bot != nil { return .talk }
+        if store.mode == .bot { return .bots }
+        if let turn = store.turn, store.shown.count == 1, turn.stage != .answering, turn.text.isEmpty, turn.helpers.isEmpty { return .waiting }
         if store.lost[store.current] != nil, store.shown.count == 1 { return .lost }
         if store.isEmpty { return store.offline ? .lost : .fresh }
         return .talk
@@ -24,6 +26,7 @@ struct ChatPage: View {
                 case .waiting: WaitingView()
                 case .lost: LostView()
                 case .talk: Transcript(quill: quill)
+                case .bots: BotsPage()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,7 +36,7 @@ struct ChatPage: View {
             .simultaneousGesture(TapGesture().onEnded { writing = false }, isEnabled: writing)
             .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 40, abs($0.translation.width) < 60 { writing = false } }, isEnabled: writing && face != .talk)
             if let notice = store.notice { NoticeRow(text: notice) }
-            if face != .lost { Composer(writing: $writing) }
+            if face != .lost, face != .bots { Composer(writing: $writing) }
         }
         .animation(.smooth(duration: 0.35), value: face)
         .animation(.smooth(duration: 0.35), value: writing)
@@ -80,19 +83,28 @@ struct ChatHeader: View {
     @Environment(AppModel.self) private var model
     @Environment(Store.self) private var store
 
-    private var title: String { store.chat?.title ?? (store.mode == .kod ? "Kod" : "Nous") }
+    private var title: String { store.bot?.name ?? store.chat?.title ?? (store.mode == .chat ? "Nous" : store.mode.name) }
 
     private var status: (color: Color, text: String) {
         switch store.link {
+        case .ok where store.bot != nil: (store.bot?.word.color ?? Look.good, store.bot?.role ?? "")
+        case .ok where store.mode == .bot && !store.bots.isEmpty: (store.bots.contains { $0.state == .asking } ? Look.warning : Look.good, summary)
         case .ok: (Look.good, store.chosen.map { "\($0.name) · \($0.place)" } ?? "Ansluten")
         case .retrying: (Look.warning, "Återansluter")
         case .lost: (Look.warning, "Ingen kontakt")
         }
     }
 
+    /// Hur många bottar som gör något eller vill något.
+    private var summary: String {
+        let working = store.bots.filter { $0.state == .working }.count, asking = store.bots.filter { $0.state == .asking }.count
+        let parts = [working > 0 ? "\(working) jobbar" : nil, asking > 0 ? "\(asking) vill dig något" : nil].compactMap { $0 }
+        return parts.isEmpty ? "Alla är klara" : parts.joined(separator: ", ")
+    }
+
     var body: some View {
         HStack(spacing: 12) {
-            RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true }
+            if store.bot != nil { RoundButton(label: "Alla bottar", icon: .back, kind: .ring) { store.startNew(.bot) } } else { RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true } }
             VStack(spacing: 2) {
                 Text(title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
@@ -102,7 +114,13 @@ struct ChatHeader: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            RoundButton(label: store.mode == .kod ? "Nytt projekt" : "Ny chatt", icon: .new, kind: .ring) { store.startNew(store.mode) }
+            if let bot = store.bot {
+                RoundButton(label: "Om \(bot.name)", icon: .memory, kind: .ring) { model.looking = bot.id }
+            } else if store.mode == .bot {
+                RoundButton(label: "Skapa en bot", icon: .plus, kind: .ring) { model.making = true }
+            } else {
+                RoundButton(label: store.mode == .kod ? "Nytt projekt" : "Ny chatt", icon: .new, kind: .ring) { store.startNew(store.mode) }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -233,6 +251,7 @@ extension Turn.Stage {
         case .touching: ""
         case .thinking: "Tänker"
         case .searching: "Söker på nätet"
+        case .diving: "Djupdyker"
         case .answering: "Svarar"
         }
     }

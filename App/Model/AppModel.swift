@@ -1,6 +1,8 @@
 import Observation
 import SwiftUI
 
+extension String: @retroactive Identifiable { public var id: String { self } }
+
 /// Startar appen, sparar på telefonen och sköter parkopplingen.
 @MainActor @Observable
 final class AppModel {
@@ -11,6 +13,10 @@ final class AppModel {
     private(set) var pairing = false
     private(set) var pairingFault: String?
     var drawer = false
+    /// Sidan där man skapar en bot.
+    var making = false
+    /// Boten vars egen sida visas.
+    var looking: String?
     /// En länk som öppnades från webbläsaren.
     var link = ""
 
@@ -34,6 +40,10 @@ final class AppModel {
                 archive.save(store.overview, store.messages)
             }
         }
+        if Demo.page == nil {
+            store.onTurn = { [weak store] id in if let store { Island.shared.follow(id, in: store) } }
+            AppDelegate.open = { [weak self] in self?.open($0) }
+        }
         store.onTouch = { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
     }
 
@@ -41,6 +51,16 @@ final class AppModel {
 
     func open(_ url: URL) {
         guard Demo.page == nil, url.scheme == "nous" else { return }
+        if let chat = ChatLink(url) {
+            guard page == .chat else { return }
+            (drawer, making, looking) = (false, false, nil)
+            Task {
+                // En bot som nyss skapades någon annanstans kan saknas i telefonens kopia.
+                if !store.knows(chat.id) { await store.refresh() }
+                await store.open(chat.id)
+            }
+            return
+        }
         link = url.absoluteString
         page = .pair
     }
@@ -77,10 +97,19 @@ final class AppModel {
         page = .pair
     }
 
+    /// Appen syns, eller inte. Ett svar är läst först när appen syns.
+    func visible(_ on: Bool) {
+        store.visible = on
+        guard on, Demo.page == nil, page == .chat else { return }
+        Island.shared.arrived(store)
+        store.read(store.current)
+    }
+
     func cancelPairing() { pairingFault = nil; page = store.service == nil ? .welcome : .chat }
 
     /// Glömmer servern och allt som sparats på telefonen. Chattarna finns kvar på servern.
     func disconnect() {
+        Island.shared.clear()
         Keys.clear()
         archive?.clear()
         store.clearPhotos()
@@ -113,6 +142,16 @@ final class AppModel {
             case .skriver: store.draft = "Ge mig fyra ackord som är lätta"
             case .kod: store.startNew(.kod)
             case .kodsvar: await store.open("tonart")
+            case .bottar: store.startNew(.bot)
+            case .bot: await store.open("rut")
+            case .skapa:
+                store.startNew(.bot)
+                making = true
+            case .botinfo:
+                await store.open("rut")
+                looking = "rut"
+            case .djup: ask("Djupdyk: vilken värmepump passar ett hus från 1970?")
+            case .on: Island.shared.demo()
             default: break
             }
         }

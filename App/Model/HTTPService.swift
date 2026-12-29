@@ -30,6 +30,33 @@ struct HTTPService: Service {
     func delete(_ chat: String) async throws { _ = try await call("DELETE", "api/chattar/\(chat)") }
     func rename(_ chat: String, _ title: String) async throws { _ = try await call("POST", "api/chattar/\(chat)", ["title": title]) }
     func choose(_ brain: String) async throws { _ = try await call("POST", "api/hjarna", ["id": brain]) }
+    func read(_ chat: String) async throws { _ = try await call("POST", "api/last/\(chat)") }
+
+    func bot(_ id: String) async throws -> BotDetail { try await get("api/bottar/\(id)") }
+    func save(_ id: String, _ draft: BotDraft) async throws { _ = try await call("POST", "api/bottar/\(id)", draft) }
+    func turn(_ id: String, on: Bool) async throws { _ = try await call("POST", "api/bottar/\(id)", ["on": on]) }
+    func run(_ id: String) async throws { _ = try await call("POST", "api/bottar/\(id)/kor") }
+    func deleteBot(_ id: String) async throws { _ = try await call("DELETE", "api/bottar/\(id)") }
+    func forget(_ memory: Int) async throws { _ = try await call("DELETE", "api/minnen/\(memory)") }
+
+    func suggest(_ text: String, earlier: BotDraft?) async throws -> BotDraft {
+        struct Wish: Encodable { let text: String; let earlier: BotDraft? }
+        // Claude tänker en stund, och under tiden kommer inga livstecken.
+        let data = try await call("POST", "api/bottar/forslag", Wish(text: text, earlier: earlier), patience: 120)
+        do { return try Wire.decoder.decode(BotDraft.self, from: data) } catch { throw ServiceError.refused("Förslaget gick inte att läsa. Försök igen.") }
+    }
+
+    /// Säger till servern att telefonen visar nyheterna själv. Ger dem som redan har visats eller lästs.
+    func claim(_ ids: [String]) async throws -> [String] {
+        try Wire.decoder.decode([String].self, from: try await call("POST", "api/visad", ["ids": ids]))
+    }
+
+    /// Förfrågan som iOS håller öppen medan appen är stängd. Servern svarar först när chatten har något nytt.
+    func waiting(_ chat: String) -> URLRequest {
+        var request = Self.request(server, "GET", "api/vantan/\(chat)", token: token)
+        request.timeoutInterval = 26 * 60
+        return request
+    }
 
     func ask(_ ask: Ask) -> AsyncThrowingStream<Numbered, Error> {
         AsyncThrowingStream { out in
@@ -56,8 +83,10 @@ struct HTTPService: Service {
         do { return try Wire.decoder.decode(T.self, from: data) } catch { throw ServiceError.refused("Appen förstod inte svaret. Det kan behövas en nyare version.") }
     }
 
-    private func call(_ method: String, _ path: String, _ body: [String: String]? = nil) async throws -> Data {
-        try await Self.send(Self.request(server, method, path, token: token, body: body))
+    private func call(_ method: String, _ path: String, _ body: (some Encodable)? = String?.none, patience: Double? = nil) async throws -> Data {
+        var request = Self.request(server, method, path, token: token, body: body)
+        if let patience { request.timeoutInterval = patience }
+        return try await Self.send(request)
     }
 
     private static func request(_ server: URL, _ method: String, _ path: String, _ query: [String: String] = [:], token: String? = nil, body: (some Encodable)? = String?.none) -> URLRequest {

@@ -8,16 +8,35 @@ struct Turn: Equatable {
         case touching
         case thinking
         case searching(String)
+        /// Hjälpare undersöker varsin del av frågan.
+        case diving
         case answering
     }
 
     var ask: Ask
     var stage: Stage
     var text = ""
+    var helpers: [Helper] = []
+    let since = Date.now
     /// Läget servern sa medan fingrarna möttes.
     var next: Stage?
     /// Linan bröts och appen försöker igen.
     var retrying = false
+}
+
+/// Något gick fel, i ord som går att visa.
+struct Trouble: Error, Equatable { let text: String }
+
+extension Turn {
+    /// Vad som händer just nu, för låsskärmen och Dynamic Island.
+    var doing: String {
+        switch stage {
+        case .touching, .thinking: "Tänker"
+        case .searching(let what): what.isEmpty ? "Söker på nätet" : what.hasPrefix("Läser") ? what : "Söker: " + what
+        case .diving: "Djupdyker med \(helpers.count) hjälpare"
+        case .answering: "Skriver"
+        }
+    }
 }
 
 /// Allt som skärmarna visar. Pratar med servern genom `Service` och vet inget om hur det ritas.
@@ -42,9 +61,14 @@ final class Store {
     var files: [Attachment] = []
     private(set) var photos: [Photo] = []
     private(set) var hits: [Hit] = []
+    private(set) var bots: [Bot] = []
+    /// Falskt när appen inte syns. Då är ett nytt svar inte läst.
+    @ObservationIgnored var visible = true
 
     @ObservationIgnored var onTouch: () -> Void = {}
     @ObservationIgnored var onChange: () -> Void = {}
+    /// Läget ändrades i en chatt där ett svar är på väg, eller så blev det klart.
+    @ObservationIgnored var onTurn: (String) -> Void = { _ in }
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
     /// Frågor som servern nekade, med filer och bilder kvar så att de går att skicka igen.
     @ObservationIgnored private var refused: [String: Ask] = [:]
@@ -61,6 +85,8 @@ final class Store {
         current = newID()
     }
 
+    /// Boten på skärmen. Nil i läget bot betyder listan med alla bottar.
+    var bot: Bot? { mode == .bot ? bots.first { $0.id == current } : nil }
     var chat: Chat? { chats.first { $0.id == current } }
     var shown: [Message] { messages[current] ?? [] }
     var turn: Turn? { turns[current] }
@@ -72,6 +98,12 @@ final class Store {
     var canSend: Bool { turn == nil && (!photos.isEmpty || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
     /// Chattarna i en av sektionerna, senast använda först.
     func chats(in mode: Mode) -> [Chat] { chats.filter { $0.mode == mode } }
+    /// Vad en chatt heter, eller boten i den.
+    func title(_ id: String) -> String { bots.first { $0.id == id }?.name ?? chats.first { $0.id == id }?.title ?? "Nous" }
+    /// Svaret på en rutin går inte att göra om härifrån.
+    var canRedo: Bool { shown.last { $0.role != .nous }?.role == .du }
+
+    func knows(_ id: String) -> Bool { bots.contains { $0.id == id } || chats.contains { $0.id == id } }
 
     // MARK: Listan
 
@@ -91,10 +123,11 @@ final class Store {
         chats = overview.chats
         brains = overview.brains
         brain = overview.brain
+        bots = overview.bots ?? []
         messages = saved
     }
 
-    var overview: Overview { Overview(chats: chats, brains: brains, brain: brain) }
+    var overview: Overview { Overview(chats: chats, brains: brains, brain: brain, bots: bots) }
 
     func refresh() async {
         guard let service else { return }
@@ -105,29 +138,32 @@ final class Store {
             chats = waiting + new.chats
             brains = new.brains
             brain = new.brain
+            bots = new.bots ?? []
             offline = false
-            let known = Set(chats.map(\.id)).union([current])
+            let known = Set(chats.map(\.id)).union(bots.map(\.id)).union([current])
             messages = messages.filter { known.contains($0.key) }
             onChange()
+            for open in new.open ?? [] where turns[open.chat] == nil { join(open) }
         } catch { note(error) { self.offline = true } }
     }
 
     func startNew(_ mode: Mode = .chat) {
-        if !isEmpty || lost[current] != nil { current = newID() }
+        if !isEmpty || lost[current] != nil || bot != nil { current = newID() }
         self.mode = mode
         notice = nil
     }
 
     func open(_ id: String) async {
-        guard let chat = chats.first(where: { $0.id == id }) else { return }
+        guard let mode = bots.contains(where: { $0.id == id }) ? Mode.bot : chats.first(where: { $0.id == id })?.mode else { return }
         current = id
-        mode = chat.mode
+        self.mode = mode
         notice = nil
         guard let service, turns[id] == nil else { return }
         do {
             let new = try await service.messages(id)
             // Hann en fråga skickas medan listan hämtades gäller den.
             if turns[id] == nil { messages[id] = new; lost[id] = nil; onChange() }
+            read(id)
         } catch { note(error) { if self.messages[id] == nil { self.offline = true } } }
     }
 
@@ -163,6 +199,81 @@ final class Store {
     }
 
     func clearNotice() { notice = nil }
+
+    /// Säger till servern att chatten är läst, så att notisen försvinner och boten slutar vilja något.
+    func read(_ id: String) {
+        guard let service, visible, id == current else { return }
+        Task {
+            try? await service.read(id)
+            if let at = bots.firstIndex(where: { $0.id == id }), bots[at].state == .done { bots[at].state = bots[at].next == nil ? .resting : .waiting }
+        }
+    }
+
+    // MARK: Bottarna
+
+    func suggest(_ text: String, earlier: BotDraft?) async -> Result<BotDraft, Trouble> {
+        guard let service else { return .failure(Trouble(text: "Nous är inte ihopkopplad med servern.")) }
+        do { return .success(try await service.suggest(text, earlier: earlier)) } catch { return .failure(trouble(error, "Det gick inte att nå servern. Försök igen.")) }
+    }
+
+    /// Skapar boten och öppnar den. Ger det som gick fel, eller nil.
+    func create(_ draft: BotDraft) async -> Trouble? {
+        guard let service else { return nil }
+        let id = newID()
+        do {
+            try await service.save(id, draft)
+            await refresh()
+            await open(id)
+            return nil
+        } catch { return trouble(error, "Boten gick inte att skapa. Försök igen.") }
+    }
+
+    func detail(_ id: String) async -> BotDetail? {
+        guard let service else { return nil }
+        do { return try await service.bot(id) } catch { note(error) { self.notice = "Boten gick inte att hämta. Försök igen." }; return nil }
+    }
+
+    /// En ändring av en bot. Sant när den gick igenom.
+    @discardableResult
+    func adjust(_ change: (Service) async throws -> Void) async -> Bool {
+        guard let service else { return false }
+        do {
+            try await change(service)
+            await refresh()
+            return true
+        } catch { note(error) { self.notice = "Det gick inte att ändra. Försök igen." }; return false }
+    }
+
+    func deleteBot(_ id: String) async -> Bool {
+        guard await adjust({ try await $0.deleteBot(id) }) else { return false }
+        tasks.removeValue(forKey: id)?.cancel()
+        turns[id] = nil
+        lost[id] = nil
+        messages[id] = nil
+        if current == id { current = newID() }
+        onTurn(id)
+        onChange()
+        return true
+    }
+
+    private func trouble(_ error: Error, _ otherwise: String) -> Trouble {
+        if case .refused(let why) = error as? ServiceError { return Trouble(text: why) }
+        if error as? ServiceError == .unpaired { unpaired = true }
+        return Trouble(text: otherwise)
+    }
+
+    /// Hakar på ett svar som pågår på servern: en rutin, eller en fråga från innan appen startade om.
+    private func join(_ open: Overview.Open) {
+        let mode = bots.contains { $0.id == open.chat } ? Mode.bot : chats.first { $0.id == open.chat }?.mode ?? .chat
+        begin(Ask(id: open.id, chat: open.chat, text: "", mode: mode, join: true), touching: false)
+    }
+
+    /// Hämtar chatten på nytt efter ett svar som appen bara hakade på.
+    private func reload(_ id: String) async {
+        if let service, let new = try? await service.messages(id), turns[id] == nil { messages[id] = new; lost[id] = nil; onChange() }
+        await refresh()
+        read(id)
+    }
 
     func attach(_ file: Attachment) {
         guard files.reduce(file.text.utf8.count, { $0 + $1.text.utf8.count }) <= Attachment.limit else { return tell("Filen är för stor. Tillsammans får filerna vara högst 200 kB text.") }
@@ -212,7 +323,7 @@ final class Store {
 
     func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard canSend, service != nil else { return }
+        guard canSend, service != nil, mode != .bot || bot != nil else { return }
         draft = ""
         notice = nil
         let first = isEmpty, ask = Ask(id: newID(), chat: current, text: text, mode: mode, files: files.isEmpty ? nil : files, photos: photos.isEmpty ? nil : photos)
@@ -220,14 +331,14 @@ final class Store {
         for photo in photos { shelf.save(photo.id, photo.data) }
         files = []
         photos = []
-        if chat == nil { chats.insert(Chat(id: current, title: text.isEmpty ? "Bild" : String(text.prefix(40)), mode: mode, updated: .now), at: 0) }
+        if chat == nil, mode != .bot { chats.insert(Chat(id: current, title: text.isEmpty ? "Bild" : String(text.prefix(40)), mode: mode, updated: .now), at: 0) }
         lost[current] = nil
-        begin(ask, touching: first)
+        begin(ask, touching: first && mode != .bot)
     }
 
     /// Svarar på samma fråga en gång till.
     func redo() {
-        guard turn == nil, service != nil, let at = shown.lastIndex(where: { $0.role == .du }) else { return }
+        guard turn == nil, canRedo, service != nil, let at = shown.lastIndex(where: { $0.role == .du }) else { return }
         let question = shown[at]
         messages[current]?.removeSubrange((at + 1)...)
         // Kom frågan aldrig fram skickas den på nytt i stället.
@@ -255,6 +366,7 @@ final class Store {
         ask.after = 0
         turns[ask.chat] = Turn(ask: ask, stage: touching ? .touching : .thinking)
         tasks[ask.chat] = Task { await run(ask) }
+        onTurn(ask.chat)
         guard touching else { return }
         Task {
             try? await Task.sleep(for: .seconds(0.45 * pace))
@@ -291,6 +403,11 @@ final class Store {
                     giveUp(ask)
                     unpaired = true
                     return
+                case .refused where ask.join == true:
+                    turns[ask.chat] = nil
+                    tasks[ask.chat] = nil
+                    onTurn(ask.chat)
+                    return await reload(ask.chat)
                 case .refused(let why):
                     if ask.after == 0 { refused[ask.redo ?? ask.id] = ask }
                     return finish(ask.chat, Message(id: newID(), role: .nous, text: turns[ask.chat]?.text ?? "", at: .now, fault: why))
@@ -311,10 +428,14 @@ final class Store {
         case .title(let title): setTitle(id, title)
         case .thinking: move(id, .thinking)
         case .searching(let what): move(id, .searching(what))
+        case .helper(let helper):
+            if let at = turns[id]?.helpers.firstIndex(where: { $0.id == helper.id }) { turns[id]?.helpers[at] = helper } else { turns[id]?.helpers.append(helper) }
+            // När den sista är klar samlar Nous ihop det de kom fram till.
+            move(id, turns[id]?.helpers.allSatisfy(\.done) == true ? .thinking : .diving)
         case .text(let part):
             // Texten visas direkt, även om fingrarna inte har mötts än.
             turns[id]?.text += part
-            if turns[id]?.stage != .answering { turns[id]?.stage = .answering }
+            if turns[id]?.stage != .answering { turns[id]?.stage = .answering; onTurn(id) }
         case .done(let message):
             finish(id, message)
             return true
@@ -327,24 +448,34 @@ final class Store {
 
     private func move(_ id: String, _ stage: Turn.Stage) {
         if turns[id]?.stage == .touching { turns[id]?.next = stage } else { turns[id]?.stage = stage }
+        onTurn(id)
     }
 
     private func finish(_ id: String, _ message: Message) {
+        let joined = turns[id]?.ask.join == true
         turns[id] = nil
         tasks[id] = nil
-        messages[id, default: []].append(message)
+        if messages[id]?.contains(where: { $0.id == message.id }) != true { messages[id, default: []].append(message) }
         if let at = chats.firstIndex(where: { $0.id == id }) {
             var chat = chats.remove(at: at)
             chat.updated = message.at
             chats.insert(chat, at: 0)
         }
         onChange()
+        onTurn(id)
+        if joined { Task { await reload(id) } } else {
+            read(id)
+            // Boten kan ha ändrat sin rutin, och listan ska visa det den sa.
+            if bots.contains(where: { $0.id == id }) { Task { await refresh() } }
+        }
     }
 
     private func giveUp(_ ask: Ask) {
         turns[ask.chat] = nil
         tasks[ask.chat] = nil
-        lost[ask.chat] = ask
+        // Ett svar som appen bara följde går inte att skicka igen.
+        if ask.join != true { lost[ask.chat] = ask }
+        onTurn(ask.chat)
     }
 
     private func setTitle(_ id: String, _ title: String) {

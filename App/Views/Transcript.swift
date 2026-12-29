@@ -12,14 +12,20 @@ struct Transcript: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
+                    if let bot = store.bot { BotTop(bot: bot) }
                     ForEach(store.shown) { message in
                         let last = message.id == store.shown.last?.id && store.turn == nil
-                        if message.role == .du { Bubble(message: message) } else { Reply(message: message, last: last, quill: last && quill.chat == store.current ? quill : nil) }
+                        switch message.role {
+                        case .du: Bubble(message: message)
+                        case .rutin: RoutineRow(message: message)
+                        case .nous: Reply(message: message, last: last, quill: last && quill.chat == store.current ? quill : nil)
+                        }
                     }
                     if let turn = store.turn {
                         // Söker den mitt i svaret ska det som redan står där vara kvar.
                         if !turn.text.isEmpty { AnswerView(text: quill.written(turn.text, in: store.current)).padding(.horizontal, 4) }
-                        if turn.stage != .answering { Pending(stage: turn.stage) }
+                        if turn.stage != .answering { Pending(stage: turn.stage, animal: store.bot?.animal) }
+                        if !turn.helpers.isEmpty, turn.stage != .answering { HelperTree(helpers: turn.helpers, since: turn.since) }
                     } else if store.lost[store.current] != nil {
                         Fault(text: "Frågan kom inte fram.")
                     }
@@ -51,6 +57,23 @@ struct Transcript: View {
             .animation(.smooth(duration: 0.2), value: atEnd)
         }
         .id(store.current)
+    }
+}
+
+/// En rutin som boten körde av sig själv.
+private struct RoutineRow: View {
+    let message: Message
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Icon(.clock, size: 18)
+            Text(message.text == "Nu" ? "Körde direkt" : message.text)
+            Text(message.at.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))
+        }
+        .font(.ink(.small))
+        .foregroundStyle(Look.muted)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -110,17 +133,18 @@ private struct Reply: View {
     /// Det som hör till ett färdigt svar.
     @ViewBuilder private var after: some View {
         if let sources = message.sources, !sources.isEmpty { Sources(sources: sources) }
-        if let fault = message.fault { Fault(text: fault, retry: last) }
+        ForEach(message.notes ?? [], id: \.self) { NoteRow(note: $0) }
+        if let fault = message.fault { Fault(text: fault, retry: last && store.canRedo) }
         if message.stopped == true { Text("Du stoppade svaret.").font(.ink(.note)).foregroundStyle(Look.muted) }
         if !message.text.isEmpty {
             HStack(spacing: 0) {
                 CopyButton(label: "Kopiera svaret", text: message.text)
-                if last, message.fault == nil { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
+                if last, message.fault == nil, store.canRedo { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
                 Spacer()
                 if let brain = message.brain { Text(brain).font(.ink(.tiny)).foregroundStyle(Look.muted) }
             }
             .padding(.leading, -13)
-        } else if message.stopped == true, last {
+        } else if message.stopped == true, last, store.canRedo {
             RoundButton(label: "Gör om", icon: .redo) { store.redo() }.padding(.leading, -13)
         }
     }
@@ -179,17 +203,21 @@ private struct Fault: View {
 /// Vid följdfrågor: en liten rörlig teckning i flödet, så att det förra svaret går att läsa under tiden.
 private struct Pending: View {
     let stage: Turn.Stage
+    /// Boten som svarar, om det är en.
+    var animal: Animal?
 
     private var motif: Motif { if case .searching = stage { .lant } else { .think } }
 
     var body: some View {
         HStack(spacing: 14) {
+            if let animal { AnimalView(animal: animal, mood: .working, size: 72, weight: 1.9) } else {
             GeometryReader { proxy in
                 let drawing = Gallery.shared.drawings[motif], ratio = (drawing?.width ?? 1) / (drawing?.height ?? 1)
                 let width = Double(proxy.size.width), height = Double(proxy.size.height)
                 ArtView(cue: Cue(motif: motif, frame: Frame(x: width / 2, y: height / 2, width: min(width, (height - 8) * ratio)), written: true), thickness: 1.2)
             }
             .frame(width: 72, height: 104)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Written(stage == .touching ? "Tänker" : stage.title, size: 36, centered: false, dots: true, wait: stage.pause)
                 if case .searching(let what) = stage, !what.isEmpty { Text(what).font(.ink(.note)).foregroundStyle(Look.muted).lineLimit(2) }

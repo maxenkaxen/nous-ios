@@ -87,7 +87,10 @@ private struct Sidebar: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     if query.isEmpty {
-                        action(section == .kod ? "Nytt projekt" : "Ny chatt", section == .kod ? .code : .new) { store.startNew(section) }
+                        if section == .bot {
+                            action("Skapa en bot", .plus) { model.making = true }
+                            ForEach(store.bots) { botRow($0) }
+                        } else { action(section == .kod ? "Nytt projekt" : "Ny chatt", section == .kod ? .code : .new) { store.startNew(section) } }
                         ForEach(ChatGroup.group(store.chats(in: section))) { group in
                             Text(group.name).font(.ink(.label)).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
                             ForEach(group.chats) { row($0) }
@@ -129,6 +132,29 @@ private struct Sidebar: View {
             .contentShape(.rect)
         }
         .buttonStyle(Press())
+    }
+
+    private func botRow(_ bot: Bot) -> some View {
+        Button {
+            model.drawer = false
+            Task { await store.open(bot.id) }
+        } label: {
+            HStack(spacing: 12) {
+                AnimalView(animal: bot.animal, mood: bot.mood, size: 40, weight: 1.3)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(bot.name).foregroundStyle(Look.text).lineLimit(1)
+                    Text(bot.role).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Text(bot.word.text).font(.ink(.tiny)).foregroundStyle(bot.word.color)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .background { if bot.id == store.current { Color.clear.pen(20, fill: Look.card, start: 0.4, weight: 1.5, seed: 5) } }
+            .contentShape(.rect)
+        }
+        .buttonStyle(Press())
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ chat: Chat) -> some View {

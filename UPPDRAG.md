@@ -49,6 +49,9 @@ Går före bilderna i `design/skarmar/` där de skiljer sig.
 - **Väntan:** stor teckning bara på tom skärm och vid första frågan. Vid följdfrågor en liten rörlig teckning i flödet.
 - **Mått:** inga fasta koordinater. Teckningen fyller den plats som är ledig och göms när tangentbordet tar platsen.
 - **Skrivfältet** är likadant överallt: texten överst och knapparna under. Ett tryck på kameran öppnar den, och håller man inne går det att välja en bild eller en fil. Nous söker på nätet när det behövs, utan knapp.
+- **Bottarna** är en egen flik. De ritas som djur ur `design/djur.json` med samma penna: ögonen läser när de jobbar, blinkar när de är vakna och är slutna när de sover. En bot har ett jobb, ett minne och högst en rutin.
+- **Djupdykning:** Nous delar upp en stor fråga på hjälpare, som syns som djur på varsin gren med vad de gör just nu.
+- **Dynamic Island och notiser** fungerar som i Duet. iOS håller en förfrågan öppen när appen stängs, och appen visar notisen när svaret kommer (`App/Background.swift`). Hinner den inte skickar servern notisen. Ön är tillägget i `Island/`.
 - **Väntan** börjar med en krumelur. Först efter drygt en sekund växer den till Tänkaren eller lyktan, så att snabba svar slipper vänta på teckningen.
 - **Kod** är en egen sektion med egna projekt, bredvid Chatt.
 - **Svar** ligger direkt mot bakgrunden i full bredd. Bara frågor, kod och tabeller får en ruta.

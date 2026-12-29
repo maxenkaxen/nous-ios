@@ -11,14 +11,16 @@ settings:
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
 targets:
-  # Inga tillägg i första versionen, så att signeringen bara behöver ett App-ID.
   Nous:
     type: application
     platform: iOS
     sources:
       - App
+      - Shared
       - { path: design/nous-art.json, buildPhase: resources }
       - { path: design/handstil.json, buildPhase: resources }
+      - { path: design/djur.json, buildPhase: resources }
+    dependencies: [{ target: NousIsland }]
     info:
       path: Info.plist
       properties:
@@ -28,6 +30,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIUserInterfaceStyle: Dark
         UIAppFonts: [Caveat-Regular.ttf, Caveat-Bold.ttf, MonaspaceRadon-Regular.otf]
+        NSSupportsLiveActivities: true
         NSCameraUsageDescription: Så att du kan ta en bild och fråga Nous om den.
         UILaunchScreen:
           UIColorName: Start
@@ -42,6 +45,35 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+  # Dynamic Island och låsskärmen. Ett eget app-id: gratiskontot får skapa tio på sju dagar.
+  NousIsland:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Island
+      - Shared
+      - App/Art/Motif.swift
+      - App/Art/Moves.swift
+      - App/Art/Pen.swift
+      - App/Art/PenViews.swift
+      - App/Art/Pose.swift
+      - { path: App/Fonts/Caveat-Regular.ttf, buildPhase: resources }
+      - { path: App/Fonts/Caveat-Bold.ttf, buildPhase: resources }
+      - { path: design/djur.json, buildPhase: resources }
+    info:
+      path: Island-Info.plist
+      properties:
+        CFBundleDisplayName: Nous
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [NousBlink.ttf, Caveat-Regular.ttf, Caveat-Bold.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.nous.app.island
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
   NousTests:
     type: bundle.unit-test
     platform: iOS
@@ -53,6 +85,6 @@ targets:
 schemes:
   Nous:
     build:
-      targets: { Nous: all, NousTests: [test] }
+      targets: { Nous: all, NousIsland: all, NousTests: [test] }
     test:
       targets: [NousTests]
