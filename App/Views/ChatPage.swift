@@ -132,7 +132,7 @@ private struct WaitingView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let question = store.shown.first { Bubble(message: question).lineLimit(8).padding(.top, 12).layoutPriority(3) }
-            Spacer(minLength: 12)
+            Spacer(minLength: 40)
             ArtSlot(motif: motif, touch: store.turn?.stage == .touching && store.mode == .chat).layoutPriority(1)
             Status(stage: store.turn?.stage).padding(.top, 24).layoutPriority(2)
             Spacer(minLength: 12)

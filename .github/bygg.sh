@@ -42,10 +42,17 @@ case "$1" in
     for vy in "${VYER[@]}"; do
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
       xcrun simctl launch "$ID" se.nous.app -demo -vy "$vy"
-      sleep 6
+      # Simulatorn är långsam, och bilden ska visa det färdiga läget.
+      sleep 13
       xcrun simctl io "$ID" screenshot "vyer/$N-$vy.png"
       N=$((N+1))
-    done ;;
+    done
+    # Samma startskärm med stor text, för att se att inget trängs ihop.
+    xcrun simctl ui "$ID" content_size accessibility-large
+    xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
+    xcrun simctl launch "$ID" se.nous.app -demo -vy foljdfraga
+    sleep 13
+    xcrun simctl io "$ID" screenshot "vyer/$N-stor-text.png" ;;
   samla)
     rm -rf ut; mkdir ut
     echo "$2 $GITHUB_RUN_NUMBER $GITHUB_SHA" > ut/status.txt
