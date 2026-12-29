@@ -38,20 +38,33 @@ case "$1" in
     xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Nous.app
     xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
     N=1
+    DATA=$(xcrun simctl get_app_container "$ID" se.nous.app data)
+    # Hur lång tid en av Apples egna appar tar i samma simulator, att jämföra med.
+    JMF=$SECONDS
+    xcrun simctl io "$ID" screenshot vyer/hem.png; HEM=$(stat -f %z vyer/hem.png)
+    xcrun simctl launch "$ID" com.apple.Preferences
+    while sleep 0.3; [ $((SECONDS - JMF)) -lt 90 ]; do
+      xcrun simctl io "$ID" screenshot vyer/hem.png
+      NU=$(stat -f %z vyer/hem.png)
+      if [ "$NU" -lt $((HEM / 2)) ] && [ "$NU" -gt 120000 ]; then break; fi
+    done
+    echo "Apples Inställningar: $((SECONDS - JMF)) s" | tee -a vyer/start.txt
+    xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Tar bilden först när appen har ritat något. Den tomma startbilden är en mycket liten fil.
     # Tiden sparas, så att det syns om appen är långsam eller hänger sig vid start.
     bild() {
       local fil="vyer/$N-$2.png" borjan=$SECONDS
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
-      xcrun simctl launch "$ID" se.nous.app -demo -vy "$1"
+      rm -f "$DATA/Documents/start.txt"
+      xcrun simctl launch "$ID" se.nous.app -demo -vy "$1" -start "$(date +%s)"
       while sleep 0.3; do
         xcrun simctl io "$ID" screenshot "$fil"
         [ "$(stat -f %z "$fil")" -gt 150000 ] && break
         if [ $((SECONDS - borjan)) -gt 90 ]; then echo "$2: TOM efter 90 s" | tee -a vyer/start.txt; N=$((N+1)); return; fi
       done
-      echo "$2: ritad efter $((SECONDS - borjan)) s" | tee -a vyer/start.txt
+      echo "$2: ritad efter $((SECONDS - borjan)) s, start $(cat "$DATA/Documents/start.txt" 2>/dev/null || echo okänd)" | tee -a vyer/start.txt
       # De här visar att texten och teckningen skrivs streck för streck.
-      case "$2" in ny|foljdfraga|tanker) for i in 1 2 3; do xcrun simctl io "$ID" screenshot "vyer/$N-$2-skrivs-$i.png"; done ;; esac
+      if [ "$2" = soker ]; then for i in $(seq -w 1 24); do xcrun simctl io "$ID" screenshot "vyer/$N-$2-skrivs-$i.png"; done; fi
       # Rörelserna ska hinna till sitt färdiga läge.
       sleep 7
       xcrun simctl io "$ID" screenshot "$fil"

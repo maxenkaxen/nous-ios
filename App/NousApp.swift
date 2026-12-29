@@ -12,6 +12,8 @@ struct NousApp: App {
                 .environment(\.stillArt, Demo.still)
                 .preferredColorScheme(.dark)
                 .font(.ink(.body))
+                .textRenderer(Roomy())
+                .task { Demo.note() }
                 // Appen är på svenska även om telefonen är på engelska.
                 .environment(\.locale, Locale(identifier: "sv_SE"))
                 .onOpenURL { model.open($0) }

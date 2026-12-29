@@ -15,6 +15,14 @@ struct Demo: Service {
 
     static let still = ProcessInfo.processInfo.arguments.contains("-stilla")
 
+    /// Skriver ner hur länge starten tog och hur mycket av tiden som var appens eget arbete, för bygget.
+    static func note() {
+        let words = ProcessInfo.processInfo.arguments
+        guard page != nil, let at = words.firstIndex(of: "-start"), at + 1 < words.count, let start = Double(words[at + 1]) else { return }
+        let text = String(format: "%.0f s, varav appens eget arbete %.1f s", Date.now.timeIntervalSince1970 - start, Double(clock()) / Double(CLOCKS_PER_SEC))
+        try? Data(text.utf8).write(to: URL(fileURLWithPath: NSHomeDirectory() + "/Documents/start.txt"))
+    }
+
     static let chords = """
     De här ligger nära varandra. Ringfingret och lillfingret står kvar på tredje bandet hela tiden.
 
@@ -85,7 +93,9 @@ struct Demo: Service {
                 }
                 if page == .soker {
                     await say(1, .title("Låtar med fyra ackord"))
-                    await say(2, .searching("Låtar med G, Em7, Cadd9, Dsus4"))
+                    await say(2, .thinking)
+                    // Så att bygget hinner fånga när lyktan och orden skrivs.
+                    await say(3, .searching("Låtar med G, Em7, Cadd9, Dsus4"), after: 6)
                     return
                 }
                 await say(1, .thinking)

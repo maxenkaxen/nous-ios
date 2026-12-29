@@ -41,14 +41,16 @@ struct Script {
     /// Nil om något tecken saknas i handstilen. Då får texten visas med typsnittet i stället.
     init?(_ text: String, size: Double, centered: Bool = true, dots: Bool = false, hand: Hand? = .shared) {
         guard let hand, !text.isEmpty else { return nil }
-        let k = size / 1000, side = size * 0.08
+        let k = size / 1000
+        // Bokstäverna lutar, så den sista når längre ut än sin egen bredd.
+        let before = size * 0.08, after = size * 0.2
         var rows: [(strokes: [[Point]], width: Double)] = []
         for (n, row) in (text + (dots ? "…" : "")).components(separatedBy: "\n").enumerated() {
-            var x = 0.0, before: Character?, out: [[Point]] = []
+            var x = 0.0, last: Character?, out: [[Point]] = []
             let base = size * (0.92 + 0.98 * Double(n))
             for sign in row {
-                if let before { x += (hand.pairs["\(before)\(sign)"] ?? 0) * k }
-                before = sign
+                if let last { x += (hand.pairs["\(last)\(sign)"] ?? 0) * k }
+                last = sign
                 if sign == " " { x += hand.space * k; continue }
                 guard let glyph = hand.glyphs[sign] else { return nil }
                 out += glyph.strokes.map { $0.map { Point(x: x + $0.x * k, y: base + $0.y * k) } }
@@ -58,10 +60,10 @@ struct Script {
         }
         let widest = rows.map(\.width).max() ?? 0
         for row in rows {
-            let shift = side + (centered ? (widest - row.width) / 2 : 0)
+            let shift = before + (centered ? (widest - row.width) / 2 : 0)
             strokes += row.strokes.map { $0.map { Point(x: $0.x + shift, y: $0.y) } }
         }
-        width = widest + 2 * side
+        width = widest + before + after
         height = size * (0.92 + 0.98 * Double(rows.count - 1) + 0.36)
         self.dots = dots ? hand.glyphs["…"]?.strokes.count ?? 0 : 0
         weight = 0.7 + size * 0.036

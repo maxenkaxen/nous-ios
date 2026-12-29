@@ -22,6 +22,15 @@ extension Font {
     static let inkCode = Font.custom("MonaspaceRadon-Regular", size: 14.5, relativeTo: .subheadline)
 }
 
+/// Ger all text luft i kanterna. Handstilen lutar, och annars klipps den sista bokstaven på raden.
+struct Roomy: TextRenderer {
+    var displayPadding: EdgeInsets { EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 9) }
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout { context.draw(line) }
+    }
+}
+
 /// Text som skrivs streck för streck med samma penna som teckningarna.
 struct Written: View {
     let text: String

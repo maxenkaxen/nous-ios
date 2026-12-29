@@ -14,10 +14,12 @@ final class ScriptTests: XCTestCase {
     func testEverythingTheAppWritesHasItsLetters() throws {
         let hand = try hand()
         for text in ["Hej, jag är Nous", "Koppla ihop oss", "Vad behöver du\nhjälp med?", "Vad ska vi bygga?", "Tappade kontakten", "Nous", "Tänker", "Söker på nätet", "Svarar"] {
-            let script = try XCTUnwrap(Script(text, size: 50, dots: true, hand: hand), text)
-            XCTAssertEqual(script.dots, 3)
-            XCTAssertGreaterThan(script.time, 0.5)
-            for p in script.shapes().joined() { XCTAssertTrue(p.x >= 0 && p.x <= script.width && p.y >= 0 && p.y <= script.height, "\(text) \(p) utanför \(script.width) × \(script.height)") }
+            for dots in [true, false] {
+                let script = try XCTUnwrap(Script(text, size: 50, dots: dots, hand: hand), text)
+                XCTAssertEqual(script.dots, dots ? 3 : 0)
+                XCTAssertGreaterThan(script.time, 0.5)
+                for p in script.shapes().joined() { XCTAssertTrue(p.x >= 0 && p.x <= script.width && p.y >= 0 && p.y <= script.height, "\(text) \(p) utanför \(script.width) × \(script.height)") }
+            }
         }
         XCTAssertNil(Script("漢字", size: 50, hand: hand))
         XCTAssertNil(Script("", size: 50, hand: hand))

@@ -20,7 +20,13 @@ struct AnswerView: View {
 
     static func inline(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        var out = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        // Kod mitt i en mening: samma typsnitt som i kodrutorna, inte systemets.
+        for run in out.runs where run.inlinePresentationIntent?.contains(.code) == true {
+            out[run.range].inlinePresentationIntent = nil
+            out[run.range].font = .inkCode
+        }
+        return out
     }
 }
 
