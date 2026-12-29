@@ -92,7 +92,7 @@ private struct Crew: View {
                 ForEach(Array(helpers.prefix(6).enumerated()), id: \.offset) { n, done in
                     let animal = Animal.allCases[n % Animal.allCases.count]
                     ZStack {
-                        if done { PenRing(radius: 20, start: 0.1, weight: 1.9, seed: 2).fill(Look.good) } else { Circle().stroke(Look.line.opacity(0.3), lineWidth: 1) }
+                        if done { DoneRing().fill(Look.good) } else { Circle().stroke(Look.line.opacity(0.3), lineWidth: 1) }
                         ZStack {
                             AnimalShape(animal: animal, part: .body, weight: 1.2)
                             AnimalShape(animal: animal, part: .eyes(Gaze(y: done ? 0 : 0.6)), weight: 1.2)
@@ -188,6 +188,16 @@ private struct Blink: View {
     }
 }
 
+private extension Path {
+    /// Bara punkterna som syns. Hela ön skickas till iOS som en fil, och blir den för stor visas den inte alls.
+    init(lean points: [Point], at origin: CGPoint) { self.init(Pen.lean(points), at: origin) }
+}
+
+/// Ringen runt en hjälpare som är klar.
+private struct DoneRing: Shape {
+    func path(in rect: CGRect) -> Path { Path(lean: Pen.ring(width: rect.width, height: rect.height, radius: 20, start: 0.1, weight: 1.9, seed: 2), at: rect.origin) }
+}
+
 private struct AnimalShape: Shape {
     enum Part { case body, eyes(Gaze) }
 
@@ -200,9 +210,9 @@ private struct AnimalShape: Shape {
         let size = min(rect.width, rect.height)
         var path = Path()
         switch part {
-        case .body: for shape in beast.body(size: size, weight: weight) { path.addPath(Path(shape, at: rect.origin)) }
+        case .body: for shape in beast.body(size: size, weight: weight) { path.addPath(Path(lean: shape, at: rect.origin)) }
         case .eyes(let gaze):
-            for shape in beast.eyes(size: size, weight: weight, gaze: gaze) { path.addPath(Path(shape, at: rect.origin)) }
+            for shape in beast.eyes(size: size, weight: weight, gaze: gaze) { path.addPath(Path(lean: shape, at: rect.origin)) }
             for dot in beast.dots(size: size, gaze: gaze) { path.addEllipse(in: CGRect(x: rect.minX + dot.x - dot.radius, y: rect.minY + dot.y - dot.radius, width: 2 * dot.radius, height: 2 * dot.radius)) }
         }
         return path
@@ -219,6 +229,6 @@ private struct Doodle: Shape {
             let t = Double(n) / 90, a = t * 3 * 2 * .pi - .pi / 2
             return Point(x: rect.width * (0.2 + 0.6 * t + 0.13 * cos(a)), y: rect.height * (0.5 + 0.2 * sin(a)))
         }
-        return Path(Pen.outline(points, show: show) { t in 0.4 + (weight - 0.4) * Ease.smooth(t / 0.1) * Ease.smooth((1 - t) / 0.25) }, at: rect.origin)
+        return Path(lean: Pen.outline(points, show: show) { t in 0.4 + (weight - 0.4) * Ease.smooth(t / 0.1) * Ease.smooth((1 - t) / 0.25) }, at: rect.origin)
     }
 }

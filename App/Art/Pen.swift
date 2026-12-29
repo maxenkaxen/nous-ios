@@ -20,6 +20,31 @@ enum Pen {
         }
     }
 
+    /// Samma form med färre punkter: de som ligger närmare än `slack` från en rak linje mellan grannarna tas bort.
+    /// Dynamic Island får inte väga mer än ungefär två megabyte, annars tar iOS bort den.
+    static func lean(_ points: [Point], slack: Double = 0.1) -> [Point] {
+        guard points.count > 8 else { return points }
+        var keep = Array(repeating: false, count: points.count)
+        // Formen är sluten, så den delas på mitten först.
+        let half = points.count / 2, last = points.count - 1
+        (keep[0], keep[half], keep[last]) = (true, true, true)
+        var spans = [(0, half), (half, last)]
+        while let (a, b) = spans.popLast() {
+            guard b - a > 1 else { continue }
+            let p = points[a], q = points[b], dx = q.x - p.x, dy = q.y - p.y, long = (dx * dx + dy * dy).squareRoot()
+            var far = 0.0, at = a
+            for i in a + 1..<b {
+                let x = points[i].x - p.x, y = points[i].y - p.y
+                let off = long > 1e-6 ? abs(x * dy - y * dx) / long : (x * x + y * y).squareRoot()
+                if off > far { (far, at) = (off, i) }
+            }
+            guard far > slack else { continue }
+            keep[at] = true
+            spans += [(a, at), (at, b)]
+        }
+        return zip(points, keep).filter(\.1).map(\.0)
+    }
+
     /// En lätt vågig linje, som vattnet under snäckan.
     static func wave(length: Double, weight: Double = 1.3, show: Double = 1) -> [Point] {
         guard length > 4, show > 0.01 else { return [] }

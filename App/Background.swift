@@ -140,7 +140,7 @@ final class Island {
             // Ett arbete får bara startas när appen är framme.
             while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
             var lines: [String] = []
-            for (name, animal, helpers) in [("en vanlig chatt", nil, []), ("en bot", Animal.uggla, []), ("en bot med hjälpare", Animal.uggla, [true, false, false, false])] as [(String, Animal?, [Bool])] {
+            for (name, animal, helpers) in [("en vanlig chatt", nil, []), ("en bot", Animal.uggla, []), ("en bot med sex hjälpare", Animal.katt, [true, true, false, false, false, false])] as [(String, Animal?, [Bool])] {
                 do {
                     let live = try Activity.request(attributes: NousActivity(chat: "vera", title: "Vera", animal: animal, since: .now), content: ActivityContent(state: .init(doing: "Läser om värmepumpar", helpers: helpers), staleDate: nil))
                     try? await Task.sleep(for: .seconds(5))

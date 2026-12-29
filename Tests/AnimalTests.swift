@@ -38,4 +38,31 @@ final class AnimalTests: XCTestCase {
         let awake = stride(from: 0.0, to: 30, by: 1 / 30).map { Gaze.at($0, .awake).x }
         XCTAssertTrue(zip(awake, awake.dropFirst()).allSatisfy { abs($0 - $1) < 0.25 })
     }
+
+    /// Dynamic Island tas bort av iOS om teckningarna väger för mycket. Så här många punkter blir det med alla hjälpare.
+    func testTheIslandStaysLight() throws {
+        let all = try beasts(), looks = [-0.9, -0.3, 0.3, 0.9].map { Gaze(x: $0, y: 0.6) }
+        func shapes(_ animal: Animal, _ size: Double, _ weight: Double, _ gazes: [Gaze]) -> [[Point]] {
+            guard let beast = all[animal] else { return [] }
+            return beast.body(size: size, weight: weight) + gazes.flatMap { beast.eyes(size: size, weight: weight, gaze: $0) }
+        }
+        for animal in Animal.allCases {
+            let figure = [58.0, 56, 29, 27].flatMap { shapes(animal, $0, 0.7 + $0 * 0.02, looks) }
+            let crew = Animal.allCases.prefix(6).flatMap { shapes($0, 27, 1.2, [Gaze(y: 0.6)]) }, everything = figure + crew + crew
+            let before = everything.reduce(0) { $0 + $1.count }, after = everything.reduce(0) { $0 + Pen.lean($1).count }
+            print("ön \(animal.rawValue): \(before) punkter blir \(after)")
+            XCTAssertLessThan(after, 5500, animal.rawValue)
+            // Formen är densamma: ingen borttagen punkt ligger längre bort än så från den nya linjen.
+            for shape in everything {
+                let slim = Pen.lean(shape)
+                XCTAssertTrue(shape.allSatisfy { p in zip(slim, slim.dropFirst()).contains { Self.distance(p, $0, $1) < 0.11 } })
+            }
+        }
+    }
+
+    private static func distance(_ p: Point, _ a: Point, _ b: Point) -> Double {
+        let dx = b.x - a.x, dy = b.y - a.y, long = dx * dx + dy * dy
+        let t = long > 0 ? max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / long)) : 0
+        return hypot(p.x - a.x - t * dx, p.y - a.y - t * dy)
+    }
 }

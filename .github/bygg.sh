@@ -92,7 +92,7 @@ case "$1" in
     echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
     xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; foto on-kompakt
     # Går den inte att rita säger iOS varför här, från simulatorn.
-    xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate '(eventMessage CONTAINS "se.nous" OR process == "NousIsland") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "exceed" OR eventMessage CONTAINS[c] "limit" OR eventMessage CONTAINS[c] "too " OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS "New state" OR eventMessage CONTAINS "exited")' 2>/dev/null | cut -c1-900 | head -150 > vyer/on-logg.txt || true
+    xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate '(eventMessage CONTAINS "se.nous" OR process == "NousIsland") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "exceed" OR eventMessage CONTAINS[c] "limit" OR eventMessage CONTAINS[c] "too " OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS "New state" OR eventMessage CONTAINS "fileSize" OR eventMessage CONTAINS "exited")' 2>/dev/null | cut -c1-900 | head -150 > vyer/on-logg.txt || true
     for F in ~/Library/Logs/DiagnosticReports/NousIsland*.ips; do [ -f "$F" ] && { echo "== krasch"; grep -E '"(type|signal|indicator|symbol|sourceFile)"' "$F" | head -40; } >> vyer/on-logg.txt; done || true
     xcrun simctl terminate "$ID" com.apple.Preferences || true
     # Samma vy med stor text, för att se att inget trängs ihop.
