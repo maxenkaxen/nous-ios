@@ -44,7 +44,7 @@ private struct NoticeRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(text).font(.callout).foregroundStyle(Look.warning).frame(maxWidth: .infinity, alignment: .leading)
-            RoundButton(label: "Stäng", icon: "xmark") { store.clearNotice() }
+            RoundButton(label: "Stäng", icon: .close) { store.clearNotice() }
         }
         .padding(.leading, 24)
         .padding(.trailing, 16)
@@ -68,7 +68,7 @@ struct ChatHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RoundButton(label: "Chattar", icon: "line.3.horizontal", fill: Look.card) { model.drawer = true }
+            RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true }
             VStack(spacing: 2) {
                 Text(title).font(.headline).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
@@ -78,7 +78,7 @@ struct ChatHeader: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            RoundButton(label: "Ny chatt", icon: "square.and.pencil", fill: Look.card) { store.startNew() }
+            RoundButton(label: "Ny chatt", icon: .new, kind: .ring) { store.startNew() }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -104,7 +104,7 @@ private struct FreshView: View {
                     HStack(spacing: 6) {
                         Text("Fortsätt med").foregroundStyle(Look.muted)
                         Text(latest.title).foregroundStyle(Look.text).lineLimit(1)
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Look.muted)
+                        Icon(.next, size: 15).foregroundStyle(Look.text)
                     }
                     .font(.callout)
                     .padding(.horizontal, 20)

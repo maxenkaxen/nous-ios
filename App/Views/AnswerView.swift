@@ -46,10 +46,10 @@ private struct BlockView: View {
             Text(AnswerView.inline(text))
                 .foregroundStyle(Look.muted)
                 .padding(.leading, 14)
-                .overlay(alignment: .leading) { Capsule().fill(Look.edge).frame(width: 3) }
+                .overlay(alignment: .leading) { PenLine(weight: 2).fill(Look.pen).frame(width: 3) }
         case .code(let language, let code): CodeView(language: language, code: code)
         case .table(let head, let rows): TableView(head: head, rows: rows)
-        case .line: Rectangle().fill(Look.divider).frame(height: 1)
+        case .line: PenLine().fill(Look.pen.opacity(0.7)).frame(height: 3)
         }
     }
 }
@@ -74,7 +74,8 @@ private struct CodeView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(Look.menu, in: .rect(cornerRadius: 16))
+        .clipShape(.rect(cornerRadius: 18))
+        .pen(18, fill: Look.card, start: 0.02, weight: 1.9, seed: 4)
         // Koden får gå nästan ända ut till skärmens kanter.
         .padding(.horizontal, -10)
     }
@@ -92,7 +93,7 @@ private struct TableView: View {
                     if titled { row(head).font(.footnote) }
                     ForEach(Array(rows.enumerated()), id: \.offset) { i, cells in
                         row(cells)
-                        if i < rows.count - 1 { Rectangle().fill(Look.divider).frame(height: 1) }
+                        if i < rows.count - 1 { PenLine().fill(Look.pen.opacity(0.7)).frame(height: 3) }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -101,7 +102,7 @@ private struct TableView: View {
                     Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 10) {
                         if titled { GridRow { ForEach(Array(head.enumerated()), id: \.offset) { _, cell in Text(AnswerView.inline(cell)).fontWeight(.semibold) } } }
                         ForEach(Array(rows.enumerated()), id: \.offset) { _, cells in
-                            Rectangle().fill(Look.divider).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                            PenLine().fill(Look.pen.opacity(0.7)).frame(height: 3).gridCellUnsizedAxes(.horizontal)
                             GridRow { ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in Text(AnswerView.inline(cell)) } }
                         }
                     }
@@ -110,7 +111,8 @@ private struct TableView: View {
                 .scrollIndicators(.hidden)
             }
         }
-        .background(Look.card, in: .rect(cornerRadius: 16))
+        .padding(.vertical, head.count == 2 ? 6 : 0)
+        .pen(18, start: 0.02, weight: 1.9, seed: 4)
         .padding(.horizontal, -10)
     }
 
@@ -133,7 +135,7 @@ struct CopyButton: View {
     @State private var done = false
 
     var body: some View {
-        RoundButton(label: done ? "Kopierat" : label, icon: done ? "checkmark" : "square.on.square") {
+        RoundButton(label: done ? "Kopierat" : label, icon: done ? .copied : .copy) {
             UIPasteboard.general.string = text
             done = true
         }

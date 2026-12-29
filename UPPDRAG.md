@@ -22,17 +22,17 @@ Bara mörkt läge till att börja med. Lås appen till mörkt.
 
 | Namn | Värde | Var |
 |---|---|---|
-| bakgrund | `#3B0B17` | Alla skärmar |
-| sidomeny | `#300811` | Chattlistan |
-| kort | `#571B29` | Skrivfält, tabeller, runda knappar |
-| kant | `#B9767F` | Runt skrivfältet, över 3:1 mot kortet |
-| din bubbla | `#8C2B43`, vit text | Det användaren skriver |
+| bakgrund | `#1C080D` | Alla skärmar |
+| sidomeny | `#16060A` | Chattlistan |
+| kort | `#30101A` | Skrivfält, kod, sökfält |
+| penndrag | `#FFF1EC` | Runt bubblor, rutor och knappar |
+| din bubbla | `#741E34`, vit text | Det användaren skriver |
 | text | `#FFF9F7` | Brödtext och ikoner |
 | dämpad text | `#EBD0CC` | |
-| accent | `#F4D3C8`, text på den `#3B0B17` | Skicka, huvudknapp, valt läge |
+| accent | `#F4D3C8`, text på den `#1C080D` | Skicka, huvudknapp, valt läge |
 | linjer | `#F0C6B8` | Teckningarna |
 | sken | `rgb(240,154,124)`, 36 % i mitten till 0 | Bakom teckningarna |
-| avdelare | `rgb(255,222,214)` med 22 % | |
+| avdelare | penndraget med 70 % | En svag våg |
 
 Systemtypsnittet (SF Pro). Rubrik 40 pt medium med tätare spärrning (-3,4 %), brödtext 17 pt, statusrad 22 pt medium.
 Hörn: bubbla 26 (8 nere till höger), kort 28, skrivfält 32, huvudknapp 29. Tryckytor minst 44 pt. Stöd för Dynamic Type.
@@ -41,7 +41,11 @@ Hörn: bubbla 26 (8 nere till höger), kort 28, skrivfält 32, huvudknapp 29. Tr
 
 Går före bilderna i `design/skarmar/` där de skiljer sig.
 
-- **Kontrast:** färgerna ovan är ljusare än i bilderna, så att appen går att läsa i dagsljus.
+- **Penndraget:** vita penndrag runt bubblor, rutor och knappar, i samma teknik som teckningarna (`App/Art/Pen.swift`).
+  Färgen ligger tre punkter vid sidan av strecket. Ikonerna är ritade med samma penna, och nätsökning är en lykta.
+  Strecket ritar upp sig runt en fråga när den skickas.
+- **Färg:** nästan svart vin som bakgrund, så att det man själv skriver är det enda riktigt röda.
+- **Kontrast:** text och streck är ljusare än i bilderna, så att appen går att läsa i dagsljus.
 - **Väntan:** stor teckning bara på tom skärm och vid första frågan. Vid följdfrågor en liten rörlig teckning i flödet.
 - **Mått:** inga fasta koordinater. Teckningen fyller den plats som är ledig och göms när tangentbordet tar platsen.
 - **Skrivfältet** är likadant överallt: texten överst och knapparna under. Nätsökning på visas som en fylld knapp.

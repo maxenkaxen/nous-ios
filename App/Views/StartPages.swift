@@ -60,8 +60,7 @@ struct PairPage: View {
                 .padding(.leading, 20)
                 .padding(.trailing, 8)
                 .frame(minHeight: 58)
-                .background(Look.card, in: .capsule)
-                .overlay { Capsule().strokeBorder(focused ? Look.accent : Look.edge, lineWidth: 1.5) }
+                .pen(29, fill: Look.card, start: 0.55, weight: focused ? 2.8 : 2.2, seed: 1)
                 if let fault = model.pairingFault {
                     Label(fault, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(Look.warning).fixedSize(horizontal: false, vertical: true)
                 }

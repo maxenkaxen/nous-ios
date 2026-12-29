@@ -40,8 +40,7 @@ struct Transcript: View {
             }
             .overlay(alignment: .bottom) {
                 if !atEnd {
-                    RoundButton(label: "Till slutet", icon: "arrow.down", fill: Look.card) { withAnimation(.smooth) { reader.scrollTo("slut", anchor: .bottom) } }
-                        .overlay { Circle().strokeBorder(Look.edge, lineWidth: 1) }
+                    RoundButton(label: "Till slutet", icon: .down, kind: .solid) { withAnimation(.smooth) { reader.scrollTo("slut", anchor: .bottom) } }
                         .padding(.bottom, 10)
                         .transition(.opacity)
                 }
@@ -54,6 +53,14 @@ struct Transcript: View {
 
 struct Bubble: View {
     let message: Message
+    @State private var drawn: Double
+    @Environment(\.accessibilityReduceMotion) private var calm
+
+    init(message: Message) {
+        self.message = message
+        // Strecket ritar upp sig runt en fråga som just skickades. Gamla frågor är redan färdigritade.
+        _drawn = State(initialValue: message.at.timeIntervalSinceNow > -1 ? 0 : 1)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -66,11 +73,12 @@ struct Bubble: View {
         .foregroundStyle(Look.bubbleText)
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .background(Look.bubble, in: UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 26, bottomTrailingRadius: 8, topTrailingRadius: 26, style: .continuous))
+        .pen(24, fill: Look.bubble, start: 0.4, weight: 2.5, seed: Double(message.text.count % 7), show: drawn)
         .textSelection(.enabled)
         .padding(.leading, 52)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityLabel("Du skrev: " + message.text)
+        .onAppear { if drawn < 1 { withAnimation(calm ? nil : .easeOut(duration: 0.8)) { drawn = 1 } } }
     }
 }
 
@@ -88,13 +96,13 @@ private struct Reply: View {
             if !message.text.isEmpty {
                 HStack(spacing: 0) {
                     CopyButton(label: "Kopiera svaret", text: message.text)
-                    if last, message.fault == nil { RoundButton(label: "Gör om", icon: "arrow.clockwise") { store.redo() } }
+                    if last, message.fault == nil { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
                     Spacer()
                     if let brain = message.brain { Text(brain).font(.caption).foregroundStyle(Look.muted) }
                 }
                 .padding(.leading, -13)
             } else if message.stopped == true, last {
-                RoundButton(label: "Gör om", icon: "arrow.clockwise") { store.redo() }.padding(.leading, -13)
+                RoundButton(label: "Gör om", icon: .redo) { store.redo() }.padding(.leading, -13)
             }
         }
         .padding(.horizontal, 4)

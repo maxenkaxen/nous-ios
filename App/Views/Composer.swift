@@ -21,16 +21,18 @@ struct Composer: View {
                 .padding(.top, 10)
                 .frame(minHeight: 40)
                 .accessibilityLabel("Meddelande")
-            HStack(spacing: 4) {
-                RoundButton(label: "Bifoga fil", icon: "plus") { picking = true }
+            HStack(spacing: 8) {
+                RoundButton(label: "Bifoga fil", icon: .plus) { picking = true }
                 Button { store.web.toggle() } label: {
-                    Label("Nätet", systemImage: store.web ? "checkmark" : "globe")
+                    HStack(spacing: 7) {
+                        Icon(.lantern, size: 19)
+                        Text("Nätet")
+                    }
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(store.web ? Look.back : Look.text)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 36)
-                        .background(store.web ? Look.accent : .clear, in: .capsule)
-                        .overlay { Capsule().strokeBorder(store.web ? .clear : Look.edge, lineWidth: 1) }
+                        .pen(18, fill: store.web ? Look.accent : nil, start: 0.6, weight: store.web ? 1.8 : 1.4, seed: 3)
                         .frame(minHeight: 44)
                         .contentShape(.rect)
                 }
@@ -39,23 +41,22 @@ struct Composer: View {
                 .accessibilityAddTraits(store.web ? .isSelected : [])
                 Spacer(minLength: 0)
                 if store.turn == nil {
-                    RoundButton(label: "Skicka", icon: "arrow.up", color: Look.back, fill: Look.accent) {
+                    RoundButton(label: "Skicka", icon: .up, kind: .main) {
                         writing = false
                         store.send()
                     }
                     .disabled(!store.canSend)
                 } else {
-                    RoundButton(label: "Stoppa", icon: "stop.fill", color: Look.back, fill: Look.text) { store.stop() }
+                    RoundButton(label: "Stoppa", icon: .stop, kind: .main) { store.stop() }
                 }
             }
         }
         .padding(8)
-        .background(Look.card, in: .rect(cornerRadius: 30, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(writing ? Look.accent : Look.edge, lineWidth: 1.5) }
+        .pen(30, fill: Look.card, start: 0.55, weight: writing ? 2.8 : 2.2, seed: 1)
         .contentShape(.rect)
         .onTapGesture { writing = true }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
         .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .sensoryFeedback(.selection, trigger: store.web)
@@ -92,7 +93,7 @@ private struct FileRow: View {
                     Button { store.files.removeAll { $0.name == file.name } } label: {
                         HStack(spacing: 6) {
                             Text(file.name).lineLimit(1)
-                            Image(systemName: "xmark").font(.caption2.weight(.bold))
+                            Icon(.close, size: 12)
                         }
                         .font(.footnote)
                         .foregroundStyle(Look.text)

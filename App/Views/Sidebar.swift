@@ -72,21 +72,20 @@ private struct Sidebar: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Look.muted).accessibilityHidden(true)
+                Icon(.search, size: 19).foregroundStyle(Look.text)
                 TextField("", text: $query, prompt: Text("Sök").foregroundStyle(Look.muted)).foregroundStyle(Look.text).tint(Look.accent).submitLabel(.search).accessibilityLabel("Sök bland chattar")
-                if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Look.muted).frame(width: 32, height: 44) }.accessibilityLabel("Rensa") }
+                if !query.isEmpty { Button { query = "" } label: { Icon(.close, size: 15).foregroundStyle(Look.text).frame(width: 32, height: 44) }.accessibilityLabel("Rensa") }
             }
             .padding(.leading, 18)
             .padding(.trailing, 10)
             .frame(minHeight: 48)
-            .background(Look.card, in: .capsule)
-            .overlay { Capsule().strokeBorder(Look.edge.opacity(0.7), lineWidth: 1) }
+            .pen(24, fill: Look.card, start: 0.55, weight: 1.8, seed: 2)
             .padding(.bottom, 10)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     if query.isEmpty {
-                        action("Ny chatt", "square.and.pencil") { store.startNew() }
-                        action("Kod", "chevron.left.forwardslash.chevron.right") { store.startNew(.kod) }
+                        action("Ny chatt", .new) { store.startNew() }
+                        action("Kod", .code) { store.startNew(.kod) }
                         ForEach(ChatGroup.group(store.chats)) { group in
                             Text(group.name).font(.subheadline).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
                             ForEach(group.chats) { row($0) }
@@ -116,10 +115,10 @@ private struct Sidebar: View {
         }
     }
 
-    private func action(_ title: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
+    private func action(_ title: String, _ icon: Sign, _ run: @escaping () -> Void) -> some View {
         Button { run(); model.drawer = false } label: {
             HStack(spacing: 14) {
-                Image(systemName: icon).frame(width: 24)
+                Icon(icon).frame(width: 24)
                 Text(title).fontWeight(.medium)
             }
             .foregroundStyle(Look.accent)
@@ -145,7 +144,7 @@ private struct Sidebar: View {
             }
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-            .background(chat.id == store.current ? Look.card : .clear, in: .rect(cornerRadius: 20, style: .continuous))
+            .background { if chat.id == store.current { Color.clear.pen(20, fill: Look.card, start: 0.4, weight: 1.5, seed: 5) } }
             .contentShape(.rect)
         }
         .buttonStyle(Press())
