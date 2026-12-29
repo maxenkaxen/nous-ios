@@ -81,6 +81,36 @@ struct RoundButton: View {
     }
 }
 
+/// Sektionerna. Den valda är fylld, så att det syns var man är.
+struct Tabs: View {
+    let chosen: Mode
+    let choose: (Mode) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach([Mode.chat, .kod], id: \.self) { mode in
+                let on = mode == chosen
+                Button { choose(mode) } label: {
+                    Text(mode.name)
+                        .font(.ink(.title))
+                        .foregroundStyle(on ? Look.back : Look.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background { if on { Color.clear.pen(22, fill: Look.accent, start: 0.6, weight: 1.9, seed: 3) } }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(Press())
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .sensoryFeedback(.selection, trigger: chosen)
+    }
+}
+
+extension Mode {
+    var name: String { self == .kod ? "Kod" : "Chatt" }
+}
+
 struct Press: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 

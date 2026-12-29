@@ -19,5 +19,7 @@ protocol Service: Sendable {
     func delete(_ chat: String) async throws
     func rename(_ chat: String, _ title: String) async throws
     func choose(_ brain: String) async throws
+    /// Bilden som JPEG.
+    func photo(_ id: String) async throws -> Data
     func search(_ text: String) async throws -> [Hit]
 }

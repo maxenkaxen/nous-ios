@@ -68,7 +68,7 @@ enum Pen {
 
 /// Appens egna ikoner, ritade i en ruta på 24 × 24 med samma penna.
 enum Sign: CaseIterable {
-    case menu, new, plus, up, down, stop, lantern, copy, copied, redo, next, close, search, code, warning, file, choose
+    case menu, new, plus, up, down, stop, lantern, copy, copied, redo, next, close, search, code, warning, file, choose, camera
 
     var lines: [[Point]] {
         func p(_ xy: [Double]) -> [Point] { stride(from: 0, to: xy.count - 1, by: 2).map { Point(x: xy[$0], y: xy[$0 + 1]) } }
@@ -95,6 +95,7 @@ enum Sign: CaseIterable {
         case .code: return [p([8, 6, 2.6, 12, 8, 18]), p([16, 6, 21.4, 12, 16, 18]), p([13.8, 4.4, 10.2, 19.6])]
         case .warning: return [arc(12, 12, 8.6, -80, 285), p([12, 7.2, 12.1, 13.4]), p([11.9, 16.3, 12.1, 17.3])]
         case .file: return [p([6, 3.6, 14.6, 3.4, 18.6, 7.6, 18.4, 20.6, 5.8, 20.4, 6, 3.2]), p([9, 11.2, 15.4, 11]), p([9, 15.4, 14.2, 15.2])]
+        case .camera: return [p([4, 7.6, 8, 7.4, 9.8, 4.6, 14.4, 4.6, 16, 7.4, 20.2, 7.6, 20.4, 19.4, 3.8, 19.6, 4, 7.2]), arc(12.1, 13.2, 3.7, -70, 300)]
         case .choose: return [p([7.4, 9.4, 12, 4.4, 16.6, 9.4]), p([7.4, 14.6, 12, 19.6, 16.6, 14.6])]
         }
     }

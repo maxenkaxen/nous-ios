@@ -39,19 +39,23 @@ final class Store {
     private(set) var notice: String?
     private(set) var unpaired = false
     var draft = ""
-    var web = false
     var files: [Attachment] = []
+    private(set) var photos: [Photo] = []
     private(set) var hits: [Hit] = []
 
     @ObservationIgnored var onTouch: () -> Void = {}
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
+    /// Frågor som servern nekade, med filer och bilder kvar så att de går att skicka igen.
+    @ObservationIgnored private var refused: [String: Ask] = [:]
+    @ObservationIgnored private let shelf: Shelf
     @ObservationIgnored private let pace: Double
     @ObservationIgnored private let newID: () -> String
 
     /// `pace` gör väntetiderna kortare i proven.
-    init(service: Service?, pace: Double = 1, newID: @escaping () -> String = { UUID().uuidString.lowercased() }) {
+    init(service: Service?, shelf: Shelf = Shelf(folder: FileManager.default.temporaryDirectory.appendingPathComponent("nous-bilder")), pace: Double = 1, newID: @escaping () -> String = { UUID().uuidString.lowercased() }) {
         self.service = service
+        self.shelf = shelf
         self.pace = pace
         self.newID = newID
         current = newID()
@@ -65,7 +69,9 @@ final class Store {
     enum Link: Equatable { case ok, retrying, lost }
     /// Kopplingen till servern, för sidhuvudet.
     var link: Link { turn?.retrying == true ? .retrying : offline ? .lost : .ok }
-    var canSend: Bool { turn == nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var canSend: Bool { turn == nil && (!photos.isEmpty || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+    /// Chattarna i en av sektionerna, senast använda först.
+    func chats(in mode: Mode) -> [Chat] { chats.filter { $0.mode == mode } }
 
     // MARK: Listan
 
@@ -74,6 +80,7 @@ final class Store {
         tasks = [:]
         turns = [:]
         lost = [:]
+        refused = [:]
         unpaired = false
         offline = false
         self.service = service
@@ -163,6 +170,25 @@ final class Store {
         files.append(file)
     }
 
+    /// Lägger en bild i skrivfältet.
+    func attach(_ picture: Data) {
+        guard photos.count < Photo.most else { return tell("Det går att skicka högst \(Photo.most) bilder åt gången.") }
+        photos.append(Photo(id: newID(), data: picture))
+    }
+
+    func remove(_ photo: Photo) { photos.removeAll { $0.id == photo.id } }
+
+    /// Bilden i ett meddelande, från telefonen eller från servern.
+    func photo(_ id: String) async -> Data? {
+        if let data = shelf.load(id) { return data }
+        guard let service, let data = try? await service.photo(id) else { return nil }
+        shelf.save(id, data)
+        return data
+    }
+
+    /// Glömmer bilderna på telefonen.
+    func clearPhotos() { shelf.clear() }
+
     func tell(_ text: String) { notice = text }
 
     /// Chattar vars rubrik eller innehåll passar. Rubrikerna visas direkt, innehållet när servern har svarat.
@@ -189,10 +215,12 @@ final class Store {
         guard canSend, service != nil else { return }
         draft = ""
         notice = nil
-        let first = isEmpty, ask = Ask(id: newID(), chat: current, text: text, web: web, mode: mode, files: files.isEmpty ? nil : files)
-        messages[current, default: []].append(Message(id: ask.id, role: .du, text: text, at: .now, files: files.isEmpty ? nil : files.map(\.name)))
+        let first = isEmpty, ask = Ask(id: newID(), chat: current, text: text, mode: mode, files: files.isEmpty ? nil : files, photos: photos.isEmpty ? nil : photos)
+        messages[current, default: []].append(Message(id: ask.id, role: .du, text: text, at: .now, files: files.isEmpty ? nil : files.map(\.name), photos: photos.isEmpty ? nil : photos.map(\.id)))
+        for photo in photos { shelf.save(photo.id, photo.data) }
         files = []
-        if chat == nil { chats.insert(Chat(id: current, title: String(text.prefix(40)), mode: mode, updated: .now), at: 0) }
+        photos = []
+        if chat == nil { chats.insert(Chat(id: current, title: text.isEmpty ? "Bild" : String(text.prefix(40)), mode: mode, updated: .now), at: 0) }
         lost[current] = nil
         begin(ask, touching: first)
     }
@@ -204,7 +232,9 @@ final class Store {
         messages[current]?.removeSubrange((at + 1)...)
         // Kom frågan aldrig fram skickas den på nytt i stället.
         if let ask = lost.removeValue(forKey: current) { return begin(ask, touching: false) }
-        begin(Ask(id: newID(), chat: current, text: question.text, web: web, mode: mode, redo: question.id), touching: false)
+        // En nekad fråga har servern aldrig sparat, så då följer filerna och bilderna med igen.
+        let old = refused.removeValue(forKey: question.id)
+        begin(Ask(id: newID(), chat: current, text: question.text, mode: mode, redo: question.id, files: old?.files, photos: old?.photos), touching: false)
     }
 
     func stop() {
@@ -227,9 +257,9 @@ final class Store {
         tasks[ask.chat] = Task { await run(ask) }
         guard touching else { return }
         Task {
-            try? await Task.sleep(for: .seconds(0.7 * pace))
+            try? await Task.sleep(for: .seconds(0.45 * pace))
             if turns[ask.chat]?.ask.id == ask.id, turns[ask.chat]?.stage == .touching { onTouch() }
-            try? await Task.sleep(for: .seconds(0.35 * pace))
+            try? await Task.sleep(for: .seconds(0.2 * pace))
             if var turn = turns[ask.chat], turn.ask.id == ask.id, turn.stage == .touching {
                 turn.stage = turn.next ?? .thinking
                 turns[ask.chat] = turn
@@ -246,6 +276,8 @@ final class Store {
                     // Efter ett avbrott kan servern upprepa sig.
                     guard row.number > ask.after else { continue }
                     ask.after = row.number
+                    // Nu har servern frågan. Efter ett avbrott behöver inte bilderna skickas en gång till.
+                    (ask.files, ask.photos) = (nil, nil)
                     tries = 0
                     offline = false
                     if turns[ask.chat]?.retrying == true { turns[ask.chat]?.retrying = false }
@@ -260,6 +292,7 @@ final class Store {
                     unpaired = true
                     return
                 case .refused(let why):
+                    if ask.after == 0 { refused[ask.redo ?? ask.id] = ask }
                     return finish(ask.chat, Message(id: newID(), role: .nous, text: turns[ask.chat]?.text ?? "", at: .now, fault: why))
                 default:
                     tries += 1

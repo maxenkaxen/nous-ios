@@ -28,6 +28,10 @@ struct ChatPage: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .transition(.opacity)
+            .contentShape(.rect)
+            // Tryck eller dra nedåt ovanför skrivfältet tar ner tangentbordet. Knappar och länkar fungerar som vanligt.
+            .simultaneousGesture(TapGesture().onEnded { writing = false }, isEnabled: writing)
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { if $0.translation.height > 40, abs($0.translation.width) < 60 { writing = false } }, isEnabled: writing && face != .talk)
             if let notice = store.notice { NoticeRow(text: notice) }
             if face != .lost { Composer(writing: $writing) }
         }
@@ -98,7 +102,7 @@ struct ChatHeader: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            RoundButton(label: "Ny chatt", icon: .new, kind: .ring) { store.startNew() }
+            RoundButton(label: store.mode == .kod ? "Nytt projekt" : "Ny chatt", icon: .new, kind: .ring) { store.startNew(store.mode) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -111,15 +115,21 @@ private struct FreshView: View {
     let writing: Bool
 
     var body: some View {
+        let projects = store.chats(in: .kod).prefix(3)
         VStack(spacing: 0) {
+            if !writing { Tabs(chosen: store.mode) { store.startNew($0) }.padding(.horizontal, 24).padding(.top, 8).layoutPriority(3) }
             Spacer(minLength: 0)
-            ArtSlot(motif: store.mode == .kod ? .comp : .hands).layoutPriority(1).padding(.bottom, writing ? 12 : 36)
+            ArtSlot(motif: store.mode == .kod ? .comp : .hands).layoutPriority(1).padding(.bottom, writing ? 12 : store.mode == .kod ? 20 : 36)
+            if store.mode == .kod, !projects.isEmpty, !writing {
+                Projects(chats: Array(projects)).layoutPriority(2)
+            } else {
             Headline(store.mode == .kod ? "Vad ska vi bygga?" : "Vad behöver du\nhjälp med?")
                 .scaleEffect(writing ? 0.8 : 1)
                 .padding(.horizontal, 20)
                 .layoutPriority(2)
+            }
             Spacer(minLength: 0)
-            if store.mode == .chat, !writing, let latest = store.chats.first {
+            if store.mode == .chat, !writing, let latest = store.chats(in: .chat).first {
                 Button { Task { await store.open(latest.id) } } label: {
                     HStack(spacing: 6) {
                         Text("Fortsätt med").foregroundStyle(Look.muted)
@@ -134,6 +144,43 @@ private struct FreshView: View {
                 .buttonStyle(Press())
             }
         }
+    }
+}
+
+/// De senaste kodprojekten. Resten finns i listan.
+private struct Projects: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Store.self) private var store
+    let chats: [Chat]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Dina projekt").foregroundStyle(Look.muted).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if store.chats(in: .kod).count > chats.count {
+                    Button("Visa alla") { model.drawer = true }.foregroundStyle(Look.accent).frame(minHeight: 44)
+                }
+            }
+            .font(.ink(.label))
+            .frame(minHeight: 44)
+            ForEach(chats) { chat in
+                Button { Task { await store.open(chat.id) } } label: {
+                    HStack(spacing: 14) {
+                        Icon(.code, size: 22).foregroundStyle(Look.accent)
+                        Text(chat.title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(store.turns[chat.id] == nil ? chat.when() : "Skriver").font(.ink(.small)).foregroundStyle(store.turns[chat.id] == nil ? Look.muted : Look.good)
+                    }
+                    .frame(minHeight: 56)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(Press())
+                if chat.id != chats.last?.id { PenLine(weight: 1.2).fill(Look.pen.opacity(0.7)).frame(height: 3) }
+            }
+        }
+        .padding(.horizontal, 28)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -165,7 +212,7 @@ private struct WaitingView: View {
 
         var body: some View {
             VStack(spacing: 5) {
-                if let title = stage?.title, !title.isEmpty { Written(title, size: 42, dots: true) }
+                if let title = stage?.title, !title.isEmpty { Written(title, size: 42, dots: true, wait: stage?.pause ?? 0) }
                 if case .searching(let what) = stage, !what.isEmpty {
                     Text(what).font(.ink(.note)).foregroundStyle(Look.muted).lineLimit(2).multilineTextAlignment(.center)
                 }
@@ -178,6 +225,9 @@ private struct WaitingView: View {
 }
 
 extension Turn.Stage {
+    /// Ordet skrivs först när krumeluren blir till en teckning. Kommer svaret innan dess behövs det inte.
+    var pause: Double { if case .searching = self { 0 } else { Director.doodling } }
+
     var title: String {
         switch self {
         case .touching: ""

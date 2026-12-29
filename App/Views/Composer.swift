@@ -1,4 +1,5 @@
 import PDFKit
+import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,12 +8,15 @@ struct Composer: View {
     @Environment(Store.self) private var store
     @FocusState.Binding var writing: Bool
     @State private var picking = false
+    @State private var choosing = false
+    @State private var shooting = false
+    @State private var chosen: [PhotosPickerItem] = []
 
     var body: some View {
         @Bindable var store = store
         VStack(alignment: .leading, spacing: 4) {
-            if !store.files.isEmpty { FileRow() }
-            TextField("", text: $store.draft, prompt: Text(store.mode == .kod ? "Beskriv vad du vill ha" : "Skriv till Nous").foregroundStyle(Look.muted), axis: .vertical)
+            if !store.files.isEmpty || !store.photos.isEmpty { Waiting() }
+            TextField("", text: $store.draft, prompt: Text(store.mode == .kod ? store.isEmpty ? "Vad ska vi bygga?" : "Skriv till Nous" : "Skriv till Nous").foregroundStyle(Look.muted), axis: .vertical)
                 .lineLimit(1...6)
                 .focused($writing)
                 .foregroundStyle(Look.text)
@@ -22,23 +26,16 @@ struct Composer: View {
                 .frame(minHeight: 40)
                 .accessibilityLabel("Meddelande")
             HStack(spacing: 8) {
-                RoundButton(label: "Bifoga fil", icon: .plus) { picking = true }
-                Button { store.web.toggle() } label: {
-                    HStack(spacing: 7) {
-                        Icon(.lantern, size: 19)
-                        Text("Nätet")
-                    }
-                        .font(.ink(.label))
-                        .foregroundStyle(store.web ? Look.back : Look.text)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 36)
-                        .pen(18, fill: store.web ? Look.accent : nil, start: 0.6, weight: store.web ? 1.8 : 1.4, seed: 3)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(Press())
-                .accessibilityLabel("Sök på nätet")
-                .accessibilityAddTraits(store.web ? .isSelected : [])
+                // Ett tryck öppnar kameran. Håll inne för att välja en bild eller en fil.
+                Menu {
+                    Button("Ta bild", systemImage: "camera") { shoot() }
+                    Button("Välj bild", systemImage: "photo") { choosing = true }
+                    Button("Välj fil", systemImage: "doc") { picking = true }
+                } label: {
+                    Icon(.camera, size: 25).foregroundStyle(Look.text).frame(width: 48, height: 44).contentShape(.rect)
+                } primaryAction: { shoot() }
+                .accessibilityLabel("Kamera")
+                .accessibilityHint("Håll inne för att välja en bild eller en fil")
                 Spacer(minLength: 0)
                 if store.turn == nil {
                     RoundButton(label: "Skicka", icon: .up, kind: .main) {
@@ -59,11 +56,37 @@ struct Composer: View {
         .padding(.top, 8)
         .padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .sensoryFeedback(.selection, trigger: store.web)
+        .photosPicker(isPresented: $choosing, selection: $chosen, maxSelectionCount: Photo.most, matching: .images)
+        .onChange(of: chosen) { _, items in
+            guard !items.isEmpty else { return }
+            chosen = []
+            Task { for item in items { await attach(try? await item.loadTransferable(type: Data.self)) } }
+        }
+        .fullScreenCover(isPresented: $shooting) {
+            Camera { data in
+                shooting = false
+                if let data { Task { await attach(data) } }
+            }
+            .ignoresSafeArea()
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.text, .sourceCode, .json, .pdf], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             for url in urls { attach(url) }
         }
+    }
+
+    private func shoot() {
+        // I simulatorn finns ingen kamera.
+        guard Camera.exists else { choosing = true; return }
+        guard !Camera.refused else { return store.tell("Nous får inte använda kameran. Slå på den i telefonens inställningar, eller håll inne kameraknappen och välj en bild.") }
+        shooting = true
+    }
+
+    private func attach(_ data: Data?) async {
+        guard let data, let picture = await Shrink.jpeg(data) else { return store.tell("Bilden gick inte att läsa.") }
+        store.attach(picture)
+        // Frågan om bilden är nästa steg.
+        writing = true
     }
 
     private func attach(_ url: URL) {
@@ -80,31 +103,5 @@ struct Composer: View {
         }
         guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return store.tell("\(name) har ingen text som går att läsa.") }
         store.attach(Attachment(name: name, text: text))
-    }
-}
-
-private struct FileRow: View {
-    @Environment(Store.self) private var store
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(store.files, id: \.name) { file in
-                    Button { store.files.removeAll { $0.name == file.name } } label: {
-                        HStack(spacing: 6) {
-                            Text(file.name).lineLimit(1)
-                            Icon(.close, size: 12)
-                        }
-                        .font(.ink(.small))
-                        .foregroundStyle(Look.text)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                    }
-                    .accessibilityLabel("Ta bort \(file.name)")
-                }
-            }
-            .padding(.horizontal, 4)
-        }
-        .scrollIndicators(.hidden)
     }
 }

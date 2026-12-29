@@ -20,13 +20,13 @@ final class AppModel {
         if let demo = Demo.page {
             archive = nil
             let service = Demo(page: demo)
-            store = Store(service: service)
+            store = Store(service: service, shelf: .init(folder: .temporaryDirectory.appending(path: "demo")))
             page = demo == .valkommen ? .welcome : demo == .parkoppla ? .pair : .chat
             show(demo)
         } else {
             let archive = Archive(folder: .applicationSupportDirectory), service = Keys.load()
             self.archive = archive
-            store = Store(service: service)
+            store = Store(service: service, shelf: Shelf(folder: .cachesDirectory.appending(path: "bilder")))
             page = service == nil ? .welcome : .chat
             if service != nil, let saved = archive.load() { store.restore(saved.overview, saved.messages) }
             store.onChange = { [weak store] in
@@ -56,6 +56,7 @@ final class AppModel {
             let service = try await HTTPService.pair(link)
             guard Keys.save(service) else { pairingFault = "Telefonen kunde inte spara nyckeln. Försök igen."; return }
             archive?.clear()
+            store.clearPhotos()
             store.restore(Overview(chats: [], brains: [], brain: nil), [:])
             store.connect(service)
             store.startNew()
@@ -82,6 +83,7 @@ final class AppModel {
     func disconnect() {
         Keys.clear()
         archive?.clear()
+        store.clearPhotos()
         store.connect(nil)
         store.restore(Overview(chats: [], brains: [], brain: nil), [:])
         store.startNew()
@@ -95,9 +97,13 @@ final class AppModel {
         Task {
             switch demo {
             case .tanker: ask("Skriv en vers som passar till G, Em7, Cadd9 och Dsus4")
-            case .soker:
-                store.web = true
-                ask("Finns det en känd låt som går G, Em7, Cadd9, Dsus4?")
+            case .soker: ask("Finns det en känd låt som går G, Em7, Cadd9, Dsus4?")
+            case .bild:
+                let picture = Demo.picture()
+                Shelf(folder: .temporaryDirectory.appending(path: "demo")).save("blad", picture)
+                await store.open("blad")
+                store.attach(picture)
+                store.draft = "Och den här då?"
             case .chatt, .chattar:
                 await store.open("ackord")
                 drawer = demo == .chattar

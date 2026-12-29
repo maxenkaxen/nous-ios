@@ -1,8 +1,8 @@
 import Foundation
 
-/// De sex motiven. Namnen är desamma som i nous-art.json.
+/// Motiven. Alla utom krumeluren finns i nous-art.json, med samma namn.
 enum Motif: String, CaseIterable, Sendable {
-    case hands, think, lant, comp, icar, shell
+    case hands, think, lant, comp, icar, shell, doodle
 }
 
 /// En punkt i vanliga tal. CGPoint blandar in CGFloat, som gör formlerna svårlästa.
@@ -71,7 +71,10 @@ struct Gallery: Sendable {
             let order = strokes.indices.sorted { strokes[$0].length != strokes[$1].length ? strokes[$0].length > strokes[$1].length : $0 < $1 }
             drawings[motif] = Drawing(middle: Point(x: file.view[0] + file.view[2] / 2, y: file.view[1] + file.view[3] / 2), width: file.view[2], height: file.view[3], strokes: order.map { strokes[$0] })
         }
-        guard drawings.count == Motif.allCases.count else { throw CocoaError(.fileReadCorruptFile) }
+        guard drawings.count == Motif.allCases.count - 1 else { throw CocoaError(.fileReadCorruptFile) }
+        // Krumeluren är en enda linje. Var punkterna hamnar räknas ut i Moves.swift.
+        let line = Stroke(group: "doodle", index: 0, width: 5.4, start: 0.12, end: 0.3, points: Array(repeating: Point(x: 0, y: 0), count: Self.pointCount), length: 1)
+        drawings[.doodle] = Drawing(middle: Point(x: 0, y: 0), width: 100, height: 44, strokes: [line])
         self.drawings = drawings
     }
 }

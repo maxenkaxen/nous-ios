@@ -48,6 +48,7 @@ extension Motif {
         case .comp: Self.compass(now)
         case .icar: Self.icarus(now)
         case .shell: Self.shell(now)
+        case .doodle: Self.doodle(now)
         }
     }
 
@@ -82,6 +83,18 @@ extension Motif {
                 if h > 0 { p = turn(p.x, p.y, around: 640, 300, by: nod * h) }
                 if s.group == "far" { p = turn(p.x, p.y, around: 712, 752, by: 0.13 * tap * Ease.smooth((p.y - 750) / 60)) }
                 return p
+            })
+    }
+
+    /// Pennan som drar öglor medan den väntar. `open` är hur öppna öglorna är: vid 0 är linjen rak.
+    private static func doodle(_ now: Moment) -> Motion {
+        let t = now.time, size = 13 * Ease.smooth(now.open ?? 1)
+        return Motion(
+            glow: Dot(x: 0, y: 0, radius: 34, opacity: 0.6),
+            place: { _, _, _, i in
+                let u = Double(i) / Double(Gallery.pointCount - 1), a = 2 * .pi * 3 * u - t * 5
+                let r = size * Ease.smooth(u / 0.22) * Ease.smooth((1 - u) / 0.3)
+                return Point(x: -46 + 92 * u - r * sin(a), y: -r * cos(a) + 3 * sin(4 * u + t))
             })
     }
 

@@ -62,6 +62,8 @@ private struct Sidebar: View {
     @State private var renaming: Chat?
     @State private var removing: Chat?
     @State private var name = ""
+    /// Sektionen som listan visar. Följer chatten på skärmen varje gång listan öppnas.
+    @State private var section = Mode.chat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -71,6 +73,7 @@ private struct Sidebar: View {
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
+            Tabs(chosen: section) { section = $0 }.padding(.bottom, 12)
             HStack(spacing: 10) {
                 Icon(.search, size: 19).foregroundStyle(Look.text)
                 TextField("", text: $query, prompt: Text("Sök").foregroundStyle(Look.muted)).foregroundStyle(Look.text).tint(Look.accent).submitLabel(.search).accessibilityLabel("Sök bland chattar")
@@ -84,9 +87,8 @@ private struct Sidebar: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     if query.isEmpty {
-                        action("Ny chatt", .new) { store.startNew() }
-                        action("Kod", .code) { store.startNew(.kod) }
-                        ForEach(ChatGroup.group(store.chats)) { group in
+                        action(section == .kod ? "Nytt projekt" : "Ny chatt", section == .kod ? .code : .new) { store.startNew(section) }
+                        ForEach(ChatGroup.group(store.chats(in: section))) { group in
                             Text(group.name).font(.ink(.label)).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
                             ForEach(group.chats) { row($0) }
                         }
@@ -103,7 +105,7 @@ private struct Sidebar: View {
         }
         .padding(.horizontal, 16)
         .task(id: query) { await store.search(query) }
-        .onChange(of: model.drawer) { _, open in if !open { query = "" } }
+        .onChange(of: model.drawer, initial: true) { _, open in if open { section = store.mode } else { query = "" } }
         .alert("Byt namn", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { chat in
             TextField("Namn", text: $name)
             Button("Spara") { Task { await store.rename(chat.id, name) } }

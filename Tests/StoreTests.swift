@@ -20,6 +20,7 @@ private actor Script: Service {
     func delete(_ chat: String) throws { if let fault { throw fault } }
     func rename(_ chat: String, _ title: String) throws { if let fault { throw fault } }
     func choose(_ brain: String) throws { if let fault { throw fault } }
+    func photo(_ id: String) throws -> Data { if let fault { throw fault }; return Data(id.utf8) }
     func search(_ text: String) throws -> [Hit] { [Hit(id: "b", snippet: "…" + text)] }
     private func next(_ ask: Ask) -> [Step] { asks.append(ask); return scripts.isEmpty ? [.drop] : scripts.removeFirst() }
 
@@ -60,7 +61,6 @@ final class StoreTests: XCTestCase {
         let store = store(service)
         XCTAssertFalse(store.canSend)
         store.draft = "  Fråga nummer 17 \n"
-        store.web = true
         store.send()
         XCTAssertEqual(store.draft, "")
         XCTAssertEqual(store.turn?.stage, .touching)
@@ -71,7 +71,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.shown.map(\.text), ["Fråga nummer 17", "Hej"])
         XCTAssertEqual(store.chat?.title, "Ackord")
         let asks = await service.asks
-        XCTAssertEqual(asks, [Ask(id: "id2", chat: "id1", text: "Fråga nummer 17", web: true, mode: .chat)])
+        XCTAssertEqual(asks, [Ask(id: "id2", chat: "id1", text: "Fråga nummer 17", mode: .chat)])
     }
 
     func testFastAnswerIsNotHeldBackByTheFingers() async {
@@ -206,6 +206,43 @@ final class StoreTests: XCTestCase {
         await until("klar") { store.turn == nil }
         let asks = await service.asks
         XCTAssertEqual(asks.first?.files, [Attachment(name: "a.txt", text: "två")])
+    }
+
+    func testPhotosFollowTheQuestionAndCanBeSentAgain() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("nous-prov-" + UUID().uuidString), shelf = Shelf(folder: folder)
+        defer { shelf.clear() }
+        // Servern säger nej, sedan bryts linan efter att frågan kommit fram.
+        let service = Script([[.refuse(.refused("Vänta."))], [.say(1, .thinking), .drop], [.say(2, .done(answer("En kaktus")))]])
+        var n = 0
+        let store = Store(service: service, shelf: shelf, pace: 0.01) { n += 1; return "id\(n)" }
+        let picture = Data([1, 2, 3])
+        for _ in 0..<5 { store.attach(picture) }
+        XCTAssertEqual(store.photos.count, Photo.most)
+        XCTAssertNotNil(store.notice)
+        store.photos.dropFirst().forEach(store.remove)
+        XCTAssertTrue(store.canSend)
+        store.send()
+        XCTAssertTrue(store.photos.isEmpty)
+        XCTAssertEqual(store.chat?.title, "Bild")
+        let id = try XCTUnwrap(store.shown.first?.photos?.first)
+        await until("nekad") { store.turn == nil }
+        store.redo()
+        await until("klar") { store.shown.last?.text == "En kaktus" }
+        let asks = await service.asks
+        XCTAssertEqual(asks.map { $0.photos?.map(\.id) }, [[id], [id], nil])
+        // Först från telefonen, annars från servern.
+        let near = await store.photo(id), far = await store.photo("annan")
+        XCTAssertEqual(near, picture)
+        XCTAssertEqual(far, Data("annan".utf8))
+        XCTAssertEqual(shelf.load("annan"), far)
+        XCTAssertNil(shelf.load("../annan"))
+    }
+
+    func testSectionsKeepTheirOwnChats() {
+        let store = store(Script()), chat = { (id: String, mode: Mode) in Chat(id: id, title: id, mode: mode, updated: .now) }
+        store.restore(Overview(chats: [chat("a", .chat), chat("b", .kod), chat("c", .chat)], brains: [], brain: nil), [:])
+        XCTAssertEqual(store.chats(in: .chat).map(\.id), ["a", "c"])
+        XCTAssertEqual(store.chats(in: .kod).map(\.id), ["b"])
     }
 
     /// Hela vägen: spara på telefonen, starta om utan nät och läs den gamla chatten.

@@ -70,7 +70,7 @@ case "$1" in
       xcrun simctl io "$ID" screenshot "$fil"
       N=$((N+1))
     }
-    VYER=(valkommen parkoppla ny skriver tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
+    VYER=(valkommen parkoppla ny skriver bild tanker soker chatt foljdfraga kod kodsvar kontakt chattar)
     for vy in "${VYER[@]}"; do bild "$vy" "$vy"; done
     # Samma vy med stor text, för att se att inget trängs ihop.
     xcrun simctl ui "$ID" content_size accessibility-large

@@ -28,6 +28,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIUserInterfaceStyle: Dark
         UIAppFonts: [Caveat-Regular.ttf, Caveat-Bold.ttf, MonaspaceRadon-Regular.otf]
+        NSCameraUsageDescription: Så att du kan ta en bild och fråga Nous om den.
         UILaunchScreen:
           UIColorName: Start
         # Så att webbläsaren kan öppna appen med parkopplingslänken.

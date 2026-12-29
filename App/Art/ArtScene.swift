@@ -24,6 +24,8 @@ struct ArtScene {
     var thickness = 1.45
     /// Hur mycket linjerna väntar på varandra när de ritas. Högt värde: ett streck i taget.
     var spread = 0.7
+    /// Krumeluren blir motivets längsta linje, och de andra linjerna ritas till efter hand.
+    var grows = false
 
     func shapes(from gallery: Gallery = .shared) -> [Ink] {
         guard let to = Pose(motif, in: frame, at: moment, from: gallery) else { return [] }
@@ -36,9 +38,9 @@ struct ArtScene {
         if let from { out += Self.glow(from, 1 - m, opacity) }
         out += Self.glow(to, Ease.smooth(m) * Ease.smooth(show), opacity)
         if let from { out += Self.extras(from, opacity * (1 - m * 3)) }
-        let lines = from.map { Line.mix($0.lines, to.lines, m) } ?? to.lines
+        let lines = from.map { grows ? Line.mix($0.lines, Array(to.lines.prefix(1)), m) + to.lines.dropFirst() : Line.mix($0.lines, to.lines, m) } ?? to.lines
         for (i, line) in lines.enumerated() {
-            let part = show >= 1 ? 1 : Ease.out(show * (1 + spread) - Double(i) / Double(lines.count) * spread)
+            let part = show >= 1 || (grows && i == 0) ? 1 : Ease.out(show * (1 + spread) - Double(i) / Double(lines.count) * spread)
             var line = line
             line.opacity *= opacity
             let points = line.ribbon(thickness: thickness, show: part)

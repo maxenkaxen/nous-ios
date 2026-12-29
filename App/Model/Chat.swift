@@ -16,6 +16,8 @@ struct Message: Codable, Identifiable, Equatable, Sendable {
     var sources: [Source]?
     /// Namnen på filerna som följde med frågan.
     var files: [String]?
+    /// Numren på bilderna som följde med frågan.
+    var photos: [String]?
 }
 
 struct Source: Codable, Equatable, Sendable, Hashable {
@@ -23,11 +25,18 @@ struct Source: Codable, Equatable, Sendable, Hashable {
     var url: String
 }
 
-/// En fil som text. Bilder kan Nous inte ta emot än.
+/// En fil som text.
 struct Attachment: Codable, Equatable, Sendable {
     static let limit = 200_000
     var name: String
     var text: String
+}
+
+/// En bild som JPEG, redan förminskad.
+struct Photo: Codable, Equatable, Sendable, Identifiable {
+    static let most = 4
+    var id: String
+    var data: Data
 }
 
 /// En chatt som innehåller det man söker efter.
@@ -63,11 +72,11 @@ struct Ask: Codable, Equatable, Sendable {
     var id: String
     var chat: String
     var text: String
-    var web: Bool
     var mode: Mode
     /// Gör om svaret på den här frågan i stället för att ställa en ny.
     var redo: String?
     var files: [Attachment]?
+    var photos: [Photo]?
     /// Sista händelsen som appen har sett.
     var after = 0
 }
@@ -109,6 +118,19 @@ enum Wire {
         default: return nil
         }
         return Numbered(number: row.nr ?? 0, event: event)
+    }
+}
+
+extension Chat {
+    /// När chatten senast användes: klockslag i dag, annars dag.
+    func when(now: Date = .now, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: updated), to: calendar.startOfDay(for: now)).day ?? 0
+        let part = calendar.dateComponents([.hour, .minute, .day, .month], from: updated)
+        switch days {
+        case ...0: return String(format: "%02d.%02d", part.hour ?? 0, part.minute ?? 0)
+        case 1: return "I går"
+        default: return "\(part.day ?? 1) " + ["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"][(part.month ?? 1) - 1]
+        }
     }
 }
 

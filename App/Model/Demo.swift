@@ -2,7 +2,7 @@ import Foundation
 
 /// Påhittat innehåll för skärmbilder och prov: -demo -vy <namn>, och -stilla för linjer i vila.
 struct Demo: Service {
-    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, tanker, soker, chatt, foljdfraga, skriver, kod, kodsvar, kontakt, chattar }
+    enum Page: String, CaseIterable { case valkommen, parkoppla, ny, tanker, soker, chatt, foljdfraga, skriver, bild, kod, kodsvar, kontakt, chattar }
 
     let page: Page
 
@@ -56,6 +56,9 @@ struct Demo: Service {
     static let list = Overview(chats: [
         Chat(id: "ackord", title: "Lätta gitarrackord", mode: .chat, updated: .now),
         Chat(id: "tonart", title: "Funktion som byter tonart", mode: .kod, updated: .now.addingTimeInterval(-60)),
+        Chat(id: "hemsida", title: "Hemsida åt kören", mode: .kod, updated: hours(26)),
+        Chat(id: "blad", title: "Gula blad", mode: .chat, updated: hours(27)),
+        Chat(id: "packa", title: "Packlistan som app", mode: .kod, updated: hours(70)),
         Chat(id: "resan", title: "Packlista till resan", mode: .chat, updated: hours(72)),
         Chat(id: "himlen", title: "Varför himlen är blå", mode: .chat, updated: hours(96)),
         Chat(id: "middag", title: "Veckans middagar", mode: .chat, updated: hours(120))
@@ -63,6 +66,9 @@ struct Demo: Service {
 
     static let texts: [String: [Message]] = [
         "ackord": [Message(id: "f1", role: .du, text: "Ge mig fyra ackord som är lätta att växla mellan", at: hours(1)), Message(id: "s1", role: .nous, text: chords, at: hours(1), brain: "Claude")],
+        "blad": [Message(id: "f3", role: .du, text: "Varför blir bladen gula?", at: hours(27), photos: ["blad"]),
+                 Message(id: "s3", role: .nous, text: "Troligen för mycket vatten. De äldsta bladen gulnar först, och det är så det börjar.\n\nLåt jorden torka tre centimeter ner innan du vattnar igen, och ställ den ljusare.", at: hours(27), brain: "Claude",
+                         sources: [Source(title: "Gula blad på krukväxter", url: "https://example.com/blad"), Source(title: "Vattna lagom", url: "https://example.org/vatten")])],
         "tonart": [Message(id: "f2", role: .du, text: "Skriv en funktion som byter tonart på ett ackord", at: hours(1)), Message(id: "s2", role: .nous, text: code, at: hours(1), brain: "Claude")]
     ]
 
@@ -72,6 +78,7 @@ struct Demo: Service {
     }
 
     func messages(_ chat: String) async throws -> [Message] { Self.texts[chat] ?? [] }
+    func photo(_ id: String) async throws -> Data { throw ServiceError.lost }
     func stop(_ ask: String) async throws {}
     func delete(_ chat: String) async throws {}
     func rename(_ chat: String, _ title: String) async throws {}
@@ -100,7 +107,6 @@ struct Demo: Service {
                 }
                 await say(1, .thinking)
                 var n = 2
-                if ask.web { await say(n, .searching(ask.text), after: 2.5); n += 1 }
                 try? await Task.sleep(for: .seconds(3))
                 let text = ask.mode == .kod ? Self.code : Self.chords
                 for word in text.split(separator: " ", omittingEmptySubsequences: false) { await say(n, .text(word + " "), after: 0.03); n += 1 }

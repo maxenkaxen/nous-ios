@@ -66,8 +66,18 @@ struct Bubble: View {
     }
 
     var body: some View {
+        VStack(alignment: .trailing, spacing: 12) {
+            if let photos = message.photos, !photos.isEmpty { PhotoStack(ids: photos) }
+            if !message.text.isEmpty || message.files?.isEmpty == false { words }
+        }
+        .padding(.leading, 52)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .onAppear { if drawn < 1 { withAnimation(calm ? nil : .easeOut(duration: 0.8)) { drawn = 1 } } }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(message.text)
+            if !message.text.isEmpty { Text(message.text) }
             if let files = message.files, !files.isEmpty {
                 Label { Text(files.joined(separator: ", ")) } icon: { Icon(.file, size: 18) }.font(.ink(.small)).lineLimit(2)
             }
@@ -78,10 +88,7 @@ struct Bubble: View {
         .padding(.vertical, 14)
         .pen(24, fill: Look.bubble, start: 0.4, weight: 2.5, seed: Double(message.text.count % 7), show: drawn)
         .textSelection(.enabled)
-        .padding(.leading, 52)
-        .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityLabel("Du skrev: " + message.text)
-        .onAppear { if drawn < 1 { withAnimation(calm ? nil : .easeOut(duration: 0.8)) { drawn = 1 } } }
     }
 }
 
@@ -140,7 +147,12 @@ private struct Sources: View {
                 }
             }
         } label: {
-            Text(sources.count == 1 ? "1 källa" : "\(sources.count) källor").foregroundStyle(Look.muted).frame(minHeight: 36)
+            HStack(spacing: 8) {
+                Icon(.lantern, size: 19)
+                Text(sources.count == 1 ? "Sökte på nätet, 1 källa" : "Sökte på nätet, \(sources.count) källor")
+            }
+            .foregroundStyle(Look.muted)
+            .frame(minHeight: 36)
         }
         .font(.ink(.note))
         .tint(Look.muted)
@@ -179,7 +191,7 @@ private struct Pending: View {
             }
             .frame(width: 72, height: 104)
             VStack(alignment: .leading, spacing: 2) {
-                Written(stage == .touching ? "Tänker" : stage.title, size: 36, centered: false, dots: true)
+                Written(stage == .touching ? "Tänker" : stage.title, size: 36, centered: false, dots: true, wait: stage.pause)
                 if case .searching(let what) = stage, !what.isEmpty { Text(what).font(.ink(.note)).foregroundStyle(Look.muted).lineLimit(2) }
             }
         }

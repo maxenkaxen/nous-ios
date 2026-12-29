@@ -37,18 +37,23 @@ struct Written: View {
     var centered = true
     /// Punkter efter texten som skrivs om och om igen medan något pågår.
     var dots = false
+    /// Så länge väntar pennan innan den börjar skriva, första gången texten visas.
+    var wait = 0.0
     var color = Look.pen
     @ScaledMetric private var size: Double
     @State private var born = Date.now
     @State private var done = false
+    @State private var first = true
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.stillArt) private var still
     @Environment(\.scenePhase) private var phase
 
-    init(_ text: String, size: Double, centered: Bool = true, dots: Bool = false) {
+    init(_ text: String, size: Double, centered: Bool = true, dots: Bool = false, wait: Double = 0) {
         self.text = text
         self.centered = centered
         self.dots = dots
+        self.wait = wait
+        _born = State(initialValue: .now + wait)
         _size = ScaledMetric(wrappedValue: size, relativeTo: .title)
     }
 
@@ -73,8 +78,9 @@ struct Written: View {
             .accessibilityElement()
             .accessibilityLabel(text.replacingOccurrences(of: "\n", with: " "))
             .task(id: text) {
-                (born, done) = (.now, false)
-                try? await Task.sleep(for: .seconds(script.time + 0.05))
+                let pause = first ? wait : 0
+                (born, done, first) = (.now + pause, false, false)
+                try? await Task.sleep(for: .seconds(pause + script.time + 0.05))
                 if !Task.isCancelled { done = true }
             }
         } else {

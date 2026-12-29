@@ -48,7 +48,9 @@ Går före bilderna i `design/skarmar/` där de skiljer sig.
 - **Kontrast:** text och streck är ljusare än i bilderna, så att appen går att läsa i dagsljus.
 - **Väntan:** stor teckning bara på tom skärm och vid första frågan. Vid följdfrågor en liten rörlig teckning i flödet.
 - **Mått:** inga fasta koordinater. Teckningen fyller den plats som är ledig och göms när tangentbordet tar platsen.
-- **Skrivfältet** är likadant överallt: texten överst och knapparna under. Nätsökning på visas som en fylld knapp.
+- **Skrivfältet** är likadant överallt: texten överst och knapparna under. Ett tryck på kameran öppnar den, och håller man inne går det att välja en bild eller en fil. Nous söker på nätet när det behövs, utan knapp.
+- **Väntan** börjar med en krumelur. Först efter drygt en sekund växer den till Tänkaren eller lyktan, så att snabba svar slipper vänta på teckningen.
+- **Kod** är en egen sektion med egna projekt, bredvid Chatt.
 - **Svar** ligger direkt mot bakgrunden i full bredd. Bara frågor, kod och tabeller får en ruta.
 - **Sidhuvudet** visar vem som svarar och om kopplingen fungerar. Gamla chattar läses från en kopia på telefonen.
 

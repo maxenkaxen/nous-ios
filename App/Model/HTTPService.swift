@@ -25,6 +25,7 @@ struct HTTPService: Service {
     func overview() async throws -> Overview { try await get("api/laget") }
     func messages(_ chat: String) async throws -> [Message] { try await get("api/chattar/\(chat)") }
     func search(_ text: String) async throws -> [Hit] { try await get("api/sok", ["q": text]) }
+    func photo(_ id: String) async throws -> Data { try await call("GET", "api/bilder/\(id)") }
     func stop(_ ask: String) async throws { _ = try await call("POST", "api/fragor/\(ask)/stopp") }
     func delete(_ chat: String) async throws { _ = try await call("DELETE", "api/chattar/\(chat)") }
     func rename(_ chat: String, _ title: String) async throws { _ = try await call("POST", "api/chattar/\(chat)", ["title": title]) }
