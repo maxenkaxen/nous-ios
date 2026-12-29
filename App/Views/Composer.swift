@@ -28,7 +28,7 @@ struct Composer: View {
                         Icon(.lantern, size: 19)
                         Text("Nätet")
                     }
-                        .font(.subheadline.weight(.medium))
+                        .font(.ink(.label))
                         .foregroundStyle(store.web ? Look.back : Look.text)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 36)
@@ -95,7 +95,7 @@ private struct FileRow: View {
                             Text(file.name).lineLimit(1)
                             Icon(.close, size: 12)
                         }
-                        .font(.footnote)
+                        .font(.ink(.small))
                         .foregroundStyle(Look.text)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)

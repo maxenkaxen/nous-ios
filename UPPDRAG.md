@@ -34,7 +34,7 @@ Bara mörkt läge till att börja med. Lås appen till mörkt.
 | sken | `rgb(240,154,124)`, 36 % i mitten till 0 | Bakom teckningarna |
 | avdelare | penndraget med 70 % | En svag våg |
 
-Systemtypsnittet (SF Pro). Rubrik 40 pt medium med tätare spärrning (-3,4 %), brödtext 17 pt, statusrad 22 pt medium.
+All text är skriven för hand: Caveat till det mesta och Monaspace Radon till kod, båda med fri licens (`App/Fonts`). Rubrik 54 pt, brödtext 23 pt, status 42 pt. Rubriker och status skrivs streck för streck med pennlinjerna i `design/handstil.json`, som `verktyg/handstil.py` tar fram. Tänkaren och lyktan ritas på samma sätt, och svaret skrivs ut i jämn takt.
 Hörn: bubbla 26 (8 nere till höger), kort 28, skrivfält 32, huvudknapp 29. Tryckytor minst 44 pt. Stöd för Dynamic Type.
 
 ## Ändrat av Max 2026-12-29

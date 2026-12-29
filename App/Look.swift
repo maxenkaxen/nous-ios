@@ -24,19 +24,14 @@ extension Color {
     }
 }
 
+/// En rubrik som skrivs när sidan visas.
 struct Headline: View {
     let text: String
-    @ScaledMetric(relativeTo: .largeTitle) private var size = 40.0
 
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text)
-            .font(.system(size: size, weight: .medium))
-            .tracking(-0.034 * size)
-            .foregroundStyle(Look.text)
-            .multilineTextAlignment(.center)
-            .minimumScaleFactor(0.6)
+        Written(text, size: 54)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityAddTraits(.isHeader)
     }
@@ -49,7 +44,7 @@ struct MainButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(.headline, weight: .medium))
+                .font(.ink(.title))
                 .foregroundStyle(Look.back)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .pen(29, fill: Look.accent, start: 0.55, weight: 2.3, seed: 1)

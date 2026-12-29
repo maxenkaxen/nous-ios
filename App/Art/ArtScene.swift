@@ -22,6 +22,8 @@ struct ArtScene {
     var moment = Moment()
     var opacity = 1.0
     var thickness = 1.45
+    /// Hur mycket linjerna väntar på varandra när de ritas. Högt värde: ett streck i taget.
+    var spread = 0.7
 
     func shapes(from gallery: Gallery = .shared) -> [Ink] {
         guard let to = Pose(motif, in: frame, at: moment, from: gallery) else { return [] }
@@ -36,7 +38,7 @@ struct ArtScene {
         if let from { out += Self.extras(from, opacity * (1 - m * 3)) }
         let lines = from.map { Line.mix($0.lines, to.lines, m) } ?? to.lines
         for (i, line) in lines.enumerated() {
-            let part = show >= 1 ? 1 : Ease.out(show * 1.7 - Double(i) / Double(lines.count) * 0.7)
+            let part = show >= 1 ? 1 : Ease.out(show * (1 + spread) - Double(i) / Double(lines.count) * spread)
             var line = line
             line.opacity *= opacity
             let points = line.ribbon(thickness: thickness, show: part)

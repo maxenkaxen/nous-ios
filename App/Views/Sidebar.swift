@@ -67,7 +67,7 @@ private struct Sidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
                 Mark()
-                Text("Nous").font(.title.weight(.semibold)).foregroundStyle(Look.text).accessibilityAddTraits(.isHeader)
+                Written("Nous", size: 42, centered: false).accessibilityAddTraits(.isHeader)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -87,7 +87,7 @@ private struct Sidebar: View {
                         action("Ny chatt", .new) { store.startNew() }
                         action("Kod", .code) { store.startNew(.kod) }
                         ForEach(ChatGroup.group(store.chats)) { group in
-                            Text(group.name).font(.subheadline).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
+                            Text(group.name).font(.ink(.label)).foregroundStyle(Look.muted).padding(.leading, 18).padding(.top, 20).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
                             ForEach(group.chats) { row($0) }
                         }
                     } else {
@@ -137,7 +137,7 @@ private struct Sidebar: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(chat.title).foregroundStyle(Look.text).lineLimit(1)
-                    if !query.isEmpty, let hit = store.hits.first(where: { $0.id == chat.id }) { Text(hit.snippet).font(.caption).foregroundStyle(Look.muted).lineLimit(1) }
+                    if !query.isEmpty, let hit = store.hits.first(where: { $0.id == chat.id }) { Text(hit.snippet).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
                 if store.turns[chat.id] != nil { ProgressView().controlSize(.small).tint(Look.accent) }
@@ -173,10 +173,10 @@ private struct BrainMenu: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.chosen?.name ?? "Nous").fontWeight(.medium).foregroundStyle(Look.text)
-                    Text(store.link == .lost ? "Ingen kontakt" : store.chosen?.place ?? "Inte ansluten").font(.subheadline).foregroundStyle(store.link == .lost ? Look.warning : Look.muted)
+                    Text(store.link == .lost ? "Ingen kontakt" : store.chosen?.place ?? "Inte ansluten").font(.ink(.label)).foregroundStyle(store.link == .lost ? Look.warning : Look.muted)
                 }
                 Spacer()
-                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Look.text)
+                Icon(.choose, size: 18).foregroundStyle(Look.text)
             }
             .padding(.horizontal, 18)
             .frame(minHeight: 60)

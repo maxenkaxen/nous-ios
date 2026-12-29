@@ -7,11 +7,11 @@ struct AnswerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(Block.parse(text).enumerated()), id: \.offset) { _, block in
-                BlockView(block: block)
+                BlockView(block: block).equatable()
             }
         }
-        .font(.body)
-        .lineSpacing(4)
+        .font(.ink(.body))
+        .lineSpacing(1)
         .foregroundStyle(Look.text)
         .tint(Look.accent)
         .textSelection(.enabled)
@@ -24,13 +24,14 @@ struct AnswerView: View {
     }
 }
 
-private struct BlockView: View {
+/// Bara stycket som skrivs just nu ritas om.
+private struct BlockView: View, Equatable {
     let block: Block
 
     var body: some View {
         switch block {
         case .text(let text): Text(AnswerView.inline(text))
-        case .heading(let text): Text(AnswerView.inline(text)).font(.headline).accessibilityAddTraits(.isHeader)
+        case .heading(let text): Text(AnswerView.inline(text)).font(.ink(.title)).accessibilityAddTraits(.isHeader)
         case .list(let items):
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -61,14 +62,15 @@ private struct CodeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(language.isEmpty ? "kod" : language).font(.footnote).foregroundStyle(Look.muted)
+                Text(language.isEmpty ? "kod" : language).font(.ink(.small)).foregroundStyle(Look.muted)
                 Spacer()
                 CopyButton(label: "Kopiera koden", text: code)
             }
             .padding(.leading, 14)
             ScrollView(.horizontal) {
                 Text(code)
-                    .font(.system(.subheadline, design: .monospaced))
+                    .font(.inkCode)
+                    .lineSpacing(3)
                     .fixedSize()
                     .padding([.horizontal, .bottom], 14)
             }
@@ -90,7 +92,7 @@ private struct TableView: View {
         Group {
             if head.count == 2 {
                 VStack(spacing: 0) {
-                    if titled { row(head).font(.footnote) }
+                    if titled { row(head).font(.ink(.small)) }
                     ForEach(Array(rows.enumerated()), id: \.offset) { i, cells in
                         row(cells)
                         if i < rows.count - 1 { PenLine().fill(Look.pen.opacity(0.7)).frame(height: 3) }

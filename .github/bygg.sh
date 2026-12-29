@@ -44,12 +44,14 @@ case "$1" in
       local fil="vyer/$N-$2.png" borjan=$SECONDS
       xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
       xcrun simctl launch "$ID" se.nous.app -demo -vy "$1"
-      while sleep 2; do
+      while sleep 0.3; do
         xcrun simctl io "$ID" screenshot "$fil"
         [ "$(stat -f %z "$fil")" -gt 150000 ] && break
         if [ $((SECONDS - borjan)) -gt 90 ]; then echo "$2: TOM efter 90 s" | tee -a vyer/start.txt; N=$((N+1)); return; fi
       done
       echo "$2: ritad efter $((SECONDS - borjan)) s" | tee -a vyer/start.txt
+      # De här visar att texten och teckningen skrivs streck för streck.
+      case "$2" in ny|foljdfraga|tanker) for i in 1 2 3; do xcrun simctl io "$ID" screenshot "vyer/$N-$2-skrivs-$i.png"; done ;; esac
       # Rörelserna ska hinna till sitt färdiga läge.
       sleep 7
       xcrun simctl io "$ID" screenshot "$fil"

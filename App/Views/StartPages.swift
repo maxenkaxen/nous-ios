@@ -10,8 +10,7 @@ struct WelcomePage: View {
             VStack(spacing: 14) {
                 Headline("Hej, jag är Nous")
                 Text("Ställ en fråga,\nså tar vi det därifrån.")
-                    .font(.system(.body))
-                    .lineSpacing(5)
+                    .lineSpacing(1)
                     .foregroundStyle(Look.muted)
                     .multilineTextAlignment(.center)
             }
@@ -62,7 +61,7 @@ struct PairPage: View {
                 .frame(minHeight: 58)
                 .pen(29, fill: Look.card, start: 0.55, weight: focused ? 2.8 : 2.2, seed: 1)
                 if let fault = model.pairingFault {
-                    Label(fault, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(Look.warning).fixedSize(horizontal: false, vertical: true)
+                    Label { Text(fault) } icon: { Icon(.warning, size: 20) }.font(.ink(.note)).foregroundStyle(Look.warning).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .layoutPriority(2)

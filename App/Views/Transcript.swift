@@ -4,6 +4,7 @@ import SwiftUI
 struct Transcript: View {
     @Environment(Store.self) private var store
     @State private var atEnd = true
+    let quill: Quill
 
     private struct Place: Equatable { let height: CGFloat, atEnd: Bool }
 
@@ -12,11 +13,12 @@ struct Transcript: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     ForEach(store.shown) { message in
-                        if message.role == .du { Bubble(message: message) } else { Reply(message: message, last: message.id == store.shown.last?.id && store.turn == nil) }
+                        let last = message.id == store.shown.last?.id && store.turn == nil
+                        if message.role == .du { Bubble(message: message) } else { Reply(message: message, last: last, quill: last && quill.chat == store.current ? quill : nil) }
                     }
                     if let turn = store.turn {
                         // Söker den mitt i svaret ska det som redan står där vara kvar.
-                        if !turn.text.isEmpty { AnswerView(text: turn.text).padding(.horizontal, 4) }
+                        if !turn.text.isEmpty { AnswerView(text: quill.written(turn.text, in: store.current)).padding(.horizontal, 4) }
                         if turn.stage != .answering { Pending(stage: turn.stage) }
                     } else if store.lost[store.current] != nil {
                         Fault(text: "Frågan kom inte fram.")
@@ -32,6 +34,7 @@ struct Transcript: View {
                 // Kommer tangentbordet upp när man är längst ner ska slutet fortfarande synas.
                 if old.height != new.height, old.atEnd { reader.scrollTo("slut", anchor: .bottom) } else { atEnd = new.atEnd }
             }
+            .onChange(of: quill.count) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
             .onChange(of: store.shown.count) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
             .onChange(of: store.turn?.text) { if atEnd { reader.scrollTo("slut", anchor: .bottom) } }
             .onChange(of: store.turn?.ask.id) { _, new in
@@ -66,10 +69,10 @@ struct Bubble: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message.text)
             if let files = message.files, !files.isEmpty {
-                Label(files.joined(separator: ", "), systemImage: "doc.text").font(.footnote).lineLimit(2)
+                Label { Text(files.joined(separator: ", ")) } icon: { Icon(.file, size: 18) }.font(.ink(.small)).lineLimit(2)
             }
         }
-        .lineSpacing(4)
+        .lineSpacing(1)
         .foregroundStyle(Look.bubbleText)
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -86,26 +89,33 @@ private struct Reply: View {
     @Environment(Store.self) private var store
     let message: Message
     let last: Bool
+    /// Pennan, om svaret fortfarande skrivs ut.
+    var quill: Quill?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !message.text.isEmpty { AnswerView(text: message.text) }
-            if let sources = message.sources, !sources.isEmpty { Sources(sources: sources) }
-            if let fault = message.fault { Fault(text: fault, retry: last) }
-            if message.stopped == true { Text("Du stoppade svaret.").font(.callout).foregroundStyle(Look.muted) }
-            if !message.text.isEmpty {
-                HStack(spacing: 0) {
-                    CopyButton(label: "Kopiera svaret", text: message.text)
-                    if last, message.fault == nil { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
-                    Spacer()
-                    if let brain = message.brain { Text(brain).font(.caption).foregroundStyle(Look.muted) }
-                }
-                .padding(.leading, -13)
-            } else if message.stopped == true, last {
-                RoundButton(label: "Gör om", icon: .redo) { store.redo() }.padding(.leading, -13)
-            }
+            if !message.text.isEmpty { AnswerView(text: quill?.written(message.text, in: store.current) ?? message.text) }
+            if quill == nil { after }
         }
         .padding(.horizontal, 4)
+    }
+
+    /// Det som hör till ett färdigt svar.
+    @ViewBuilder private var after: some View {
+        if let sources = message.sources, !sources.isEmpty { Sources(sources: sources) }
+        if let fault = message.fault { Fault(text: fault, retry: last) }
+        if message.stopped == true { Text("Du stoppade svaret.").font(.ink(.note)).foregroundStyle(Look.muted) }
+        if !message.text.isEmpty {
+            HStack(spacing: 0) {
+                CopyButton(label: "Kopiera svaret", text: message.text)
+                if last, message.fault == nil { RoundButton(label: "Gör om", icon: .redo) { store.redo() } }
+                Spacer()
+                if let brain = message.brain { Text(brain).font(.ink(.tiny)).foregroundStyle(Look.muted) }
+            }
+            .padding(.leading, -13)
+        } else if message.stopped == true, last {
+            RoundButton(label: "Gör om", icon: .redo) { store.redo() }.padding(.leading, -13)
+        }
     }
 }
 
@@ -121,7 +131,7 @@ private struct Sources: View {
                         Link(destination: url) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(source.title.isEmpty ? url.host() ?? source.url : source.title).foregroundStyle(Look.text).lineLimit(2)
-                                Text(url.host() ?? "").font(.caption).foregroundStyle(Look.muted)
+                                Text(url.host() ?? "").font(.ink(.tiny)).foregroundStyle(Look.muted)
                             }
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -132,7 +142,7 @@ private struct Sources: View {
         } label: {
             Text(sources.count == 1 ? "1 källa" : "\(sources.count) källor").foregroundStyle(Look.muted).frame(minHeight: 36)
         }
-        .font(.callout)
+        .font(.ink(.note))
         .tint(Look.muted)
     }
 }
@@ -144,12 +154,12 @@ private struct Fault: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(text, systemImage: "exclamationmark.circle").foregroundStyle(Look.warning)
+            Label { Text(text) } icon: { Icon(.warning, size: 20) }.foregroundStyle(Look.warning)
             if retry {
                 Button("Försök igen") { store.redo() }.fontWeight(.medium).foregroundStyle(Look.accent).frame(minHeight: 44)
             }
         }
-        .font(.callout)
+        .font(.ink(.note))
         .padding(.horizontal, 4)
     }
 }
@@ -165,12 +175,12 @@ private struct Pending: View {
             GeometryReader { proxy in
                 let drawing = Gallery.shared.drawings[motif], ratio = (drawing?.width ?? 1) / (drawing?.height ?? 1)
                 let width = Double(proxy.size.width), height = Double(proxy.size.height)
-                ArtView(cue: Cue(motif: motif, frame: Frame(x: width / 2, y: height / 2, width: min(width, (height - 8) * ratio))), thickness: 1.05)
+                ArtView(cue: Cue(motif: motif, frame: Frame(x: width / 2, y: height / 2, width: min(width, (height - 8) * ratio)), written: true), thickness: 1.2)
             }
-            .frame(width: 64, height: 64)
+            .frame(width: 72, height: 104)
             VStack(alignment: .leading, spacing: 2) {
-                Text(stage == .touching ? "Tänker" : stage.title).font(.body.weight(.medium)).foregroundStyle(Look.text)
-                if case .searching(let what) = stage, !what.isEmpty { Text(what).font(.callout).foregroundStyle(Look.muted).lineLimit(2) }
+                Written(stage == .touching ? "Tänker" : stage.title, size: 36, centered: false, dots: true)
+                if case .searching(let what) = stage, !what.isEmpty { Text(what).font(.ink(.note)).foregroundStyle(Look.muted).lineLimit(2) }
             }
         }
         .accessibilityElement(children: .combine)

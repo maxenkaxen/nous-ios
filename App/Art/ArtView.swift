@@ -5,6 +5,8 @@ struct Cue: Equatable {
     var motif: Motif
     var frame: Frame
     var touch = false
+    /// Ritas streck för streck från början i stället för att formas om ur förra motivet.
+    var written = false
 }
 
 /// Håller reda på när motiven byttes och flyttades. Allt annat räknas fram ur tiden i varje bildruta.
@@ -17,6 +19,9 @@ struct Director {
     private var hidden: Date?
     private var from: Frame?
     private var moved = Date.now
+    /// Motivet som tonar bort medan ett nytt ritas.
+    private var gone: (cue: Cue, at: Date)?
+    static let writing = 2.8
 
     mutating func show(_ cue: Cue?, at date: Date) {
         guard let cue else {
@@ -27,7 +32,9 @@ struct Director {
             (now, was, hidden, from, born, changed) = (cue, nil, nil, nil, date, date)
             return
         }
-        if old.motif != cue.motif || old.touch != cue.touch {
+        if old.motif != cue.motif, cue.written {
+            (gone, was, from, born, changed) = ((old, date), nil, nil, date, date)
+        } else if old.motif != cue.motif || old.touch != cue.touch {
             (was, changed) = (old, date)
             // Omformningen flyttar redan linjerna till den nya platsen.
             from = nil
@@ -44,7 +51,22 @@ struct Director {
         return Frame(x: Ease.lerp(from.x, now.frame.x, m), y: Ease.lerp(from.y, now.frame.y, m), width: Ease.lerp(from.width, now.frame.width, m))
     }
 
-    func scene(at date: Date, calm: Bool, thickness: Double) -> ArtScene? {
+    /// Det gamla motivet på väg bort, och det nya.
+    func scenes(at date: Date, calm: Bool, thickness: Double) -> [ArtScene] {
+        var out: [ArtScene] = []
+        if let gone, !calm {
+            let fade = 1 - date.timeIntervalSince(gone.at) / 0.4
+            if fade > 0 {
+                var scene = ArtScene(motif: gone.cue.motif, frame: gone.cue.frame, opacity: fade, thickness: thickness)
+                scene.moment = Moment(time: date.timeIntervalSince(start), open: 1, touch: gone.cue.touch ? 1 : nil)
+                out.append(scene)
+            }
+        }
+        if let scene = scene(at: date, calm: calm, thickness: thickness) { out.append(scene) }
+        return out
+    }
+
+    private func scene(at date: Date, calm: Bool, thickness: Double) -> ArtScene? {
         guard let now else { return nil }
         let fade = hidden.map { 1 - date.timeIntervalSince($0) / 0.35 } ?? 1
         guard fade > 0, !(calm && hidden != nil) else { return nil }
@@ -54,7 +76,8 @@ struct Director {
             return scene
         }
         let since = date.timeIntervalSince(changed)
-        scene.show = date.timeIntervalSince(born) / 1.5
+        scene.show = date.timeIntervalSince(born) / (now.written ? Self.writing : 1.5)
+        if now.written { scene.spread = 2.4 }
         scene.moment = Moment(time: date.timeIntervalSince(start), open: (since - (was == nil ? 0.2 : 0.5)) / 1.7, touch: now.touch ? Ease.clamp(since / 0.7) : nil)
         if let was {
             scene.previous = (was.motif, was.frame, was.touch ? 1 : nil)
@@ -80,8 +103,9 @@ struct ArtView: View {
         // Full fart medan något händer, halv fart i vila så att telefonen inte blir varm.
         TimelineView(.animation(minimumInterval: lively ? 1 / 60 : 1 / 30, paused: phase == .background || gone || (calm && !lively))) { context in
             Canvas { canvas, _ in
-                guard let scene = director.scene(at: context.date, calm: calm, thickness: thickness) else { return }
-                for ink in scene.shapes() { canvas.draw(ink) }
+                for scene in director.scenes(at: context.date, calm: calm, thickness: thickness) {
+                    for ink in scene.shapes() { canvas.draw(ink) }
+                }
             }
         }
         .allowsHitTesting(false)
@@ -90,7 +114,7 @@ struct ArtView: View {
         .task(id: cue) {
             gone = false
             lively = true
-            try? await Task.sleep(for: .seconds(cue == nil ? 0.5 : 2.2))
+            try? await Task.sleep(for: .seconds(cue == nil ? 0.5 : cue?.written == true ? Director.writing + 0.4 : 2.2))
             guard !Task.isCancelled else { return }
             lively = false
             gone = cue == nil
@@ -109,6 +133,7 @@ extension EnvironmentValues {
 struct ArtSlot: View {
     let motif: Motif
     var touch = false
+    var written = false
 
     /// Hur stor del av skärmens bredd motivet får ta.
     private var share: Double {
@@ -126,7 +151,7 @@ struct ArtSlot: View {
         Color.clear
             .aspectRatio((drawing?.width ?? 1) / (drawing?.height ?? 1), contentMode: .fit)
             .containerRelativeFrame(.horizontal) { width, _ in width * share }
-            .anchorPreference(key: SlotKey.self, value: .bounds) { Slot(motif: motif, touch: touch, bounds: $0) }
+            .anchorPreference(key: SlotKey.self, value: .bounds) { Slot(motif: motif, touch: touch, written: written, bounds: $0) }
             .accessibilityHidden(true)
     }
 }
@@ -134,6 +159,7 @@ struct ArtSlot: View {
 private struct Slot {
     let motif: Motif
     let touch: Bool
+    let written: Bool
     let bounds: Anchor<CGRect>
 }
 
@@ -152,7 +178,7 @@ extension View {
                     // Platsen kan vara bredare än motivet när höjden tar slut. Är den för låg göms teckningen.
                     let width = min(Double(r.width), Double(r.height) * ratio)
                     guard r.height > 84 else { return nil }
-                    return Cue(motif: slot.motif, frame: Frame(x: r.midX, y: r.midY, width: width), touch: slot.touch)
+                    return Cue(motif: slot.motif, frame: Frame(x: r.midX, y: r.midY, width: width), touch: slot.touch, written: slot.written)
                 })
                 .mask {
                     LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.13), .init(color: .black, location: 0.87), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)

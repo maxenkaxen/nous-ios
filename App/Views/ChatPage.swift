@@ -3,6 +3,8 @@ import SwiftUI
 struct ChatPage: View {
     @Environment(Store.self) private var store
     @FocusState private var writing: Bool
+    @State private var quill = Quill()
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     private enum Face: Equatable { case fresh, waiting, lost, talk }
 
@@ -21,7 +23,7 @@ struct ChatPage: View {
                 case .fresh: FreshView(writing: writing)
                 case .waiting: WaitingView()
                 case .lost: LostView()
-                case .talk: Transcript()
+                case .talk: Transcript(quill: quill)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,7 +35,25 @@ struct ChatPage: View {
         .animation(.smooth(duration: 0.35), value: writing)
         .animation(.smooth(duration: 0.25), value: store.notice)
         .onChange(of: store.current) { writing = false }
+        .onChange(of: store.turn?.ask.id) { _, new in if new != nil { follow(from: 0) } }
+        .onChange(of: store.current) { follow(from: store.turn?.text.count ?? 0) }
+        .task(id: quill.chat) { await write() }
         .task { if Demo.page == .skriver { writing = true } }
+    }
+
+    private func follow(from count: Int) {
+        if store.turn == nil || calm { quill.stop() } else { quill.start(store.current, from: count) }
+    }
+
+    /// Pennan följer svaret och skriver klart även efter att servern är färdig.
+    private func write() async {
+        var before = Date.now
+        while let chat = quill.chat, chat == store.current, !Task.isCancelled {
+            let now = Date.now, text = store.turn?.text ?? (store.shown.last?.role == .nous ? store.shown.last?.text : nil) ?? ""
+            if quill.write(total: text.count, seconds: now.timeIntervalSince(before)), store.turn == nil { return quill.stop() }
+            before = now
+            try? await Task.sleep(for: .seconds(1 / 30))
+        }
     }
 }
 
@@ -43,7 +63,7 @@ private struct NoticeRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(text).font(.callout).foregroundStyle(Look.warning).frame(maxWidth: .infinity, alignment: .leading)
+            Text(text).font(.ink(.note)).foregroundStyle(Look.warning).frame(maxWidth: .infinity, alignment: .leading)
             RoundButton(label: "Stäng", icon: .close) { store.clearNotice() }
         }
         .padding(.leading, 24)
@@ -70,10 +90,10 @@ struct ChatHeader: View {
         HStack(spacing: 12) {
             RoundButton(label: "Chattar", icon: .menu, kind: .ring) { model.drawer = true }
             VStack(spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Text(title).font(.ink(.title)).foregroundStyle(Look.text).lineLimit(1).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
                     Circle().fill(status.color).frame(width: 7, height: 7).accessibilityHidden(true)
-                    Text(status.text).font(.caption).foregroundStyle(Look.muted).lineLimit(1)
+                    Text(status.text).font(.ink(.tiny)).foregroundStyle(Look.muted).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -106,7 +126,7 @@ private struct FreshView: View {
                         Text(latest.title).foregroundStyle(Look.text).lineLimit(1)
                         Icon(.next, size: 15).foregroundStyle(Look.text)
                     }
-                    .font(.callout)
+                    .font(.ink(.note))
                     .padding(.horizontal, 20)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
@@ -133,7 +153,7 @@ private struct WaitingView: View {
         VStack(spacing: 0) {
             if let question = store.shown.first { Bubble(message: question).lineLimit(8).padding(.top, 12).layoutPriority(3) }
             Spacer(minLength: 40)
-            ArtSlot(motif: motif, touch: store.turn?.stage == .touching && store.mode == .chat).layoutPriority(1)
+            ArtSlot(motif: motif, touch: store.turn?.stage == .touching && store.mode == .chat, written: motif == .think || motif == .lant).layoutPriority(1)
             Status(stage: store.turn?.stage).padding(.top, 24).layoutPriority(2)
             Spacer(minLength: 12)
         }
@@ -145,9 +165,9 @@ private struct WaitingView: View {
 
         var body: some View {
             VStack(spacing: 5) {
-                Text(stage?.title ?? "").font(.title2.weight(.medium)).foregroundStyle(Look.text)
+                if let title = stage?.title, !title.isEmpty { Written(title, size: 42, dots: true) }
                 if case .searching(let what) = stage, !what.isEmpty {
-                    Text(what).font(.callout).foregroundStyle(Look.muted).lineLimit(2).multilineTextAlignment(.center)
+                    Text(what).font(.ink(.note)).foregroundStyle(Look.muted).lineLimit(2).multilineTextAlignment(.center)
                 }
             }
             .frame(minHeight: 56, alignment: .top)
@@ -180,7 +200,7 @@ private struct LostView: View {
             VStack(spacing: 14) {
                 Headline("Tappade kontakten")
                 Text("Nous når inte servern.\nKolla att telefonen har internet och att Tailscale är på.")
-                    .lineSpacing(4)
+                    .lineSpacing(1)
                     .foregroundStyle(Look.muted)
                     .multilineTextAlignment(.center)
             }

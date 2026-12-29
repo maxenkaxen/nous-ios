@@ -18,6 +18,7 @@ targets:
     sources:
       - App
       - { path: design/nous-art.json, buildPhase: resources }
+      - { path: design/handstil.json, buildPhase: resources }
     info:
       path: Info.plist
       properties:
@@ -26,6 +27,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIUserInterfaceStyle: Dark
+        UIAppFonts: [Caveat-Regular.ttf, Caveat-Bold.ttf, MonaspaceRadon-Regular.otf]
         UILaunchScreen:
           UIColorName: Start
         # Så att webbläsaren kan öppna appen med parkopplingslänken.

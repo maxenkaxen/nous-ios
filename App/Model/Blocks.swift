@@ -78,6 +78,33 @@ enum Block: Equatable {
         return out
     }
 
+    /// Text som inte är färdigskriven, utan halva tecken för fetstil, kod och tabeller som annars skulle blinka till.
+    static func partial(_ text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        let inCode = lines.filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("```") }.count % 2 == 1
+        guard !inCode, var last = lines.popLast() else { return text }
+        let bare = last.trimmingCharacters(in: .whitespaces)
+        // Tabellen visas när raden under rubriken har kommit.
+        if bare.hasPrefix("|") || bare.isEmpty {
+            let start = (lines.lastIndex { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("|") } ?? -1) + 1
+            let table = Array(lines[start...])
+            if !table.isEmpty || bare.hasPrefix("|"), table.count < 2 || !divider(table[1]) { return lines[..<start].joined(separator: "\n") }
+            return (lines + [last]).joined(separator: "\n")
+        }
+        if bare.allSatisfy({ "`#*-_>".contains($0) }) { return lines.joined(separator: "\n") }
+        while let end = last.last, "*`_".contains(end), !closes(last) { last.removeLast() }
+        for mark in ["**", "`"] where last.components(separatedBy: mark).count % 2 == 0 {
+            while last.last == " " { last.removeLast() }
+            last += mark
+        }
+        return (lines + [last]).joined(separator: "\n")
+    }
+
+    /// Slutar raden med tecken som hör ihop med några tidigare på raden?
+    private static func closes(_ line: String) -> Bool {
+        line.hasSuffix("**") ? line.components(separatedBy: "**").count % 2 == 1 : line.hasSuffix("`") ? line.components(separatedBy: "`").count % 2 == 1 : false
+    }
+
     private static func heading(_ line: String) -> String? {
         let marks = line.prefix { $0 == "#" }.count
         guard (1...6).contains(marks), line.dropFirst(marks).first == " " else { return nil }
