@@ -98,6 +98,14 @@ case "$1" in
     xcrun simctl launch "$ID" se.nous.app; sleep 12; foto forsta-gangen
     touch vyer/klart ;;
   svep)
+    # Med [film] i meddelandet spelas tangentbordet in, så att rörelsen går att granska bild för bild. Allt innehåll är påhittat.
+    if git log -1 --format=%B | grep -qF '[film]'; then
+      xcrun simctl io "$ID" recordVideo --codec h264 --force vyer/film.mov > /dev/null 2>&1 & FILM=$!
+      # shellcheck disable=SC2086
+      TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -only-testing:NousUITests/TouchTests/testWritingToABot -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > film.log 2>&1 || tail -40 film.log
+      kill -INT "$FILM"; wait "$FILM" || true
+      ls -la vyer/film.mov || true
+    fi
     # shellcheck disable=SC2086
     TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
     tail -5 svep.log ;;
@@ -107,6 +115,7 @@ case "$1" in
     bash "$0" logg test
     bash "$0" logg svep
     cp vyer/*.png vyer/*.txt ut/ 2>/dev/null || true
+    [ ! -f vyer/film.mov ] || cp vyer/film.mov ut/
     [ -f vyer/klart ] || echo 'inga nya bilder, de senaste ligger på grenen bilder' >> ut/status.txt
     bash "$0" lagg bygglogg
     if [ -f vyer/klart ]; then rm -rf ut; mkdir ut; cp vyer/*.png ut/; bash "$0" lagg bilder; fi ;;

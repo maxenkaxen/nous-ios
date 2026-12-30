@@ -122,7 +122,7 @@ ${[...t.rows.map(m => m.role === 'du' ? html`<${Question} key=${m.id} m=${m} cha
 ${!all.length && run && html`<${Answer} key=${'svar' + run.id} run=${run} chat=${chat} />`}
 <//>`}
 </div>
-<form class="falt" onSubmit=${e => { e.preventDefault(); submit() }} style="position: relative; margin: 0 10px 22px; padding: 6px 8px 8px; background: #161616; border: 1px solid #2B2B2B; border-radius: 28px">
+<div class="bas"><form class="falt" onSubmit=${e => { e.preventDefault(); submit() }} style="position: relative; margin: 0 10px 22px; padding: 6px 8px 8px; background: #161616; border: 1px solid #2B2B2B; border-radius: 28px">
 ${bag.length > 0 && html`<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 6px 4px">${bag.map(b => html`<button type="button" class="popp" key=${b.id} aria-label=${'Ta bort ' + (b.name ?? 'bilden')} onClick=${() => { s.bags[key] = bag.filter(x => x !== b); changed() }} style="height: 56px; display: flex; align-items: center; padding: 0; background: #262626; border: 0; border-radius: 14px; overflow: hidden; color: #F4F4F4; font-size: 15px">${b.kind === 'bild' ? html`<img alt="" src=${'data:image/jpeg;base64,' + b.data} style="display: block; width: 56px; height: 56px; object-fit: cover" />` : html`<span style="padding: 0 14px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${b.name}</span>`}</button>`)}</div>`}
 <${Grow} label="Fråga vad som helst" value=${draft} high=${46} focus=${field} input=${v => { s.drafts[key] = v; changed() }} submit=${submit} style="display: block; width: 100%; padding: 12px" />
 <div style="display: flex; align-items: center; gap: 6px">
@@ -130,7 +130,7 @@ ${bag.length > 0 && html`<div style="display: flex; flex-wrap: wrap; gap: 8px; p
 <span style="flex: 1"></span>
 <${Act} at=${filled ? 'skicka' : run ? 'stopp' : 'prata'} talk=${() => go('rost', { chat })} stop=${() => { tap('latt'); halt(chat) }} />
 </div>
-</form>
+</form></div>
 <${Sheet} open=${sheet} close=${() => setSheet(false)} label="Välj läge">
 <h2 style="margin: 0 12px 10px; font-size: 22px; font-weight: 500; letter-spacing: -0.015em">Hur ska jag svara?</h2>
 <div class="rad">${modes().map(({ id, name, about, ai }) => html`<button key=${id} aria-pressed=${id === modeNow().id} onClick=${() => pick(id)} style="width: 100%; min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; background: none; border: 0; color: #F4F4F4; text-align: left"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px; font-weight: 600">${name}${ai && html`<span style="margin-left: 8px; font-size: 13px; font-weight: 400; color: #9A9A9A">${ai}</span>`}</span><span style="font-size: 15px; color: #A6A6A6">${about}</span></span><svg class=${'bock' + (id === modeNow().id ? ' ja' : '')} aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A9B8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path pathLength="1" d="m4 10.5 4 4 8-9" /></svg></button>`)}</div>

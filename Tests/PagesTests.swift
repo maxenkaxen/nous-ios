@@ -22,6 +22,65 @@ final class PagesTests: XCTestCase {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool, true)
     }
 
+    /// Fältet ska röra sig som tangentbordet. Kurvan jämförs med en vy som iOS själv flyttar.
+    @MainActor func testTheCurveIsTheSameAsTheKeyboards() async throws {
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)), view = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        window.addSubview(view)
+        for curve in [7, 0, 3] {
+            let motion = Motion.read(view, seconds: 0.4, curve: curve)
+            XCTAssertEqual(motion.steps.count, 61, "kurva \(curve)")
+            guard motion.steps.count == 61 else { continue }
+            XCTAssertEqual(motion.steps[0], 0, accuracy: 0.001)
+            XCTAssertEqual(motion.steps[60], 1, accuracy: 0.02)
+            view.center.x = 0
+            UIView.animate(withDuration: 0.4, delay: 0, options: UIView.AnimationOptions(rawValue: UInt(curve) << 16)) { view.center.x = 100 }
+            var seen = 0
+            for _ in 0..<60 {
+                try await Task.sleep(for: .milliseconds(6))
+                guard let move = view.layer.animationKeys()?.compactMap({ view.layer.animation(forKey: $0) }).first, move.beginTime > 0 else { continue }
+                let before = view.layer.convertTime(CACurrentMediaTime(), from: nil), x = view.layer.presentation()?.position.x ?? 0, after = view.layer.convertTime(CACurrentMediaTime(), from: nil)
+                guard after - before < 0.004, x > 0 else { continue }
+                let i = min(60, (before - move.beginTime) / motion.seconds * 60), n = max(0, min(59, Int(i))), wanted = motion.steps[n] + (motion.steps[n + 1] - motion.steps[n]) * (i - Double(n))
+                XCTAssertEqual(x / 100, wanted, accuracy: 0.05, "kurva \(curve) efter \(before - move.beginTime) s, \(type(of: move))")
+                seen += 1
+            }
+            XCTAssertGreaterThan(seen, 5, "kurva \(curve)")
+            view.layer.removeAllAnimations()
+        }
+        XCTAssertEqual(Motion.read(view, seconds: 0, curve: 7).seconds, 0)
+    }
+
+    /// Med det riktiga tangentbordet framme sitter fältet åtta punkter ovanför det.
+    @MainActor func testTheFieldSitsOnTheKeyboard() async throws {
+        let (screen, window) = try await show("chatt")
+        defer { window.isHidden = true }
+        screen.view.keyboardLayoutGuide.usesBottomSafeArea = false
+        let low = "Math.round(document.querySelector('.falt').getBoundingClientRect().bottom)"
+        try await Task.sleep(for: .seconds(1))
+        let all = Int(screen.view.bounds.height)
+        let rest = try await screen.web.evaluateJavaScript(low) as? Int
+        XCTAssertEqual(rest, all - 22, "webbvyn är lika hög som skärmen")
+        _ = try await screen.web.evaluateJavaScript("document.querySelector('.falt textarea').focus(); 1")
+        var high = 0
+        for _ in 0..<80 where high < 100 {
+            try await Task.sleep(for: .milliseconds(100))
+            screen.view.layoutIfNeeded()
+            high = Int(screen.view.keyboardLayoutGuide.layoutFrame.height.rounded())
+        }
+        guard high >= 100 else { throw XCTSkip("simulatorn visade inget tangentbord") }
+        try await Task.sleep(for: .seconds(1))
+        high = Int(screen.view.keyboardLayoutGuide.layoutFrame.height.rounded())
+        let up = try await screen.web.evaluateJavaScript(low) as? Int ?? 0
+        XCTAssertEqual(Double(up), Double(all - high - 8), accuracy: 2, "tangentbordet är \(high) högt")
+        _ = try await screen.web.evaluateJavaScript("document.activeElement.blur(); 1")
+        try await Task.sleep(for: .seconds(1.5))
+        let down = try await screen.web.evaluateJavaScript(low) as? Int
+        XCTAssertEqual(down, all - 22)
+    }
+
     func testTheBirdsAreTheSameAsOnThePages() {
         XCTAssertEqual(Bird.all.count, 8)
         let square = CGRect(x: 0, y: 0, width: 48, height: 48)

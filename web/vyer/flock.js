@@ -34,13 +34,13 @@ export function Flock() {
   // Skriver man här går det till Hugin.
   const say = text => { s.drafts.flock = ''; go('bot', { chat: 'hugin' }); send('hugin', text) }
   return html`<div class="skarm" style=${PAGE}>
-<header style=${`display: flex; align-items: center; justify-content: space-between; padding: ${top(48)} 20px 14px`}><h1 style="margin: 0; font-size: 38px; line-height: 1.1; font-weight: 500; letter-spacing: -0.025em">Flocken</h1><button aria-label="Ny bot" onClick=${() => go('nybot')} style="width: 46px; height: 46px; display: grid; place-items: center; background: #F4F4F4; color: #000; border: 0; border-radius: 23px; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3.5v13M3.500 10h13" /></svg></button></header>
+<header style=${`position: relative; z-index: 1; background: #000; display: flex; align-items: center; justify-content: space-between; padding: ${top(48)} 20px 14px`}><h1 style="margin: 0; font-size: 38px; line-height: 1.1; font-weight: 500; letter-spacing: -0.025em">Flocken</h1><button aria-label="Ny bot" onClick=${() => go('nybot')} style="width: 46px; height: 46px; display: grid; place-items: center; background: #F4F4F4; color: #000; border: 0; border-radius: 23px; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3.5v13M3.500 10h13" /></svg></button></header>
 ${s.lost && html`<p role="status" style="margin: -8px 20px 10px; font-size: 14px; line-height: 1.35; color: #A6A6A6">Jag når inte servern. Det du ser är sparat.</p>`}
 <main style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px" onClick=${e => { if (!e.target.closest('button')) document.activeElement?.blur() }}>
 ${waiting.length > 0 && html`<button onClick=${() => go('bot', { chat: waiting[0].chat })} style="width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; padding: 0 18px; background: #F4F4F4; color: #000; border: 0; border-radius: 20px; font-size: 17px; font-weight: 600; text-align: left">${COUNT[waiting.length] ?? waiting.length + ' saker'} väntar på ditt ja<svg aria-hidden="true" width="10" height="18" viewBox="0 0 10 18" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3 6 6-6 6" /></svg></button>`}
 <div class="rad">${rows.map(r => html`<${Row} key=${r.id} r=${r} group=${r.group} />`)}</div>
 </main>
-<div style="padding-top: 8px"><${Trouble} /><${Field} label="Säg vad du behöver, Hugin fördelar" value=${draft} input=${v => { s.drafts.flock = v; changed() }} submit=${say} talk=${() => go('rost', { chat: 'hugin' })} /></div>
+<div class="bas" style="padding-top: 8px"><${Trouble} /><${Field} label="Säg vad du behöver, Hugin fördelar" value=${draft} input=${v => { s.drafts.flock = v; changed() }} submit=${say} talk=${() => go('rost', { chat: 'hugin' })} /></div>
 </div>`
 }
 
@@ -103,8 +103,8 @@ ${run && (run.typing || !steps.length) && html`<div role="status" aria-label="Sk
 ${stuck && html`<div role="status" style="padding-left: 4px"><${Steps} steps=${pc.steps} run /></div>`}
 ${pc && !run?.typing && html`<button onClick=${() => go('dator', { bot: chat })} style="align-self: flex-start; flex: none; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 16px; background: #F4F4F4; color: #000; border: 0; border-radius: 23px; font-size: 16px; font-weight: 600"><${Screen} />${pc.state === 'behover' ? pc.button ?? 'Ta över' : 'Titta på'}</button>`}
 <//>
-<${Trouble} />
+<div class="bas"><${Trouble} />
 ${picks.length > 0 && html`<div role="group" aria-label="Välj en bot" style="display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px">${picks.map(k => html`<button key=${k.id} onPointerDown=${e => e.preventDefault()} onClick=${() => { s.drafts[chat] = draft.replace(/@[a-zåäö]*$/i, '@' + k.name + ' '); changed(); field.current?.focus() }} style="height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; background: #262626; border: 0; border-radius: 22px; color: #F4F4F4; font-size: 15px"><${Fagel} shape=${k.shape} tint=${k.c} mood="vila" size=${26} />${k.name}</button>`)}</div>`}
-<${Field} label="Skriv ett meddelande" value=${draft} focus=${field} input=${v => { s.drafts[chat] = v; changed() }} submit=${text => send(chat, text)} talk=${() => go('rost', { chat })} stop=${run && !run.halted ? () => halt(chat) : null} />
+<${Field} label="Skriv ett meddelande" value=${draft} focus=${field} input=${v => { s.drafts[chat] = v; changed() }} submit=${text => send(chat, text)} talk=${() => go('rost', { chat })} stop=${run && !run.halted ? () => halt(chat) : null} /></div>
 </div>`
 }

@@ -92,7 +92,6 @@ class App extends Component {
   }
 }
 
-on('tangentbord', ({ upp }) => document.documentElement.classList.toggle('tangenter', upp))
 pressing()
 const demo = new URLSearchParams(location.search).get('demo')
 if (demo) replace((await import('./demo.js')).demo(demo, tell))

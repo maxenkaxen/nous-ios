@@ -6,6 +6,8 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
     static let home = URL(string: "app://hugin/index.html")!
 
     let web: WKWebView
+    /// Syns aldrig. På den läses tangentbordets kurva av.
+    private let guide = UIView()
     /// Skärmen med påhittat innehåll, när bygget tar bilder.
     var scene: String? { didSet { load() } }
 
@@ -43,21 +45,25 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(guide)
         view.addSubview(web)
-        view.keyboardLayoutGuide.usesBottomSafeArea = false
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: view.topAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            web.trailingAnchor.constraint(equalTo: view.trailingAnchor), web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+            web.trailingAnchor.constraint(equalTo: view.trailingAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         Keyboard.tame(web)
-        let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(keyboardUp), name: UIResponder.keyboardWillShowNotification, object: nil)
-        center.addObserver(self, selector: #selector(keyboardDown), name: UIResponder.keyboardWillHideNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardMoves), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         load()
     }
 
-    @objc private func keyboardUp() { Bridge.shared.tell("tangentbord", ["upp": true]) }
-    @objc private func keyboardDown() { Bridge.shared.tell("tangentbord", ["upp": false]) }
+    /// Webbvyn är alltid lika hög. Sidan får veta vart tangentbordet ska, hur länge och i vilken kurva, och flyttar fältet likadant.
+    @objc private func keyboardMoves(_ note: Notification) {
+        guard let info = note.userInfo, let keys = info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        let sent = Date().timeIntervalSince1970 * 1000, place = keys.isEmpty ? keys : (view as UICoordinateSpace).convert(keys, from: (note.object as? UIScreen ?? view.window?.screen)?.coordinateSpace ?? view)
+        let high = keys.isEmpty ? 0 : min(max(0, view.bounds.maxY - place.minY), view.bounds.height * 0.7)
+        let motion = Motion.read(guide, seconds: info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0, curve: info[UIResponder.keyboardAnimationCurveUserInfoKey] as? Int ?? 7)
+        Bridge.shared.tell("tangentbord", ["h": Double(high), "ms": motion.seconds * 1000, "kurva": motion.steps, "sedan": sent])
+    }
 
     func load() {
         guard isViewLoaded else { return }
@@ -101,6 +107,51 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
         guard let feature, let method = class_getInstanceMethod(WKPreferences.self, name) else { return nil }
         typealias Look = @convention(c) (AnyObject, Selector, AnyObject) -> Bool
         return unsafeBitCast(method_getImplementation(method), to: Look.self)(preferences, name, feature)
+    }
+}
+
+/// Hur tangentbordet rör sig. iOS har en egen fjäder för det och säger bara dess nummer. Därför får UIKit flytta en osynlig vy likadant, och så räknas kurvan ut ur den rörelsen.
+struct Motion {
+    var seconds = 0.0
+    /// Hur långt på väg det är, från 0 till 1, med lika lång tid mellan stegen. Tomt om iOS inte säger något.
+    var steps: [Double] = []
+
+    @MainActor static func read(_ view: UIView, seconds: Double, curve: Int) -> Motion {
+        guard seconds > 0 else { return Motion() }
+        view.layer.removeAllAnimations()
+        view.center.x = 0
+        UIView.animate(withDuration: seconds, delay: 0, options: UIView.AnimationOptions(rawValue: UInt(max(0, curve)) << 16)) { view.center.x = 100 }
+        defer { view.layer.removeAllAnimations() }
+        guard let move = view.layer.animationKeys()?.compactMap({ view.layer.animation(forKey: $0) }).first else { return Motion(seconds: seconds) }
+        return of(move, or: seconds)
+    }
+
+    static func of(_ move: CAAnimation, or seconds: Double) -> Motion {
+        let long = move.duration > 0 ? move.duration : seconds
+        guard let place = curve(move, long) else { return Motion(seconds: long) }
+        let steps = (0...60).map { n in (place(Double(n) / 60) * 10_000).rounded() / 10_000 }
+        return steps.allSatisfy(\.isFinite) ? Motion(seconds: long, steps: steps) : Motion(seconds: long)
+    }
+
+    private static func curve(_ move: CAAnimation, _ long: Double) -> ((Double) -> Double)? {
+        if let spring = move as? CASpringAnimation {
+            let speed = sqrt(spring.stiffness / spring.mass), damp = spring.damping / (2 * sqrt(spring.stiffness * spring.mass)), first = spring.initialVelocity
+            // Core Animation räknar en hårt dämpad fjäder som precis dämpad.
+            guard damp < 1 else { return { x in let t = x * long; return 1 - (1 + (speed - first) * t) * exp(-speed * t) } }
+            let swing = speed * sqrt(1 - damp * damp), side = (damp * speed - first) / swing
+            return { x in let t = x * long; return 1 - exp(-damp * speed * t) * (cos(swing * t) + side * sin(swing * t)) }
+        }
+        guard let timing = move.timingFunction else { return nil }
+        var a = [Float](repeating: 0, count: 2), b = a
+        timing.getControlPoint(at: 1, values: &a)
+        timing.getControlPoint(at: 2, values: &b)
+        func at(_ p: Float, _ q: Float, _ t: Double) -> Double { 3 * Double(p) * t * (1 - t) * (1 - t) + 3 * Double(q) * t * t * (1 - t) + t * t * t }
+        let (x1, y1, x2, y2) = (a[0], a[1], b[0], b[1])
+        return { x in
+            var low = 0.0, high = 1.0
+            for _ in 0..<30 { let t = (low + high) / 2; if at(x1, x2, t) < x { low = t } else { high = t } }
+            return at(y1, y2, low)
+        }
     }
 }
 
