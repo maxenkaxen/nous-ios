@@ -1,0 +1,58 @@
+import ActivityKit
+import UIKit
+
+/// För bygget: visar skärmarna med det påhittade innehållet i `web/demo.js`. Startas med `-demo chatt`, och `-rundtur` bläddrar igenom alla.
+@MainActor
+enum Demo {
+    static let scene = UserDefaults.standard.string(forKey: "demo")
+    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "bild", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "dator", "dator.du", "dator.klar"]
+    private static let folder = URL.documentsDirectory
+
+    private static func note(_ file: String, _ text: String) { try? Data(text.utf8).write(to: folder.appending(path: file)) }
+    private static func has(_ file: String) -> Bool { FileManager.default.fileExists(atPath: folder.appending(path: file).path()) }
+
+    static func run() {
+        guard let scene else { return }
+        // Simulatorn är långsam att starta, så bygget väntar tills appen säger att den har ritat något.
+        Task {
+            let began = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "start"))
+            await drawn()
+            note("start.txt", began.timeIntervalSince1970 > 0 ? "\(Int(Date().timeIntervalSince(began))) s" : "klar")
+            if scene == "on" { return await island() }
+            guard UserDefaults.standard.bool(forKey: "rundtur") else { return }
+            for next in scenes {
+                Bridge.shared.screen?.scene = next
+                try? await Task.sleep(for: .milliseconds(300))
+                await drawn()
+                try? await Task.sleep(for: .seconds(next == "rost" ? 3.6 : next == "rost.paus" ? 3.4 : next == "svar" ? 3 : 1.6))
+                note("vy.txt", next)
+                while has("vy.txt") { try? await Task.sleep(for: .milliseconds(100)) }
+            }
+            note("vy.txt", "slut")
+        }
+    }
+
+    /// Väntar tills sidan har ritat en skärm.
+    private static func drawn() async {
+        for _ in 0..<600 {
+            if let web = Bridge.shared.screen?.web, !web.isLoading, (try? await web.evaluateJavaScript("!!document.querySelector('.skarm')")) as? Bool == true { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// Provar ön och skriver ner om iOS kunde rita den. Den sista står kvar för bilden.
+    private static func island() async {
+        // Ett arbete får bara startas när appen är framme.
+        while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
+        var lines: [String] = []
+        for (title, figure, color, doing) in [("Hugin", "korp", "#F4F4F4", "Tänker"), ("Skatan", "skata", "#7FE0B4", "Öppnar butikens sida")] {
+            do {
+                let live = try Activity.request(attributes: HuginActivity(chat: "skata", title: title, figure: figure, color: color, since: .now), content: ActivityContent(state: .init(doing: doing), staleDate: nil))
+                try? await Task.sleep(for: .seconds(5))
+                lines.append("ön, \(title): \(live.activityState)")
+                if figure == "korp" { await live.end(nil, dismissalPolicy: .immediate) }
+            } catch { lines.append("ön, \(title): \(error)") }
+        }
+        note("on.txt", lines.joined(separator: "\n"))
+    }
+}

@@ -1,0 +1,114 @@
+import SafariServices
+import UIKit
+import WebKit
+
+/// Allt som sidorna inte kan göra själva. De frågar med ett ord och får ett svar, och appen berättar saker åt andra hållet.
+/// Orden står i `web/lib/brygga.js`.
+@MainActor
+final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+    static let shared = Bridge()
+
+    weak var screen: Screen?
+    private lazy var voice = Voice { [weak self] what, data in self?.tell(what, data) }
+    private lazy var sheets = Sheets { [weak self] in self?.screen }
+    private var streams: [String: Task<Server.Reply, Never>] = [:]
+    private var pairing: Task<Void, Never>?
+    /// Chatten från en notis som startade appen. Sidan får den när den är redo.
+    private var early: String?
+    private var ready = false
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == "app", let body = message.body as? [String: Any], let what = body["what"] as? String else { return (nil, "Nej") }
+        return (await answer(what, body) ?? NSNull(), nil)
+    }
+
+    func answer(_ what: String, _ body: [String: Any]) async -> Any? {
+        func text(_ key: String) -> String { body[key] as? String ?? "" }
+        switch what {
+        case "start":
+            await pairing?.value
+            ready = true
+            var first: [String: Any] = ["paired": Keys.load() != nil]
+            first["saved"] = Shelf.load("lager")
+            first["chat"] = early
+            early = nil
+            return first
+        case "http":
+            let reply = await Keys.load()?.http(text("way"), text("path"), body["body"] as? String) ?? Server.Reply(status: 401, text: "")
+            return ["status": reply.status, "text": reply.text]
+        case "strom":
+            let id = text("id"), path = text("path"), ask = body["body"] as? String
+            let work = Task { @MainActor in
+                await Keys.load()?.stream(path, ask) { row in await self.say("rader", ["id": id, "text": row]) } ?? Server.Reply(status: 401, text: "")
+            }
+            streams[id] = work
+            let reply = await work.value
+            streams[id] = nil
+            return ["status": reply.status, "text": reply.text]
+        case "sluta": streams[text("id")]?.cancel()
+        case "spara": Shelf.save(text("name"), text("text"))
+        case "kopiera": UIPasteboard.general.string = text("text")
+        case "kann": Touch.feel(text("kind"))
+        case "oppna":
+            guard let url = URL(string: text("url")), ["http", "https"].contains(url.scheme) else { return nil }
+            screen?.top.present(SFSafariViewController(url: url), animated: true)
+        case "bifoga": return await sheets.attach()
+        case "meny":
+            let items = (body["items"] as? [[String: Any]] ?? []).map { Sheets.Item(text: $0["text"] as? String ?? "", danger: $0["danger"] as? Bool ?? false) }
+            return await sheets.menu(text("title"), items)
+        case "mejl": return await sheets.mail(to: body["to"] as? [String] ?? [], subject: text("subject"), body: text("body"))
+        case "kalender":
+            guard let start = body["start"] as? Double, let end = body["end"] as? Double else { return nil }
+            return await sheets.event(text("title"), start: Date(timeIntervalSince1970: start / 1000), end: Date(timeIntervalSince1970: end / 1000), place: text("place"), notes: text("notes"))
+        case "bild": return await sheets.keep(Data(base64Encoded: text("data")))
+        case "folj": Island.shared.follow(text("chat"), title: text("title"), figure: text("figure"), color: text("color"), doing: text("doing"))
+        case "klar": Island.shared.remove(text("chat"))
+        case "pagar": Island.shared.keep(only: Set(body["chats"] as? [String] ?? []))
+        case "rost": return await voice.answer(text("do"), id: text("id"), text: text("text"), voice: body["voice"] as? String)
+        default: break
+        }
+        return nil
+    }
+
+    /// Berättar något för sidan och väntar tills den har hört det, så att raderna i ett svar aldrig byter plats.
+    private func say(_ what: String, _ data: [String: Any]) async {
+        _ = try? await screen?.web.callAsyncJavaScript("window.hugin?.(what, data)", arguments: ["what": what, "data": data], contentWorld: .page)
+    }
+
+    func tell(_ what: String, _ data: [String: Any] = [:]) { Task { await say(what, data) } }
+
+    func visible(_ on: Bool) {
+        if on { Notices.clear() }
+        voice.visible(on)
+        tell(on ? "fram" : "bak")
+    }
+
+    /// En länk från en notis, Dynamic Island eller webbläsaren.
+    func open(_ url: URL) {
+        if let chat = Links.chat(url) {
+            if ready { tell("chatt", ["chat": chat]) } else { early = chat }
+        } else if let link = PairingLink(url.absoluteString) {
+            pairing = Task {
+                do {
+                    let server = try await Server.pair(link)
+                    if Keys.save(server) { tell("ihop") } else { tell("nekad", ["why": "Nyckeln gick inte att spara i telefonen. Öppna länken igen."]) }
+                } catch { tell("nekad", ["why": (error as? Server.Refused)?.why ?? "Det gick inte. Öppna länken igen."]) }
+            }
+        }
+    }
+}
+
+enum Touch {
+    @MainActor static func feel(_ kind: String) {
+        switch kind {
+        case "klar": UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case "val": UISelectionFeedbackGenerator().selectionChanged()
+        default: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+}
+
+extension UIViewController {
+    /// Den som ligger överst, så att nya blad hamnar ovanpå.
+    var top: UIViewController { presentedViewController.map(\.top) ?? self }
+}

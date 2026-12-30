@@ -1,0 +1,25 @@
+.ikon *{transform-box:fill-box;transform-origin:center}
+.l8{--l:8}.l12{--l:12}.l18{--l:18}.l54{--l:54}
+.a-draw{stroke-dasharray:var(--l);animation:draw 2.4s ease-in-out infinite}
+.a-once{stroke-dasharray:var(--l);animation:draw1 .45s ease-out}
+.a-flap{transform-origin:top!important;animation:flap 2.4s ease-in-out infinite}
+.a-turn{animation:turn 1.8s ease-in-out infinite alternate}
+.a-blink{animation:blink 1s steps(1) infinite}
+.a-rise{animation:rise 1.4s ease-in-out infinite}
+.a-eq{animation:eq .5s ease-in-out infinite alternate}
+.a-hand{transform-box:view-box!important;transform-origin:12px 12px!important;animation:spin 2.4s linear infinite}
+.a-key{transform-origin:20% 50%!important;animation:key 2s ease-in-out infinite}
+.a-pass{animation:pass 1.5s ease-in-out infinite}
+.d2{animation-delay:.18s}.d3{animation-delay:.36s}
+.still *{animation:none!important}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}40%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:calc(var(--l)*-1)}}
+@keyframes draw1{from{stroke-dashoffset:var(--l)}to{stroke-dashoffset:0}}
+@keyframes flap{0%,20%{transform:scaleY(1)}45%,75%{transform:scaleY(-.75)}100%{transform:scaleY(1)}}
+@keyframes turn{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes rise{0%,100%{transform:translateY(1.5px)}50%{transform:translateY(-1.5px)}}
+@keyframes eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes key{0%,30%{transform:rotate(0)}50%,75%{transform:rotate(-38deg)}100%{transform:rotate(0)}}
+@keyframes pass{0%{transform:translateX(0)}70%,100%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.ikon *{animation:none!important}}

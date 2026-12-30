@@ -10,11 +10,7 @@ import UserNotifications
 final class Errand {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    init() {
-        id = UIApplication.shared.beginBackgroundTask(withName: "nous") { [weak self] in
-            MainActor.assumeIsolated { self?.end() }
-        }
-    }
+    init() { id = UIApplication.shared.beginBackgroundTask(withName: "hugin") { [weak self] in MainActor.assumeIsolated { self?.end() } } }
 
     func end() {
         guard id != .invalid else { return }
@@ -30,7 +26,7 @@ enum Notices {
 
     /// Frågar om lov första gången något är på gång.
     static func prepare() {
-        guard !asked else { return }
+        guard !asked, Demo.scene == nil else { return }
         asked = true
         Task {
             let center = UNUserNotificationCenter.current()
@@ -61,51 +57,38 @@ enum Notices {
 final class Island {
     static let shared = Island()
 
-    private func live(_ chat: String) -> Activity<NousActivity>? {
-        Activity<NousActivity>.activities.first { $0.attributes.chat == chat && ($0.activityState == .active || $0.activityState == .stale) }
-    }
+    private func live(_ chat: String) -> Activity<HuginActivity>? { Activity<HuginActivity>.activities.first { $0.attributes.chat == chat && ($0.activityState == .active || $0.activityState == .stale) } }
 
-    /// Kallas varje gång läget ändras i en chatt.
-    func follow(_ chat: String, in store: Store) {
-        let active = UIApplication.shared.applicationState == .active
-        guard let turn = store.turns[chat] else {
-            // Är appen stängd tar väntaren hand om svaret, så att det blir en notis.
-            if active { remove(chat) }
-            return
-        }
-        let state = NousActivity.ContentState(doing: String(turn.doing.prefix(120)), helpers: turn.helpers.map(\.done))
-        if active {
+    /// Kallas när ett svar börjar och varje gång det händer något nytt i det.
+    func follow(_ chat: String, title: String, figure: String, color: String, doing: String) {
+        guard Links.isID(chat) else { return }
+        let active = UIApplication.shared.applicationState == .active, state = HuginActivity.ContentState(doing: String(doing.prefix(120)))
+        if active, Demo.scene == nil {
             Notices.prepare()
-            if !Waiter.shared.waiting.contains(chat), let service = Keys.load() { Waiter.shared.wait(chat, on: service) }
+            if !Waiter.shared.waiting.contains(chat), let server = Keys.load() { Waiter.shared.wait(chat, on: server) }
         }
-        if let live = live(chat) {
+        // En stafett byter bot mitt i. Då behövs ett nytt arbete, för fågeln hör till det gamla.
+        if let live = live(chat), live.attributes.figure == figure || !active {
             guard live.content.state != state, live.content.state.answer == nil else { return }
             Task { await live.update(ActivityContent(state: state, staleDate: nil)) }
         } else if active, ActivityAuthorizationInfo().areActivitiesEnabled {
-            let bot = store.bots.first { $0.id == chat }
-            start(NousActivity(chat: chat, title: store.title(chat), animal: bot?.animal, since: turn.since), state)
+            if let live = live(chat) { Task { await live.end(nil, dismissalPolicy: .immediate) } }
+            _ = try? Activity.request(attributes: HuginActivity(chat: chat, title: title, figure: figure, color: color, since: .now), content: ActivityContent(state: state, staleDate: nil))
         }
     }
 
-    private func start(_ attributes: NousActivity, _ state: NousActivity.ContentState) {
-        _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
-    }
-
-    private func remove(_ chat: String) {
+    /// Svaret kom medan appen var framme.
+    func remove(_ chat: String) {
+        // Är appen stängd tar väntaren hand om svaret, så att det blir en notis.
+        guard UIApplication.shared.applicationState == .active else { return }
         Waiter.shared.cancel(chat)
-        if let live = live(chat) { Task { await live.end(nil, dismissalPolicy: .immediate) } }
+        for old in Activity<HuginActivity>.activities where old.attributes.chat == chat { Task { await old.end(nil, dismissalPolicy: .immediate) } }
     }
 
-    /// Appen öppnades: det som är klart ska bort från låsskärmen.
-    func arrived(_ store: Store) {
-        Notices.clear()
-        let known = Set(Activity<NousActivity>.activities.map(\.attributes.chat)).union(Waiter.shared.waiting)
-        for chat in known where store.turns[chat] == nil { remove(chat) }
-    }
-
-    func clear() {
-        Notices.clear()
-        for chat in Set(Activity<NousActivity>.activities.map(\.attributes.chat)).union(Waiter.shared.waiting) { remove(chat) }
+    /// Bara de här chatterna har ett svar på väg, säger servern.
+    func keep(only chats: Set<String>) {
+        guard UIApplication.shared.applicationState == .active else { return }
+        for chat in Set(Activity<HuginActivity>.activities.map(\.attributes.chat)).union(Waiter.shared.waiting).subtracting(chats) { remove(chat) }
     }
 
     /// Svaret kom medan appen var stängd.
@@ -114,8 +97,7 @@ final class Island {
         let errand = Errand()
         defer { errand.end() }
         // Har Bark redan visat den, eller är den läst, räcker det. Svarar servern inte visas den hellre två gånger än ingen.
-        var shown = false
-        if let service = Keys.load() { shown = (try? await service.claim([news.id]))?.contains(news.id) ?? false }
+        var shown = await Keys.load()?.claim([news.id])?.contains(news.id) ?? false
         if !shown { shown = await Notices.show(news.chat, title: news.title, body: news.body) }
         guard let live = live(news.chat), live.content.state.answer == nil else { return }
         // Notisen tar över, så att svaret inte står två gånger på låsskärmen.
@@ -129,27 +111,7 @@ final class Island {
 
     fileprivate func lost(_ chat: String) async {
         guard UIApplication.shared.applicationState != .active, let live = live(chat), live.content.state.answer == nil else { return }
-        var state = live.content.state
-        state.doing = "Öppna appen för mer"
-        await live.update(ActivityContent(state: state, staleDate: nil))
-    }
-
-    /// För bygget: provar ön med alltmer innehåll och skriver ner om iOS kunde rita den. Den sista står kvar för bilden.
-    func demo() {
-        Task {
-            // Ett arbete får bara startas när appen är framme.
-            while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
-            var lines: [String] = []
-            for (name, animal, helpers) in [("en vanlig chatt", nil, []), ("en bot", Animal.uggla, []), ("en bot med sex hjälpare", Animal.katt, [true, true, false, false, false, false])] as [(String, Animal?, [Bool])] {
-                do {
-                    let live = try Activity.request(attributes: NousActivity(chat: "vera", title: "Vera", animal: animal, since: .now), content: ActivityContent(state: .init(doing: "Läser om värmepumpar", helpers: helpers), staleDate: nil))
-                    try? await Task.sleep(for: .seconds(5))
-                    lines.append("ön, \(name): \(live.activityState)")
-                    if helpers.isEmpty { await live.end(nil, dismissalPolicy: .immediate) }
-                } catch { lines.append("ön, \(name): \(error)") }
-            }
-            try? Data(lines.joined(separator: "\n").utf8).write(to: URL(fileURLWithPath: NSHomeDirectory() + "/Documents/on.txt"))
-        }
+        await live.update(ActivityContent(state: .init(doing: "Öppna appen för mer"), staleDate: nil))
     }
 }
 
@@ -185,8 +147,9 @@ final class Waiter: NSObject, URLSessionDownloadDelegate {
         return URLSession(configuration: config, delegate: self, delegateQueue: .main)
     }()
 
-    func wait(_ chat: String, on service: HTTPService) {
-        let task = session.downloadTask(with: service.waiting(chat))
+    func wait(_ chat: String, on server: Server) {
+        guard let request = server.waiting(chat) else { return }
+        let task = session.downloadTask(with: request)
         task.taskDescription = chat
         latest[chat] = task.taskIdentifier
         task.resume()
@@ -239,37 +202,6 @@ final class Waiter: NSObject, URLSessionDownloadDelegate {
                 await work?.value
                 complete?()
             }
-        }
-    }
-}
-
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    /// Trycket på en notis kan komma innan appens modell finns.
-    static var open: ((URL) -> Void)? { didSet { if let url = early { early = nil; open?(url) } } }
-    private static var early: URL?
-
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
-        return true
-    }
-
-    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
-        guard identifier == Waiter.id else { return completionHandler() }
-        Waiter.shared.reconnect(completionHandler)
-    }
-
-    /// På väg ut ur appen räknas den fortfarande som framme. Då ska notisen ändå synas och vibrera.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
-                                           withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
-        Task { @MainActor in completionHandler(UIApplication.shared.applicationState == .active ? [] : [.banner, .list, .sound]) }
-    }
-
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-                                           withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
-        let raw = response.notification.request.content.userInfo["link"] as? String
-        Task { @MainActor in
-            if let url = raw.flatMap(URL.init(string:)) { if let open = Self.open { open(url) } else { Self.early = url } }
-            completionHandler()
         }
     }
 }

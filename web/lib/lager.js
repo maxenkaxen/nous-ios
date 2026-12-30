@@ -1,0 +1,255 @@
+import { call, get, on, post, remove as erase, stream } from './brygga.js'
+
+/** Namn, vad det betyder, väntetexten och vad servern kallar det. */
+export const MODES = [['Snabb', 'Svarar direkt', 'Hugin tänker', 'snabb'], ['Djup', 'Tänker längre och visar hur', 'Hugin tänker igenom det', 'djup'], ['Rak', 'Kort, ärlig och lite torr', 'Hugin väljer sina ord', 'rak']]
+export const NAMES = { korp: 'Korpen', duva: 'Duvan', gok: 'Göken', hackspett: 'Hackspetten', uggla: 'Ugglan', skata: 'Skatan', larka: 'Lärkan', stork: 'Storken' }
+export const COLORS = [['Vit', '#F4F4F4'], ['Blå', '#A9B8FF'], ['Gul', '#FFC65C'], ['Röd', '#FF7A66'], ['Lila', '#C9A6FF'], ['Grön', '#7FE0B4']]
+const EMPTY = { chats: [], bots: [], groups: [], waiting: [], open: [], dator: null }
+
+/** Allt som skärmarna visar. */
+export const s = {
+  ready: false, paired: false, lost: false, active: true, trouble: '',
+  view: [{ name: 'chatt' }], way: '',
+  flock: EMPTY, threads: {}, runs: {}, queue: {}, drafts: {}, bags: {}, glad: null,
+  chat: null, mode: 0, voice: 0
+}
+const heard = new Set()
+let told = false
+export const listen = fn => { heard.add(fn); return () => heard.delete(fn) }
+/** Ritar om, en gång per varv hur mycket som än har ändrats. */
+export function changed() {
+  if (told) return
+  told = true
+  queueMicrotask(() => { told = false; for (const fn of [...heard]) fn() })
+}
+const wait = ms => new Promise(done => setTimeout(done, ms))
+export const uuid = () => crypto.randomUUID?.() ?? 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+
+// Var man är
+export const here = () => s.view.at(-1)
+export function go(name, more = {}) {
+  s.view = [...s.view, { name, ...more }]; s.way = 'fram'; s.trouble = ''
+  if (name === 'bot') open(more.chat)
+  changed()
+}
+export function back() { if (s.view.length > 1) { s.view = s.view.slice(0, -1); s.way = 'bak'; s.trouble = ''; refresh(); changed() } }
+/** Går till en skärm som redan finns bakom, annars till en ny. */
+export function home(name, more = {}) {
+  const at = s.view.findLastIndex(v => v.name === name && v.chat === more.chat)
+  if (at >= 0) { s.view = s.view.slice(0, at + 1); s.way = 'bak'; refresh(); changed() } else go(name, more)
+}
+export function openMain(chat) { s.chat = chat; s.view = [{ name: 'chatt' }]; s.way = ''; if (chat) open(chat); changed() }
+export const newChat = () => { s.chat = null; s.drafts.ny = ''; changed() }
+
+export const botOf = id => s.flock.bots.find(b => b.id === id)
+export const groupOf = id => s.flock.groups.find(g => g.id === id)
+/** Hugin finns alltid, även innan servern har svarat. */
+export const look = id => { const b = botOf(id); return { id, name: b?.name ?? 'Hugin', shape: b?.figure ?? 'korp', c: b?.color ?? '#F4F4F4' } }
+
+/** Botens fönster i flockens dator, om det är öppet. */
+export const screenOf = id => { const pc = s.flock.dator; return pc && [pc, ...(pc.others ?? [])].find(w => w.bot === id && w.state !== 'klar') }
+
+/** Är chatten framme på skärmen just nu? */
+const watching = chat => s.active && (here().name === 'bot' ? here().chat === chat : here().name === 'chatt' && s.chat === chat)
+
+// Hur fåglarna mår
+export function moodOf(id) {
+  for (const run of Object.values(s.runs)) if (run.by === id && !run.main) return run.typing ? 'vila' : Date.now() - run.since > 12_000 ? 'jobbar' : 'letar'
+  if (s.glad === id) return 'klar'
+  return { väntar: 'fragar', behöver: 'fragar', jobbar: 'jobbar', nytt: 'notis', sover: 'sover' }[botOf(id)?.state] ?? 'vila'
+}
+/** I chattens huvud lyssnar fågeln medan man skriver till den. */
+export const perch = (id, draft) => { const mood = moodOf(id); return draft.trim() && ['vila', 'sover', 'fragar', 'notis'].includes(mood) ? 'lyssnar' : mood }
+
+// Servern
+let asking = null, timer
+export function refresh() {
+  asking ??= (async () => {
+    try {
+      const flock = await get('laget')
+      s.flock = { ...EMPTY, ...flock }; s.lost = false; s.paired = true
+      for (const { id, chat, by } of s.flock.open) if (!s.runs[chat] && watching(chat)) join(chat, id, by)
+      // Svar som blev klara medan appen var stängd ska inte stå kvar i Dynamic Island.
+      call('pagar', { chats: [...new Set([...s.flock.open.map(o => o.chat), ...Object.keys(s.runs)])] })
+      keep()
+    } catch (error) { if (error.status === 401) s.paired = false; else s.lost = true }
+    asking = null
+    changed()
+    clearTimeout(timer)
+    if (s.active) timer = setTimeout(refresh, s.lost ? 5000 : s.flock.open.length ? 3000 : 20_000)
+  })()
+  return asking
+}
+/** Hämtar en chatt. Det som är sparat visas så länge. */
+export async function open(chat) {
+  refresh()
+  // Pågår ett svar som någon annan startade saknas frågan här, så då hämtas listan ändå.
+  const free = () => !s.runs[chat] || s.runs[chat].joined
+  if (free()) try {
+    const rows = await get('chattar/' + chat)
+    // Något kan ha skickats medan listan hämtades.
+    if (free()) s.threads[chat] = [...rows, ...(s.threads[chat] ?? []).filter(m => m.failed && !rows.some(r => r.id === m.id))]
+    s.lost = false
+    keep()
+  } catch (error) { if (error.lost) s.lost = true; s.threads[chat] ??= [] }
+  if (watching(chat)) read(chat)
+  changed()
+}
+const read = chat => { const b = botOf(chat) ?? groupOf(chat); if (b) b.unread = false; if (b?.state === 'nytt') b.state = 'vaken'; post('last/' + chat).catch(() => {}) }
+
+/** Skickar ett meddelande. Pågår redan ett svar väntar det på sin tur. */
+export function send(chat, text, more = {}) {
+  const main = !botOf(chat) && !groupOf(chat), { photos = [], files = [], talk = false } = more
+  const message = { id: uuid(), role: 'du', text, at: Date.now(), ...(photos.length && { photos: photos.map(p => p.id), shown: Object.fromEntries(photos.map(p => [p.id, p.data])) }), ...(files.length && { files: files.map(f => f.name) }) }
+  s.threads[chat] = [...(s.threads[chat] ?? []), message]
+  s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''
+  const body = { id: message.id, chat, text, mode: main ? MODES[s.mode][3] : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
+  if (s.runs[chat]) { (s.queue[chat] ??= []).push(body); changed(); return message.id }
+  start(chat, body, main)
+  return message.id
+}
+/** Samma fråga en gång till. */
+export function again(chat, id) {
+  if (s.runs[chat]) return
+  const thread = s.threads[chat], at = thread.findIndex(m => m.id === id), question = thread[at]
+  s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined } : m)
+  start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : MODES[s.mode][3], tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
+}
+function start(chat, body, main) {
+  const group = groupOf(chat), by = main ? 'hugin' : group ? group.members.find(id => body.text.toLowerCase().includes('@' + look(id).name.toLowerCase())) ?? 'hugin' : chat
+  follow(chat, body, { by, main })
+}
+/** Hakar på ett svar som redan pågår. */
+export function join(chat, id, by) {
+  const main = !botOf(chat) && !groupOf(chat)
+  follow(chat, { id, chat, text: '', mode: 'bot', join: true }, { by: by ?? (main ? 'hugin' : chat), main, joined: true })
+}
+
+async function follow(chat, body, { by, main, joined = false }) {
+  const run = s.runs[chat] = { id: body.id, by, main, joined, since: joined ? 0 : Date.now(), steps: joined || main ? [] : [{ id: 0, k: 'mejl', t: 'Läser ditt meddelande', first: true }], text: '', typing: false, stop: new AbortController() }
+  const mine = () => s.runs[chat] === run
+  let nr = 0, over = null, tries = 0
+  const island = doing => call('folj', { chat, title: main ? s.flock.chats.find(c => c.id === chat)?.title ?? 'Hugin' : (groupOf(chat) ?? look(chat)).name, figure: main ? 'korp' : look(by).shape, color: main ? '#F4F4F4' : look(by).c, doing })
+  island('Tänker')
+  changed()
+  // Raderna spelas upp i tur och ordning, så att en blixtsnabb bot ändå hinner läsa innan den skriver.
+  let line = Promise.resolve(), wrote = 0
+  const pace = !main && !joined
+  const play = row => { line = line.then(async () => {
+    if (pace && row.sort === 'svarar' && !wrote) await wait(Math.max(0, run.since + 1100 - Date.now()))
+    if (pace && row.sort === 'klar') await wait(Math.max(0, (wrote || run.since + 400) + 900 - Date.now()))
+    if (!mine()) return
+    if (row.sort === 'titel') { const known = s.flock.chats.find(c => c.id === chat); if (known) known.title = row.text; else s.flock.chats = [{ id: chat, title: row.text, mode: 'chat', updated: Date.now() }, ...s.flock.chats] }
+    if (row.sort === 'steg') { run.typing = false; const steps = run.steps.filter(x => !x.first), at = steps.findIndex(x => x.id === row.id); if (at < 0) steps.push(row); else steps[at] = row; run.steps = steps; island(row.t) }
+    if (row.sort === 'svarar') { if (!wrote) { wrote = Date.now(); island('Skriver svar') } run.typing = true; run.text += row.text }
+    if (row.sort === 'klar') over = row
+    changed()
+  }) }
+  while (!over && mine()) {
+    try {
+      await stream({ ...body, after: nr }, row => { nr = row.nr; tries = 0; s.lost = false; play(row) }, run.stop.signal)
+      await line
+      if (!over) throw Object.assign(new Error('avbrutet'), { lost: true })
+    } catch (error) {
+      await line
+      if (over || !mine()) break
+      if (!error.lost) { failed(chat, body, joined ? null : error.message); break }
+      s.lost = true
+      changed()
+      // Svaret fortsätter på servern. Var den aldrig framme ligger frågan kvar här.
+      if (++tries > 3 && !nr) { failed(chat, body, joined ? null : error.message); break }
+      await Promise.race([wait(Math.min(8000, 800 * 2 ** tries)), new Promise(done => { const off = on('fram', () => { off(); done() }) })])
+    }
+  }
+  if (!over || !mine()) return
+  delete s.runs[chat]
+  s.threads[chat] = [...(s.threads[chat] ?? []).filter(m => m.id !== over.svar.id), over.svar]
+  s.lost = false
+  if (over.next) {
+    s.threads[chat].push({ id: over.next + '-byte', role: 'byte', text: look(over.by).name + ' tar över', by: over.by, at: Date.now() })
+    join(chat, over.next, over.by)
+  } else {
+    call('klar', { chat })
+    if (!main) beGlad(by)
+    if (watching(chat)) { read(chat); call('kann', { kind: 'klar' }) }
+    const more = s.queue[chat]
+    if (more) { delete s.queue[chat]; start(chat, { ...more[0], text: more.map(m => m.text).join('\n\n'), photos: more.flatMap(m => m.photos).slice(0, 4), files: more.flatMap(m => m.files) }, main) }
+  }
+  keep()
+  refresh()
+  changed()
+}
+function failed(chat, body, why) {
+  delete s.runs[chat]
+  call('klar', { chat })
+  if (why) s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === (body.redo ?? body.id) ? { ...m, failed: why, body } : m)
+  changed()
+}
+let calm
+function beGlad(id) { s.glad = id; clearTimeout(calm); calm = setTimeout(() => { s.glad = null; changed() }, 2600) }
+export function halt(chat) { const run = s.runs[chat]; if (run) { run.halted = true; post(`fragor/${run.id}/stopp`).catch(() => {}); changed() } }
+
+/** Knappen i ett vitt kort. Mejl och kalender öppnas i telefonen, och räknas först när användaren har skickat eller sparat. */
+export async function approve(chat, message, card) {
+  if (card.kind === 'mejl') {
+    const how = await call('mejl', { to: card.to ?? [], subject: card.subject ?? '', body: card.quote })
+    if (how === 'saknas') { s.trouble = 'Det finns inget mejlkonto i telefonen. Lägg till ett i Inställningar, eller kopiera texten.'; return changed() }
+    if (how !== 'skickat') return
+  }
+  if (card.kind === 'kalender' && await call('kalender', { title: card.title, start: card.start, end: card.end, place: card.place ?? '', notes: card.quote }) !== 'sparat') return
+  const set = state => { s.threads[chat] = s.threads[chat].map(m => m.id === message.id ? { ...m, cards: m.cards.map(c => c.id === card.id ? { ...c, state } : c) } : m); changed() }
+  set('ja')
+  s.flock.waiting = s.flock.waiting.filter(w => w.id !== card.id)
+  try {
+    const { svar, ask } = await post('kort/' + card.id)
+    if (ask) return join(chat, ask, message.by)
+    if (!svar) return refresh()
+    const run = s.runs[chat] = { id: svar.id, by: message.by, since: Date.now(), steps: [{ id: 1, k: card.kind === 'mejl' ? 'upp' : 'kalender', t: card.kind === 'mejl' ? 'Skickar mejlet' : 'Lägger in tiden' }], text: '', typing: false, stop: new AbortController() }
+    changed(); await wait(1100); run.typing = true; changed(); await wait(900)
+    delete s.runs[chat]
+    s.threads[chat] = [...s.threads[chat], svar]
+    beGlad(message.by)
+    refresh()
+  } catch (error) { set('väntar'); s.trouble = error.message }
+  changed()
+}
+
+export async function dropChat(id) { await erase('chattar/' + id); s.flock.chats = s.flock.chats.filter(c => c.id !== id); delete s.threads[id]; if (s.chat === id) s.chat = null; keep(); changed() }
+export async function dropBot(id) { await erase('bottar/' + id); delete s.threads[id]; await refresh() }
+export async function dropGroup(id) { await erase('grupper/' + id); delete s.threads[id]; await refresh() }
+export const trouble = error => { s.trouble = error.message; changed() }
+
+// En kopia i telefonen, så att allt går att läsa utan nät.
+let saving
+export function keep() {
+  clearTimeout(saving)
+  saving = setTimeout(() => {
+    const threads = {}
+    let size = 0
+    for (const [chat, rows] of Object.entries(s.threads).sort((a, b) => (b[1].at(-1)?.at ?? 0) - (a[1].at(-1)?.at ?? 0))) {
+      const text = JSON.stringify(rows.slice(-80).map(({ shown, body, ...m }) => m))
+      if ((size += text.length) > 3_000_000) break
+      threads[chat] = JSON.parse(text)
+    }
+    call('spara', { name: 'lager', text: JSON.stringify({ flock: { ...s.flock, open: [] }, threads, mode: s.mode, voice: s.voice }) })
+  }, 1200)
+}
+
+export async function begin() {
+  const first = await call('start')
+  s.paired = !!first.paired
+  try { const { flock, threads, mode, voice } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: mode ?? 0, voice: voice ?? 0 }) } catch { }
+  s.ready = true
+  on('fram', () => { s.active = true; refresh(); const { name, chat } = here(); const now = name === 'bot' ? chat : name === 'chatt' ? s.chat : null; if (now) open(now) })
+  on('bak', () => { s.active = false; clearTimeout(timer) })
+  on('ihop', () => { s.paired = true; s.trouble = ''; refresh() })
+  on('nekad', ({ why }) => { s.trouble = why; changed() })
+  on('chatt', ({ chat }) => openLink(chat))
+  if (first.chat) openLink(first.chat); else if (s.paired) refresh()
+  changed()
+}
+/** Trycket på en notis eller i Dynamic Island. */
+async function openLink(chat) {
+  if (!botOf(chat) && !groupOf(chat)) await refresh()
+  if (botOf(chat) || groupOf(chat)) { if (here().name === 'bot' && here().chat === chat) return open(chat); s.view = [{ name: 'chatt' }, { name: 'flock' }]; go('bot', { chat }) } else openMain(chat)
+}

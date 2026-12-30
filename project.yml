@@ -1,3 +1,4 @@
+# Appen heter Hugin. Mål, paket och app-id heter fortfarande Nous, så att telefonen byter ut den gamla appen och behåller parkopplingen.
 name: Nous
 options:
   bundleIdPrefix: se.nous
@@ -8,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Nous:
@@ -17,33 +18,36 @@ targets:
     sources:
       - App
       - Shared
-      - { path: design/nous-art.json, buildPhase: resources }
-      - { path: design/handstil.json, buildPhase: resources }
-      - { path: design/djur.json, buildPhase: resources }
+      # Sidorna läggs in som en mapp, precis som de ligger här.
+      - { path: web, type: folder, buildPhase: resources }
     dependencies: [{ target: NousIsland }]
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Nous
+        CFBundleDisplayName: Hugin
         CFBundleDevelopmentRegion: $(DEVELOPMENT_LANGUAGE)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIUserInterfaceStyle: Dark
-        UIAppFonts: [Caveat-Regular.ttf, Caveat-Bold.ttf, MonaspaceRadon-Regular.otf]
         NSSupportsLiveActivities: true
-        NSCameraUsageDescription: Så att du kan ta en bild och fråga Nous om den.
+        NSCameraUsageDescription: Så att du kan ta en bild och fråga Hugin om den.
+        NSMicrophoneUsageDescription: Så att Hugin hör dig i röstläget.
+        NSSpeechRecognitionUsageDescription: Så att det du säger i röstläget blir text.
+        NSPhotoLibraryAddUsageDescription: Så att du kan spara bilderna som Hugin ritar.
+        NSCalendarsWriteOnlyAccessUsageDescription: Så att tiderna som bottarna föreslår kan läggas in i din kalender.
         UILaunchScreen:
           UIColorName: Start
         # Så att webbläsaren kan öppna appen med parkopplingslänken.
         CFBundleURLTypes:
           - { CFBundleURLName: se.nous.app, CFBundleURLSchemes: [nous] }
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.nous.app
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
   # Dynamic Island och låsskärmen. Ett eget app-id: gratiskontot får skapa tio på sju dagar.
   NousIsland:
@@ -52,21 +56,14 @@ targets:
     sources:
       - Island
       - Shared
-      - App/Art/Motif.swift
-      - App/Art/Moves.swift
-      - App/Art/Pen.swift
-      - App/Art/PenViews.swift
-      - App/Art/Pose.swift
-      - { path: App/Fonts/Caveat-Regular.ttf, buildPhase: resources }
-      - { path: App/Fonts/Caveat-Bold.ttf, buildPhase: resources }
-      - { path: design/djur.json, buildPhase: resources }
+      - { path: web/typsnitt/SchibstedGrotesk.ttf, buildPhase: resources }
     info:
       path: Island-Info.plist
       properties:
-        CFBundleDisplayName: Nous
+        CFBundleDisplayName: Hugin
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UIAppFonts: [NousBlink.ttf, Caveat-Regular.ttf, Caveat-Bold.ttf]
+        UIAppFonts: [NousBlink.ttf, SchibstedGrotesk.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -82,7 +79,7 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-  # Sveper på riktigt i simulatorn. Tar en stund, så det körs bara när bygget tar bilder.
+  # Trycker och skriver på riktigt i simulatorn. Tar en stund, så det körs bara när bygget tar bilder.
   NousUITests:
     type: bundle.ui-testing
     platform: iOS

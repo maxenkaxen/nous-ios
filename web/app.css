@@ -1,0 +1,73 @@
+@font-face { font-family: 'Schibsted Grotesk'; src: url('typsnitt/SchibstedGrotesk.ttf') format('truetype'); font-weight: 400 600; font-display: block; }
+
+:root {
+  /* Skärmarna är ritade för 844 punkter, där kanten upptill är 47. Har telefonen en högre kant flyttas innehållet ner lika mycket. */
+  --topp: max(0px, env(safe-area-inset-top, 0px) - 47px);
+  --botten: 0px;
+  color-scheme: dark;
+}
+html, body, #app { height: 100%; margin: 0; background: #000; overflow: hidden; }
+body { color: #F4F4F4; font-family: 'Schibsted Grotesk', system-ui, sans-serif; font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; touch-action: manipulation; }
+button, input, textarea { font: inherit; color: inherit; margin: 0; }
+button { cursor: default; touch-action: manipulation; }
+input, textarea { -webkit-user-select: text; user-select: text; border-radius: 0; -webkit-appearance: none; appearance: none; }
+a { color: inherit; }
+input::placeholder, textarea::placeholder { color: #9A9A9A; opacity: 1; }
+.falt textarea::placeholder { white-space: nowrap; }
+main { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+main::-webkit-scrollbar { display: none; }
+:focus-visible { outline: 2px solid #A9B8FF; outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Fältet sitter närmare kanten när tangentbordet är uppe. */
+.falt { transition: margin-bottom .2s; }
+.tangenter .falt { margin-bottom: 8px !important; }
+.tangenter .goms { display: none !important; }
+
+.skarm { position: absolute; inset: 0; }
+.fram { animation: fram .32s cubic-bezier(.2, .8, .2, 1); }
+.bak { animation: bak .28s cubic-bezier(.2, .8, .2, 1); }
+@keyframes fram { from { transform: translateX(36px); opacity: 0; } }
+@keyframes bak { from { transform: translateX(-28px); opacity: 0; } }
+.duk { animation: tona .2s ease-out; }
+.duk nav { animation: vanster .34s cubic-bezier(.2, .85, .2, 1); }
+.duk section { animation: nerifran .36s cubic-bezier(.2, .85, .2, 1); }
+@keyframes tona { from { background: rgba(0, 0, 0, 0); } }
+@keyframes vanster { from { transform: translateX(-100%); } }
+@keyframes nerifran { from { transform: translateY(100%); } }
+.ny { animation: ny .34s cubic-bezier(.2, .85, .2, 1); }
+@keyframes ny { from { transform: translateY(8px); opacity: 0; } }
+
+/* Strålarna bredvid en bot som jobbar. */
+.barb { transform-box: fill-box; transform-origin: center; animation: barb .8s ease-in-out infinite alternate; }
+@keyframes barb { from { transform: scaleY(.4); } to { transform: scaleY(1.15); } }
+
+/* Löptext från Claude. Storlek och färg kommer från stycket runt om. */
+.text { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; overflow-wrap: anywhere; }
+.text p { margin: 0; }
+.text strong { font-weight: 600; }
+.text h3 { margin: 6px 0 0; font-size: 1.06em; line-height: 1.3; font-weight: 600; color: #F4F4F4; }
+.text ul, .text ol { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: 6px; }
+.text li::marker { color: #9A9A9A; }
+.text blockquote { margin: 0; padding-left: 14px; border-left: 2px solid #2B2B2B; color: #A6A6A6; }
+.text code { font: .88em/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #1F1F1F; border-radius: 6px; padding: .1em .35em; }
+.text pre { margin: 0; padding: 14px 16px; background: #161616; border-radius: 18px; overflow-x: auto; scrollbar-width: none; }
+.text pre code { padding: 0; background: none; font-size: 14px; white-space: pre; overflow-wrap: normal; }
+.bubbla .text pre { margin: 2px -6px; padding: 12px 14px; background: #000; }
+.text .tabell { overflow-x: auto; scrollbar-width: none; }
+.text table { border-collapse: collapse; font-size: .92em; line-height: 1.35; }
+.text th { font-weight: 600; }
+.text th, .text td { padding: 8px 14px 8px 0; border-bottom: 1px solid #262626; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.text a { color: #A9B8FF; text-decoration: none; }
+.text hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: #262626; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fram, .bak, .duk, .duk nav, .duk section, .ny, .barb, .tryck { animation: none; }
+}
+
+/* Flockens dator: trycket syns direkt, även om sidan svarar först om en stund. */
+.ruta { scrollbar-width: none; overscroll-behavior: contain; }
+.ruta::-webkit-scrollbar { display: none; }
+.tryck { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 17px; background: #A9B8FF; opacity: 0; pointer-events: none; animation: tryck .5s ease-out; }
+@keyframes tryck { from { opacity: .7; transform: scale(.4); } }
+.skriv { position: absolute; left: 24px; bottom: 24px; width: 10px; height: 20px; padding: 0; border: 0; background: none; color: transparent; caret-color: transparent; font-size: 16px; opacity: .01; pointer-events: none; }

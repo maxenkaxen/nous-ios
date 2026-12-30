@@ -2,7 +2,7 @@
 # Stegen i bygget. Resultaten läggs på egna grenar: app, appfel, bygglogg och bilder.
 set -euo pipefail
 # Filer som påverkar hur appen ser ut. Ändras någon av dem tas nya bilder.
-SYNLIGT='^(App/(Views|Art|Fonts|Assets\.xcassets)/|App/(Look|NousApp)\.swift|App/Model/(Demo|Blocks|Quill|Bot|Greeting)\.swift|Shared/|Island/|UITests/|project\.yml)'
+SYNLIGT='^(web/|App/(Assets\.xcassets/|(Screen|Pages|Demo|Start)\.swift)|Shared/|Island/|UITests/|project\.yml)'
 
 case "$1" in
   forbered)
@@ -63,7 +63,7 @@ case "$1" in
     [ "${BILDER:-false}" = true ] && SVAR=ja
     echo "svar=$SVAR" | tee -a "$GITHUB_OUTPUT" ;;
   bilder)
-    # En bild av varje vy, med påhittat innehåll. Appen bläddrar själv, för varje start tar upp till en minut.
+    # En bild av varje skärm, med påhittat innehåll. Appen bläddrar själv, för varje start tar upp till en minut.
     mkdir -p vyer
     xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Nous.app
     xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
@@ -76,28 +76,26 @@ case "$1" in
     }
     # Väntar tills appen har skrivit filen, som finns först när den har ritat något.
     vanta() { local n=0; until [ -s "$DATA/$1" ]; do sleep 0.2; n=$((n+1)); [ $n -lt 600 ] || { echo "$1 kom aldrig" | tee -a vyer/start.txt; return 1; }; done; }
-    oppna -vy valkommen -rundtur
-    N=1
+    oppna chatt -rundtur YES
+    N=10
     while vanta vy.txt; do
       VY=$(cat "$DATA/vy.txt"); [ "$VY" = slut ] && break
-      # De här visar att texten och teckningen skrivs streck för streck.
-      case "$VY" in soker|bottar) for i in 1 2 3 4 5; do foto "$N-$VY-skrivs-$i"; done; sleep 3 ;; esac
       foto "$N-$VY"
       rm -f "$DATA/vy.txt"
       N=$((N+1))
     done
     echo "starten: $(cat "$DATA/start.txt" 2>/dev/null || echo okänd), alla bilder $SECONDS s" | tee -a vyer/start.txt
     # Dynamic Island syns först när appen har lämnats.
-    oppna -vy on; vanta on.txt || true; foto on-framme
+    oppna on; vanta on.txt || true; foto on-framme
     echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
     xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; foto on-kompakt
     # Går den inte att rita säger iOS varför här, från simulatorn.
     xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate '(eventMessage CONTAINS "se.nous" OR process == "NousIsland") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "exceed" OR eventMessage CONTAINS[c] "limit" OR eventMessage CONTAINS[c] "too " OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS "New state" OR eventMessage CONTAINS "fileSize" OR eventMessage CONTAINS "exited")' 2>/dev/null | cut -c1-900 | head -150 > vyer/on-logg.txt || true
-    for F in ~/Library/Logs/DiagnosticReports/NousIsland*.ips; do [ -f "$F" ] && { echo "== krasch"; grep -E '"(type|signal|indicator|symbol|sourceFile)"' "$F" | head -40; } >> vyer/on-logg.txt; done || true
+    for F in ~/Library/Logs/DiagnosticReports/Nous*.ips; do [ -f "$F" ] && { echo "== krasch $F"; grep -E '"(type|signal|indicator|symbol|sourceFile)"' "$F" | head -40; } >> vyer/on-logg.txt; done || true
     xcrun simctl terminate "$ID" com.apple.Preferences || true
-    # Samma vy med stor text, för att se att inget trängs ihop.
-    xcrun simctl ui "$ID" content_size accessibility-large
-    oppna -vy foljdfraga; vanta start.txt || true; sleep 6; foto stor-text
+    # En ny telefon utan parkoppling, alltså det första man ser.
+    xcrun simctl terminate "$ID" se.nous.app 2>/dev/null || true
+    xcrun simctl launch "$ID" se.nous.app; sleep 12; foto forsta-gangen
     touch vyer/klart ;;
   svep)
     # shellcheck disable=SC2086

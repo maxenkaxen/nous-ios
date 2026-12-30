@@ -1,7 +1,7 @@
-build/
-ut/
-vyer/
-Payload/
+/build/
+/ut/
+/vyer/
+/Payload/
 *.ipa
 *.xcodeproj/
 *.log
