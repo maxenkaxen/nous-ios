@@ -8,6 +8,10 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
     let web: WKWebView
     /// Syns aldrig. På den läses tangentbordets kurva av.
     private let guide = UIView()
+    /// Vart tangentbordet ska, tills det har börjat röra sig.
+    private var goal: [String: Any] = [:]
+    private var start: CADisplayLink?
+    private var waited = 0
     /// Skärmen med påhittat innehåll, när bygget tar bilder.
     var scene: String? { didSet { load() } }
 
@@ -59,10 +63,38 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
     /// Webbvyn är alltid lika hög. Sidan får veta vart tangentbordet ska, hur länge och i vilken kurva, och flyttar fältet likadant.
     @objc private func keyboardMoves(_ note: Notification) {
         guard let info = note.userInfo, let keys = info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
-        let sent = Date().timeIntervalSince1970 * 1000, place = keys.isEmpty ? keys : (view as UICoordinateSpace).convert(keys, from: (note.object as? UIScreen ?? view.window?.screen)?.coordinateSpace ?? view)
+        let place = keys.isEmpty ? keys : (view as UICoordinateSpace).convert(keys, from: (note.object as? UIScreen ?? view.window?.screen)?.coordinateSpace ?? view)
         let high = keys.isEmpty ? 0 : min(max(0, view.bounds.maxY - place.minY), view.bounds.height * 0.7)
-        let motion = Motion.read(guide, seconds: info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0, curve: info[UIResponder.keyboardAnimationCurveUserInfoKey] as? Int ?? 7)
-        Bridge.shared.tell("tangentbord", ["h": Double(high), "ms": motion.seconds * 1000, "kurva": motion.steps, "sedan": sent])
+        let seconds = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0, curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? Int ?? 7
+        let motion = Motion.read(guide, seconds: seconds, curve: curve)
+        start?.invalidate()
+        start = nil
+        goal = ["h": Double(high), "ms": motion.seconds * 1000, "kurva": motion.steps]
+        guard seconds > 0, UIApplication.shared.applicationState == .active else { return begin(0) }
+        // iOS säger till innan tangentbordet är laddat, och första gången kan det dröja. Den osynliga vyn åker i samma omgång,
+        // så när den har börjat har tangentbordet också det. Först då får sidan veta, annars hinner fältet före.
+        guide.center.x = 0
+        UIView.animate(withDuration: seconds, delay: 0, options: UIView.AnimationOptions(rawValue: UInt(max(0, curve)) << 16)) { self.guide.center.x = 100 }
+        guard guide.layer.animationKeys()?.isEmpty == false else { return begin(0) }
+        waited = 0
+        let link = CADisplayLink(target: self, selector: #selector(keyboardStarts))
+        link.add(to: .main, forMode: .common)
+        start = link
+    }
+
+    @objc private func keyboardStarts() {
+        waited += 1
+        let moves = guide.layer.animationKeys()?.compactMap { guide.layer.animation(forKey: $0) }.first { $0.beginTime > 0 }
+        guard moves != nil || waited > 12 else { return }
+        begin(moves.map { max(0, guide.layer.convertTime(CACurrentMediaTime(), from: nil) - $0.beginTime) } ?? 0)
+    }
+
+    /// Så många sekunder har tangentbordet redan rört sig.
+    private func begin(_ gone: Double) {
+        start?.invalidate()
+        start = nil
+        goal["sedan"] = (Date().timeIntervalSince1970 - gone) * 1000
+        Bridge.shared.tell("tangentbord", goal)
     }
 
     func load() {
