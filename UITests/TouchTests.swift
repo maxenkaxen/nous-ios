@@ -34,7 +34,8 @@ final class TouchTests: XCTestCase {
         XCTAssertLessThanOrEqual(field.frame.maxY, keys.minY + 1, "fältet ska synas ovanför tangentbordet")
         XCTAssertGreaterThan(field.frame.maxY, keys.minY - 90, "fältet ska ligga direkt ovanför tangentbordet")
         XCTAssertFalse(app.toolbars.firstMatch.exists, "ingen extra rad ovanför tangentbordet")
-        let send = app.webViews.buttons["Skicka"].firstMatch
+        // Kortet i chatten har också en knapp som heter så. Fältets är den sista.
+        let all = app.webViews.buttons.matching(identifier: "Skicka"), send = all.element(boundBy: all.count - 1)
         XCTAssertTrue(send.isHittable)
         send.tap()
         XCTAssertTrue(app.webViews.staticTexts["Tack"].waitForExistence(timeout: 10))
@@ -42,6 +43,33 @@ final class TouchTests: XCTestCase {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.45))
         edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.45)))
         XCTAssertTrue(app.webViews.staticTexts["Flocken"].waitForExistence(timeout: 10), "ett svep från kanten går tillbaka")
+    }
+
+    /// Sidochattarna dras fram var som helst i chatten, och en bot lämnas på samma sätt.
+    @MainActor func testSwipingBetweenTheScreens() throws {
+        let app = start("svar"), menu = app.webViews.buttons["Öppna menyn"], bots = app.webViews.buttons["Bottar"]
+        func drag(_ from: CGVector, _ to: CGVector) { app.coordinate(withNormalizedOffset: from).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to)) }
+        XCTAssertTrue(menu.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.webViews.buttons["Svara om"].waitForExistence(timeout: 20), "svaret blir klart")
+        drag(CGVector(dx: 0.35, dy: 0.45), CGVector(dx: 0.9, dy: 0.46))
+        XCTAssertTrue(bots.waitForExistence(timeout: 10), "ett svep åt höger visar sidochattarna")
+        sleep(1)
+        XCTAssertTrue(bots.isHittable)
+        try photo("svep-meny")
+        drag(CGVector(dx: 0.7, dy: 0.6), CGVector(dx: 0.1, dy: 0.6))
+        XCTAssertTrue(bots.waitForNonExistence(timeout: 10), "ett svep åt vänster stänger")
+        drag(CGVector(dx: 0.5, dy: 0.3), CGVector(dx: 0.52, dy: 0.6))
+        sleep(1)
+        XCTAssertFalse(bots.exists, "att rulla öppnar inget")
+        menu.tap()
+        let duva = row("Duvan", app)
+        XCTAssertTrue(duva.waitForExistence(timeout: 10))
+        sleep(1)
+        duva.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Sköter mejlen"].waitForExistence(timeout: 10))
+        sleep(1)
+        drag(CGVector(dx: 0.3, dy: 0.7), CGVector(dx: 0.9, dy: 0.7))
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "ett svep var som helst går tillbaka")
     }
 
     /// Går till hemskärmen medan Skatan jobbar och tar bilder av Dynamic Island, liten och stor.

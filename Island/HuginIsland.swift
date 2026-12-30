@@ -76,7 +76,8 @@ private struct Elapsed: View {
     }
 }
 
-/// Fågeln som jobbar. Den nickar medan den håller på och står stilla när den är klar.
+/// Den som jobbar. En bot är sin fågel, som nickar medan den håller på och står stilla när den är klar.
+/// En vanlig chatt har ingen bot, så där är det samma svärm av prickar som i chatten.
 private struct Perched: View {
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.accessibilityReduceMotion) private var calm
@@ -87,7 +88,7 @@ private struct Perched: View {
         GeometryReader { area in
             let size = min(area.size.width, area.size.height)
             Group {
-                if busy, !dimmed, !calm, Blink.works { Flipbook(count: 16, since: work.since, size: size) { bird(sin(Double($0) / 16 * 2 * .pi)) } } else { bird(0) }
+                if busy, !dimmed, !calm, Blink.works { Flipbook(count: 16, since: work.since, size: size) { bird(sin(Double($0) / 16 * 2 * .pi), Double($0) / 16) } } else { bird(0) }
             }
             .frame(width: size, height: size)
             .frame(width: area.size.width, height: area.size.height)
@@ -95,7 +96,11 @@ private struct Perched: View {
         .accessibilityHidden(true)
     }
 
-    private func bird(_ nod: Double) -> some View {
+    @ViewBuilder private func bird(_ nod: Double, _ turn: Double = 0) -> some View {
+        if work.figure == Swarm.name { Swarm(turn: turn).fill(Color(hex: work.color)) } else { figure(nod) }
+    }
+
+    private func figure(_ nod: Double) -> some View {
         Bird(name: work.figure).fill(Color(hex: work.color))
             .overlay { Bird(name: work.figure, part: .marks).fill(Look.card) }
             .overlay { Bird(name: work.figure, part: .beak).fill(Color(hex: Bird.beak(work.figure, work.color))) }

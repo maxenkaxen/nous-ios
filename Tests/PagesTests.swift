@@ -30,6 +30,17 @@ final class PagesTests: XCTestCase {
         XCTAssertEqual(Bird.beak("stork", "#C9A6FF"), "#FF7A66")
     }
 
+    func testTheSwarmFitsTheIsland() {
+        let square = CGRect(x: 0, y: 0, width: 25, height: 25)
+        for n in 0..<16 {
+            let path = Swarm(turn: Double(n) / 16).path(in: square)
+            XCTAssertTrue(square.contains(path.boundingRect), "\(n) \(path.boundingRect)")
+            XCTAssertGreaterThan(path.boundingRect.height, 18)
+        }
+        // Efter ett varv är den tillbaka, så att den aldrig hoppar till.
+        XCTAssertEqual(Swarm(turn: 0).path(in: square).boundingRect.midX, Swarm(turn: 1).path(in: square).boundingRect.midX, accuracy: 0.01)
+    }
+
     func testShelf() {
         Shelf.save("prov", "{\"å\":1}")
         XCTAssertEqual(Shelf.load("prov"), "{\"å\":1}")

@@ -9,6 +9,8 @@ Repot är **publikt**. Reglerna i `AGENTS.md` gäller alltid: inga nycklar, inge
 Max har gett ett designunderlag med färger, mått och texter. Det ska följas exakt, utom fåglarna som Max bytte den 30 december 2026. Underlaget ligger i det privata serverrepot, och allt som appen behöver ur det finns i `web/`.
 
 - **Fåglarna** är enkla former i en färg, med två ögon och en näbb som syns från alla håll. Formerna räknas ut i `web/lib/figur.js` och rörelserna finns i `web/lib/fagel.js`.
+- **Den vanliga chatten har ingen bot.** Där syns aldrig någon fågel. Medan svaret dröjer visas en liten svärm av prickar (`Dots` i `web/lib/delar.js`, `Shared/Swarm.swift` i Dynamic Island) och vad som händer just nu.
+- **Allt rör sig:** skärmar, blad och sidochattar följer fingret, och knappar byter form i stället för att bytas ut. Med Minska rörelse på står allt stilla.
 - **Dynamic Island** ritar samma fåglar ur `Shared/Birds.swift`. Kör `node verktyg/faglar.mjs` när en form har ändrats.
 - **Ikoner och fjädrar** ligger i `web/lib/former.js`.
 - **Vita kort** betyder alltid att något väntar på användaren. Använd dem inte till något annat.
@@ -19,6 +21,7 @@ Max har gett ett designunderlag med färger, mått och texter. Det ska följas e
 | Del | Var |
 |---|---|
 | Skärmarna: `chatt`, `meny`, `flock` (flocken och bottarnas chattar), `nybot`, `rost`, `bild`, `dator` | `web/vyer/` |
+| Rörelserna: fjädrar och svep (`rorelse.js`), sidochattarna och blad som dras med fingret (`lada.js`) | `web/lib/` |
 | Det som appen vet, och samtalen med servern | `web/lib/lager.js` |
 | Orden mellan sidorna och appen | `web/lib/brygga.js` och `App/Bridge.swift` |
 | Sidorna och bilderna till webbvyn | `App/Pages.swift` |

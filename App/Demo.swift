@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 enum Demo {
     static let scene = UserDefaults.standard.string(forKey: "demo")
-    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "bild", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "dator", "dator.du", "dator.klar"]
+    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "bild", "bild.vantar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "dator", "dator.du", "dator.klar"]
     private static let folder = URL.documentsDirectory
 
     private static func note(_ file: String, _ text: String) { try? Data(text.utf8).write(to: folder.appending(path: file)) }
@@ -45,12 +45,12 @@ enum Demo {
         // Ett arbete får bara startas när appen är framme.
         while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
         var lines: [String] = []
-        for (title, figure, color, doing) in [("Hugin", "korp", "#F4F4F4", "Tänker"), ("Skatan", "skata", "#7FE0B4", "Öppnar butikens sida")] {
+        for (title, figure, color, doing) in [("Chatt", Swarm.name, "#F4F4F4", "Tänker"), ("Skatan", "skata", "#7FE0B4", "Öppnar butikens sida")] {
             do {
                 let live = try Activity.request(attributes: HuginActivity(chat: "skata", title: title, figure: figure, color: color, since: .now), content: ActivityContent(state: .init(doing: doing), staleDate: nil))
                 try? await Task.sleep(for: .seconds(5))
                 lines.append("ön, \(title): \(live.activityState)")
-                if figure == "korp" { await live.end(nil, dismissalPolicy: .immediate) }
+                if figure == Swarm.name { await live.end(nil, dismissalPolicy: .immediate) }
             } catch { lines.append("ön, \(title): \(error)") }
         }
         note("on.txt", lines.joined(separator: "\n"))

@@ -1,7 +1,7 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
 
 /** Namn, vad det betyder, väntetexten och vad servern kallar det. */
-export const MODES = [['Snabb', 'Svarar direkt', 'Hugin tänker', 'snabb'], ['Djup', 'Tänker längre och visar hur', 'Hugin tänker igenom det', 'djup'], ['Rak', 'Kort, ärlig och lite torr', 'Hugin väljer sina ord', 'rak']]
+export const MODES = [['Snabb', 'Svarar direkt', 'Tänker', 'snabb'], ['Djup', 'Tänker längre och visar hur', 'Tänker igenom det', 'djup'], ['Rak', 'Kort, ärlig och lite torr', 'Väljer orden', 'rak']]
 export const NAMES = { korp: 'Korpen', duva: 'Duvan', gok: 'Göken', hackspett: 'Hackspetten', uggla: 'Ugglan', skata: 'Skatan', larka: 'Lärkan', stork: 'Storken' }
 export const COLORS = [['Vit', '#F4F4F4'], ['Blå', '#A9B8FF'], ['Gul', '#FFC65C'], ['Röd', '#FF7A66'], ['Lila', '#C9A6FF'], ['Grön', '#7FE0B4']]
 const EMPTY = { chats: [], bots: [], groups: [], waiting: [], open: [], dator: null }
@@ -11,7 +11,9 @@ export const s = {
   ready: false, paired: false, lost: false, active: true, trouble: '',
   view: [{ name: 'chatt' }], way: '',
   flock: EMPTY, threads: {}, runs: {}, queue: {}, drafts: {}, bags: {}, glad: null,
-  chat: null, mode: 0, voice: 0
+  chat: null, mode: 0, voice: 0,
+  /** Hur många sekunder varje svar tog att börja på, och vilken fråga som just har ställts i en chatt. */
+  took: {}, asked: {}, same: {}
 }
 const heard = new Set()
 let told = false
@@ -27,8 +29,9 @@ export const uuid = () => crypto.randomUUID?.() ?? 'x' + Date.now().toString(36)
 
 // Var man är
 export const here = () => s.view.at(-1)
+let views = 0
 export function go(name, more = {}) {
-  s.view = [...s.view, { name, ...more }]; s.way = 'fram'; s.trouble = ''
+  s.view = [...s.view, { name, ...more, nr: ++views }]; s.way = 'fram'; s.trouble = ''
   if (name === 'bot') open(more.chat)
   changed()
 }
@@ -38,7 +41,7 @@ export function home(name, more = {}) {
   const at = s.view.findLastIndex(v => v.name === name && v.chat === more.chat)
   if (at >= 0) { s.view = s.view.slice(0, at + 1); s.way = 'bak'; refresh(); changed() } else go(name, more)
 }
-export function openMain(chat) { s.chat = chat; s.view = [{ name: 'chatt' }]; s.way = ''; if (chat) open(chat); changed() }
+export function openMain(chat) { s.chat = chat; delete s.asked[chat]; if (s.view.length > 1) s.way = 'bak'; s.view = s.view.slice(0, 1); if (chat) open(chat); changed() }
 export const newChat = () => { s.chat = null; s.drafts.ny = ''; changed() }
 
 export const botOf = id => s.flock.bots.find(b => b.id === id)
@@ -100,9 +103,10 @@ const read = chat => { const b = botOf(chat) ?? groupOf(chat); if (b) b.unread =
 /** Skickar ett meddelande. Pågår redan ett svar väntar det på sin tur. */
 export function send(chat, text, more = {}) {
   const main = !botOf(chat) && !groupOf(chat), { photos = [], files = [], talk = false } = more
-  const message = { id: uuid(), role: 'du', text, at: Date.now(), ...(photos.length && { photos: photos.map(p => p.id), shown: Object.fromEntries(photos.map(p => [p.id, p.data])) }), ...(files.length && { files: files.map(f => f.name) }) }
+  const message = { id: uuid(), role: 'du', text, at: Date.now(), fresh: Date.now(), ...(photos.length && { photos: photos.map(p => p.id), shown: Object.fromEntries(photos.map(p => [p.id, p.data])) }), ...(files.length && { files: files.map(f => f.name) }) }
   s.threads[chat] = [...(s.threads[chat] ?? []), message]
   s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''
+  if (main) s.asked[chat] = message.id
   const body = { id: message.id, chat, text, mode: main ? MODES[s.mode][3] : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
   if (s.runs[chat]) { (s.queue[chat] ??= []).push(body); changed(); return message.id }
   start(chat, body, main)
@@ -112,6 +116,7 @@ export function send(chat, text, more = {}) {
 export function again(chat, id) {
   if (s.runs[chat]) return
   const thread = s.threads[chat], at = thread.findIndex(m => m.id === id), question = thread[at]
+  s.asked[chat] = id
   s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined } : m)
   start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : MODES[s.mode][3], tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
 }
@@ -126,10 +131,10 @@ export function join(chat, id, by) {
 }
 
 async function follow(chat, body, { by, main, joined = false }) {
-  const run = s.runs[chat] = { id: body.id, by, main, joined, since: joined ? 0 : Date.now(), steps: joined || main ? [] : [{ id: 0, k: 'mejl', t: 'Läser ditt meddelande', first: true }], text: '', typing: false, stop: new AbortController() }
+  const run = s.runs[chat] = { id: body.id, by, main, joined, since: joined ? 0 : Date.now(), steps: joined || main ? [] : [{ id: 0, k: 'mejl', t: 'Läser ditt meddelande', first: true }], text: '', typing: false, deep: body.mode === 'djup', stop: new AbortController() }
   const mine = () => s.runs[chat] === run
   let nr = 0, over = null, tries = 0
-  const island = doing => call('folj', { chat, title: main ? s.flock.chats.find(c => c.id === chat)?.title ?? 'Hugin' : (groupOf(chat) ?? look(chat)).name, figure: main ? 'korp' : look(by).shape, color: main ? '#F4F4F4' : look(by).c, doing })
+  const island = doing => call('folj', { chat, title: main ? s.flock.chats.find(c => c.id === chat)?.title ?? 'Chatt' : (groupOf(chat) ?? look(chat)).name, figure: main ? 'prickar' : look(by).shape, color: main ? '#F4F4F4' : look(by).c, doing })
   island('Tänker')
   changed()
   // Raderna spelas upp i tur och ordning, så att en blixtsnabb bot ändå hinner läsa innan den skriver.
@@ -141,7 +146,7 @@ async function follow(chat, body, { by, main, joined = false }) {
     if (!mine()) return
     if (row.sort === 'titel') { const known = s.flock.chats.find(c => c.id === chat); if (known) known.title = row.text; else s.flock.chats = [{ id: chat, title: row.text, mode: 'chat', updated: Date.now() }, ...s.flock.chats] }
     if (row.sort === 'steg') { run.typing = false; const steps = run.steps.filter(x => !x.first), at = steps.findIndex(x => x.id === row.id); if (at < 0) steps.push(row); else steps[at] = row; run.steps = steps; island(row.t) }
-    if (row.sort === 'svarar') { if (!wrote) { wrote = Date.now(); island('Skriver svar') } run.typing = true; run.text += row.text }
+    if (row.sort === 'svarar') { if (!wrote) { wrote = Date.now(); if (!joined) run.took = Math.max(1, Math.round((wrote - run.since) / 1000)); island('Skriver svar') } run.typing = true; run.text += row.text }
     if (row.sort === 'klar') over = row
     changed()
   }) }
@@ -163,6 +168,10 @@ async function follow(chat, body, { by, main, joined = false }) {
   }
   if (!over || !mine()) return
   delete s.runs[chat]
+  over.svar.fresh = Date.now()
+  if (run.took) s.took[over.svar.id] = run.took
+  // Svaret är samma ruta på skärmen före och efter att det blev klart.
+  s.same[over.svar.id] = 'svar' + run.id
   s.threads[chat] = [...(s.threads[chat] ?? []).filter(m => m.id !== over.svar.id), over.svar]
   s.lost = false
   if (over.next) {
@@ -227,18 +236,18 @@ export function keep() {
     const threads = {}
     let size = 0
     for (const [chat, rows] of Object.entries(s.threads).sort((a, b) => (b[1].at(-1)?.at ?? 0) - (a[1].at(-1)?.at ?? 0))) {
-      const text = JSON.stringify(rows.slice(-80).map(({ shown, body, ...m }) => m))
+      const text = JSON.stringify(rows.slice(-80).map(({ shown, body, fresh, ...m }) => m))
       if ((size += text.length) > 3_000_000) break
       threads[chat] = JSON.parse(text)
     }
-    call('spara', { name: 'lager', text: JSON.stringify({ flock: { ...s.flock, open: [] }, threads, mode: s.mode, voice: s.voice }) })
+    call('spara', { name: 'lager', text: JSON.stringify({ flock: { ...s.flock, open: [] }, threads, mode: s.mode, voice: s.voice, took: Object.fromEntries(Object.entries(s.took).slice(-300)) }) })
   }, 1200)
 }
 
 export async function begin() {
   const first = await call('start')
   s.paired = !!first.paired
-  try { const { flock, threads, mode, voice } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: mode ?? 0, voice: voice ?? 0 }) } catch { }
+  try { const { flock, threads, mode, voice, took } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: mode ?? 0, voice: voice ?? 0, took: took ?? {} }) } catch { }
   s.ready = true
   on('fram', () => { s.active = true; refresh(); const { name, chat } = here(); const now = name === 'bot' ? chat : name === 'chatt' ? s.chat : null; if (now) open(now) })
   on('bak', () => { s.active = false; clearTimeout(timer) })

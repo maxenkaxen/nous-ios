@@ -6,25 +6,30 @@ const LINK = /^https?:\/\/[^\s]+$/
 const open = url => event => { event.preventDefault(); call('oppna', { url }) }
 
 const INLINE = /(`+)([\s\S]+?)\1|\*\*([\s\S]+?)\*\*|__([^_]+?)__|(?<![\w*])\*([^*\n]+?)\*(?![\w*])|(?<![\w_])_([^_\n]+?)_(?![\w_])|~~([^~]+?)~~|\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,:;!?"'”])/g
-export function inline(text) {
+/** Medan svaret skrivs är varje ord en egen del som tonar in. `live` minns hur många som redan syns. */
+function words(text, live) {
+  if (!live) return [text]
+  return text.split(/(\s+)/).filter(Boolean).map(w => /^\s/.test(w) ? w : html`<span class="ord" style=${`animation-delay: ${live.late[live.count] ??= Math.min(260, Math.max(0, live.count - live.base) * 24)}ms`}>${(live.count++, w)}</span>`)
+}
+export function inline(text, live) {
   const out = []
   let at = 0
   for (const m of text.matchAll(INLINE)) {
-    if (m.index > at) out.push(text.slice(at, m.index))
+    if (m.index > at) out.push(...words(text.slice(at, m.index), live))
     const [all, , code, bold, bold2, em, em2, gone, name, url, bare] = m
     if (code !== undefined) out.push(html`<code>${code.trim()}</code>`)
-    else if (bold ?? bold2) out.push(html`<strong>${inline(bold ?? bold2)}</strong>`)
-    else if (em ?? em2) out.push(html`<em>${inline(em ?? em2)}</em>`)
-    else if (gone) out.push(html`<s>${inline(gone)}</s>`)
-    else if (url && LINK.test(url)) out.push(html`<a href=${url} onClick=${open(url)}>${inline(name)}</a>`)
+    else if (bold ?? bold2) out.push(html`<strong>${inline(bold ?? bold2, live)}</strong>`)
+    else if (em ?? em2) out.push(html`<em>${inline(em ?? em2, live)}</em>`)
+    else if (gone) out.push(html`<s>${inline(gone, live)}</s>`)
+    else if (url && LINK.test(url)) out.push(html`<a href=${url} onClick=${open(url)}>${inline(name, live)}</a>`)
     else if (bare) out.push(html`<a href=${bare} onClick=${open(bare)}>${bare.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)}</a>`)
-    else out.push(all)
+    else out.push(...words(all, live))
     at = m.index + all.length
   }
-  if (at < text.length) out.push(text.slice(at))
+  if (at < text.length) out.push(...words(text.slice(at), live))
   return out
 }
-const lines = text => text.split('\n').flatMap((line, i) => i ? [html`<br />`, ...inline(line)] : inline(line))
+const lines = (text, live) => text.split('\n').flatMap((line, i) => i ? [html`<br />`, ...inline(line, live)] : inline(line, live))
 
 const ITEM = /^(\s*)(?:([-*•])|(\d{1,3})[.)])\s+(.*)$/, FENCE = /^\s*(```+|~~~+)\s*([\w+#.-]*)\s*$/, ROW = /^\s*\|.*\|\s*$/
 const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'))
@@ -82,20 +87,30 @@ export function blocks(text) {
   return out
 }
 
-function draw(b) {
-  if (b.kind === 'kod') return html`<pre><code>${b.text}</code></pre>`
-  if (b.kind === 'rubrik') return html`<h3>${inline(b.text)}</h3>`
+function draw(b, live) {
+  if (b.kind === 'kod') return html`<pre class=${live ? 'ny' : ''}><code>${b.text}</code></pre>`
+  if (b.kind === 'rubrik') return html`<h3>${inline(b.text, live)}</h3>`
   if (b.kind === 'linje') return html`<hr />`
-  if (b.kind === 'citat') return html`<blockquote>${lines(b.text)}</blockquote>`
-  if (b.kind === 'tabell') return html`<div class="tabell"><table><thead><tr>${b.head.map(c => html`<th>${inline(c)}</th>`)}</tr></thead><tbody>${b.rows.map(r => html`<tr>${r.map(c => html`<td>${inline(c)}</td>`)}</tr>`)}</tbody></table></div>`
+  if (b.kind === 'citat') return html`<blockquote>${lines(b.text, live)}</blockquote>`
+  if (b.kind === 'tabell') return html`<div class="tabell"><table><thead><tr>${b.head.map(c => html`<th>${inline(c, live)}</th>`)}</tr></thead><tbody>${b.rows.map(r => html`<tr>${r.map(c => html`<td>${inline(c, live)}</td>`)}</tr>`)}</tbody></table></div>`
   if (b.kind === 'lista') {
-    const items = b.items.map(it => html`<li style=${it.deep ? 'margin-left: 1em' : ''}>${lines(it.text)}</li>`)
+    const items = b.items.map(it => html`<li style=${it.deep ? 'margin-left: 1em' : ''}>${lines(it.text, live)}</li>`)
     return b.numbered ? html`<ol start=${b.start}>${items}</ol>` : html`<ul>${items}</ul>`
   }
-  return html`<p>${lines(b.text)}</p>`
+  return html`<p>${lines(b.text, live)}</p>`
 }
-/** Löptext utan bubbla, som i chatten med Hugin. */
-export const Text = ({ text, gap = 12 }) => html`<div class="text" style=${`display: flex; flex-direction: column; gap: ${gap}px`}>${blocks(text).map(draw)}</div>`
+/** Det som inte är färdigskrivet ska inte synas som stjärnor och klamrar. */
+export function tidy(text) {
+  const cut = text.lastIndexOf('\n') + 1, whole = text.slice(0, cut)
+  let line = text.slice(cut).replace(/\[([^\]\n]*)\]\([^)\s]*$/, '$1')
+  for (const mark of ['**', '`']) if (line.split(mark).length % 2 === 0) line = line.endsWith(mark) ? line.slice(0, -mark.length) : line + mark
+  return whole + line
+}
+/** Löptext utan bubbla, som i den vanliga chatten. */
+export function Text({ text, gap = 12, live }) {
+  if (live) { live.base = live.count ?? 0; live.count = 0 }
+  return html`<div class="text" style=${`display: flex; flex-direction: column; gap: ${gap}px`}>${blocks(text).map(b => draw(b, live))}</div>`
+}
 /** Styckena i ett botsvar, ett per bubbla. Blir det många samlas resten i den sista. */
 export function bubbles(text, most = 4) {
   const all = []
@@ -103,7 +118,7 @@ export function bubbles(text, most = 4) {
   for (const b of blocks(text)) { const last = all.at(-1); if (last && (last.at(-1).kind === 'rubrik' || (b.kind !== 'stycke' && last.at(-1).text?.endsWith(':')))) last.push(b); else all.push([b]) }
   return all.length > most ? [...all.slice(0, most - 1), all.slice(most - 1).flat()] : all
 }
-export const Bubble = ({ parts }) => html`<div class="text" style="display: flex; flex-direction: column; gap: 10px">${parts.map(draw)}</div>`
+export const Bubble = ({ parts }) => html`<div class="text" style="display: flex; flex-direction: column; gap: 10px">${parts.map(b => draw(b))}</div>`
 
 /** Meningarna som är färdiga att säga. `over` betyder att inget mer kommer. */
 export function sentences(text, over = true) {

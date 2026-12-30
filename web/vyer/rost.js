@@ -92,7 +92,7 @@ ${ROSTER.map((v, i) => html`<button key=${v.name} onClick=${() => { s.voice = i;
 <svg role="img" aria-label="En fjäder som rör sig med rösten" width="100%" height="440" viewBox="0 0 390 440" onClick=${this.cut} style="display: block; flex: 0 1 440px; min-height: 200px"><g fill="none" stroke-linecap="round"><path ref=${el => { this.barbs = el }} stroke=${paused ? '#6A6A6A' : '#A9B8FF'} stroke-width="1.3" /><path d="M195 426V44" stroke="#F4F4F4" stroke-width="2.2" /></g></svg>
 <main style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 6px 28px 12px; text-align: center">
 <p style="margin: 0; font-size: 16px; line-height: 1.4; color: #9A9A9A">${heard}</p>
-<p aria-live="polite" style="margin: 0; font-size: 23px; line-height: 1.32; font-weight: 500; letter-spacing: -0.012em; text-wrap: balance">${shown}</p>
+<p aria-live="polite" style="margin: 0; font-size: 23px; line-height: 1.32; font-weight: 500; letter-spacing: -0.012em; text-wrap: balance"><span key=${shown} class="ny" style="display: block">${shown}</span></p>
 </main>
 <footer style="display: flex; align-items: flex-start; justify-content: space-between; padding: 0 34px 30px">
 <div style=${spot}><button aria-label=${muted ? 'Slå på' : 'Tysta mig'} aria-pressed=${muted} onClick=${this.mute} style=${round(muted ? '#A9B8FF' : '#1F1F1F', muted ? '#000' : '#F4F4F4')}><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.5a6.500 6.5 0 0 0 13 0M12 18v3" />${muted && html`<path d="M4 4l16 16" />`}</svg></button><span>${muted ? 'Slå på' : 'Tysta mig'}</span></div>

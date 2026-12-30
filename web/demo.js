@@ -59,7 +59,7 @@ export function demo(scen, tell) {
       dator: { bot: 'skata', state: pc, task: '', button: 'Skriv koden', steps: [['webb', 'Öppnade butikens sida'], ['nyckel', 'Väntar på en kod från dig']], others: [{ bot: 'hack', state: 'kor', task: 'testar finska', steps: [] }] } }),
     dator: () => { const inside = pc === 'kor' || pc === 'klar'; return { version, bot: 'skata', chat: 'skata', state: pc, task: 'hämtar moms till två kvitton', address: 'butiken.example/' + (inside ? 'mina-kop' : 'logga-in'), title: 'Butiken', w: 358, h: 661, nr: version, bild: page(pc), fields: pc === 'du' ? [{ x: .067, y: .166, w: .866, h: .079, keys: 'numeric', fill: 'one-time-code', name: 'Kod' }] : [], others: [{ bot: 'hack', task: 'testar finska', state: 'kor' }],
       steps: [['webb', 'Öppnade butikens sida'], ['nyckel', inside ? 'Loggade in med din kod' : pc === 'du' ? 'Du loggar in' : 'Väntar på en kod från dig'], ...(inside ? [['penna', pc === 'klar' ? 'La in momsen på båda kvittona' : 'Hämtar momsen']] : [])] } },
-    motiv: () => ({ runda: 'r1', prompt: 'En korp över fjället i fullmåne', klar: true, bilder: MOTIFS })
+    motiv: () => ({ runda: 'r1', prompt: 'En korp över fjället i fullmåne', klar: extra !== 'vantar', bilder: extra === 'vantar' ? [] : MOTIFS })
   }
   async function http({ way, path }) {
     const [what, one, two] = path.split('?')[0].split('/')
@@ -73,14 +73,17 @@ export function demo(scen, tell) {
   async function strom({ id: stream, body }) {
     const ask = JSON.parse(body), out = row => tell('rader', { id: stream, text: JSON.stringify({ nr: ++n, ...row }) + '\n' }), hit = QA.find(([q]) => q === ask.text)
     if (ask.join) { ['Svenska fungerar', 'Engelska fungerar', 'Testar finska'].forEach((t, i) => out({ sort: 'steg', id: i + 1, k: 'kod', t, klar: t })); return new Promise(() => {}) }
-    await wait(extra === 'vantar' ? 60_000 : 1400)
+    const look = (id, t, klar) => out({ sort: 'steg', id, k: id === 1 ? 'webb' : 'penna', t, klar })
+    await wait(700)
+    if (hit === QA[0]) { look(1, 'Letar efter en bra källa', 'Hittade tre källor'); await wait(900) }
+    await wait(extra === 'vantar' ? 60_000 : 500)
     const text = ask.talk ? VOICE : hit?.[1] ?? 'Hej från provet.'
     for (const part of text.match(/[\s\S]{1,14}/g)) { out({ sort: 'svarar', text: part }); await wait(16) }
-    out({ sort: 'klar', svar: nous(Date.now(), undefined, text) })
+    out({ sort: 'klar', svar: nous(Date.now(), undefined, text, hit === QA[0] ? { steps: [['webb', 'Hittade tre källor']] } : {}) })
     return { status: 200, text: '' }
   }
   const scenes = {
-    chatt: null, svar: ['chatt'], flock: ['flock'], nybot: ['nybot'], bild: ['bild'], rost: ['rost'], dator: ['dator'],
+    chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], bild: ['bild'], rost: ['rost'], dator: ['dator'],
     ...Object.fromEntries(['hugin', 'duva', 'hack', 'gok', 'uggla', 'skata', 'kassan'].map(chat => [chat, ['bot', { chat }]]))
   }
   setTimeout(async () => {

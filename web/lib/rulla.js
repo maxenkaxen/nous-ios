@@ -1,17 +1,51 @@
 import { Component, html } from './preact.js'
+import { calm } from './rorelse.js'
 
-/** Chattens innehåll. Den följer med ner när något kommer, om man inte har rullat upp för att läsa. */
+/** Chattens innehåll. Det glider ner när något kommer, om man inte har rullat upp för att läsa.
+ *  Med `asked` hamnar en ny fråga överst i stället, och svaret skrivs under den medan man läser i lugn och ro. */
 export class Scroll extends Component {
-  near = true
-  down() { if (this.el) this.el.scrollTop = this.el.scrollHeight }
-  componentDidMount() { this.down(); this.size = new ResizeObserver(() => { if (this.near) this.down() }); this.size.observe(this.el) }
-  componentDidUpdate(before) { if (before.id !== this.props.id) this.near = true; if (before.id !== this.props.id || (before.mark !== this.props.mark && (this.near || this.props.jump))) this.down() }
-  componentWillUnmount() { this.size.disconnect() }
-  heard = () => { const { scrollTop, scrollHeight, clientHeight } = this.el; this.near = scrollHeight - scrollTop - clientHeight < 90 }
+  near = true; follow = !this.props.asked; state = { below: false }
+  get end() { return this.el.scrollHeight - this.el.clientHeight }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0 }
+  down() { this.stop(); this.el.scrollTop = this.el.scrollHeight }
+  glide = () => {
+    this.near = true
+    if (calm.matches) return this.down()
+    if (this.raf) return
+    let at = this.el.scrollTop, last
+    const step = now => {
+      const dt = Math.min(.034, last ? (now - last) / 1000 : .016), left = this.end - at
+      last = now; at += left * (1 - Math.exp(-dt * 11)); this.el.scrollTop = at
+      this.raf = Math.abs(left) > .7 ? requestAnimationFrame(step) : (this.el.scrollTop = this.end, 0)
+    }
+    this.raf = requestAnimationFrame(step)
+  }
+  room() { this.el.style.setProperty('--rum', this.el.clientHeight - 32 + 'px') }
+  look() { const below = this.end - this.el.scrollTop > 70 && !this.raf; if (below !== this.state.below) this.setState({ below }) }
+  componentDidMount() {
+    this.room(); this.down()
+    this.size = new ResizeObserver(all => {
+      // Tangentbordet kom upp, eller så blev svaret längre.
+      const pane = all.some(e => e.target === this.el)
+      if (pane) this.room()
+      if (!this.raf && this.near && (pane || this.follow)) this.down()
+      this.heard()
+    })
+    this.size.observe(this.el); this.size.observe(this.all)
+  }
+  componentDidUpdate(before) {
+    const { id, mark, asked, jump } = this.props
+    if (before.id !== id && before.id) { this.near = true; this.follow = !asked; this.down() }
+    else if (asked && before.asked !== asked) { this.follow = this.touched = false; this.glide() }
+    else if (this.follow && before.mark !== mark && (this.near || jump)) this.glide()
+  }
+  componentWillUnmount() { this.stop(); this.size.disconnect() }
+  heard = () => { if (this.raf) return; this.near = this.end - this.el.scrollTop < 90; if (this.touched) this.follow = this.near; this.look() }
   // Man kommer ner från tangentbordet genom att trycka eller dra ovanför fältet.
-  begin = e => { this.at = e.touches[0].clientY }
+  begin = e => { this.stop(); this.touched = true; this.at = e.touches[0].clientY }
   move = e => { if (Math.abs(e.touches[0].clientY - this.at) > 24) document.activeElement?.blur() }
-  render({ children, style }) {
-    return html`<main ref=${el => { if (el) this.el = el }} onScroll=${this.heard} onTouchStart=${this.begin} onTouchMove=${this.move} onClick=${e => { if (!e.target.closest('button, a') && !String(getSelection())) document.activeElement?.blur() }} style=${`flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; ${style}`}>${children}</main>`
+  render({ children, style }, { below }) {
+    return html`<div style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column"><main ref=${el => { if (el) this.el = el }} onScroll=${this.heard} onTouchStart=${this.begin} onTouchMove=${this.move} onClick=${e => { if (!e.target.closest('button, a') && !String(getSelection())) document.activeElement?.blur() }} style="flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y"><div ref=${el => { if (el) this.all = el }} style=${`min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; ${style}`}>${children}</div></main>
+<button class=${'ner' + (below ? ' syns' : '')} aria-label="Till slutet" aria-hidden=${!below} tabindex=${below ? 0 : -1} onClick=${() => { this.follow = true; this.glide() }}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v12M4 10l5 5 5-5" /></svg></button></div>`
   }
 }
