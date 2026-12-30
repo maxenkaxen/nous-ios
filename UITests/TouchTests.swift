@@ -51,13 +51,22 @@ final class TouchTests: XCTestCase {
         func drag(_ from: CGVector, _ to: CGVector) { app.coordinate(withNormalizedOffset: from).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to)) }
         XCTAssertTrue(menu.waitForExistence(timeout: 90))
         XCTAssertTrue(app.webViews.buttons["Svara om"].waitForExistence(timeout: 20), "svaret blir klart")
-        drag(CGVector(dx: 0.35, dy: 0.45), CGVector(dx: 0.9, dy: 0.46))
-        XCTAssertTrue(bots.waitForExistence(timeout: 10), "ett svep åt höger visar sidochattarna")
-        sleep(1)
-        XCTAssertTrue(bots.isHittable)
-        try photo("svep-meny")
-        drag(CGVector(dx: 0.7, dy: 0.6), CGVector(dx: 0.1, dy: 0.6))
-        XCTAssertTrue(bots.waitForNonExistence(timeout: 10), "ett svep åt vänster stänger")
+        // Flera gånger, på olika höjd: över texten, mellan styckena och i det tomma. Ett enda missat svep ska synas.
+        var missed: [Int] = []
+        for (turn, y) in [0.45, 0.33, 0.66, 0.52, 0.29].enumerated() {
+            drag(CGVector(dx: 0.35, dy: y), CGVector(dx: 0.9, dy: y + 0.01))
+            guard bots.waitForExistence(timeout: 6) else {
+                missed.append(turn)
+                try photo("svep-miss-\(turn)")
+                continue
+            }
+            sleep(1)
+            XCTAssertTrue(bots.isHittable)
+            if turn == 0 { try photo("svep-meny") }
+            drag(CGVector(dx: 0.7, dy: 0.6), CGVector(dx: 0.1, dy: 0.6))
+            XCTAssertTrue(bots.waitForNonExistence(timeout: 10), "ett svep åt vänster stänger")
+        }
+        XCTAssertEqual(missed, [], "varje svep åt höger visar sidochattarna")
         drag(CGVector(dx: 0.5, dy: 0.3), CGVector(dx: 0.52, dy: 0.6))
         sleep(1)
         XCTAssertFalse(bots.exists, "att rulla öppnar inget")
