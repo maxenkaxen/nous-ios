@@ -7,21 +7,27 @@ final class PagesTests: XCTestCase {
     func testOnlyFilesInsideWeb() throws {
         XCTAssertNotNil(Pages.file("/index.html"))
         XCTAssertNotNil(Pages.file("/lib/fagel.js"))
+        XCTAssertNotNil(Pages.file("/lib/figur.js"))
         for bad in ["/../Info.plist", "/%2E%2E/Info.plist", "/lib/../../Info.plist", "/finns-inte.js", "/../webben"] { XCTAssertNil(Pages.file(bad), bad) }
         XCTAssertEqual(Pages.type("js"), "text/javascript; charset=utf-8")
     }
 
     func testTheBirdsAreTheSameAsOnThePages() {
         XCTAssertEqual(Bird.all.count, 8)
-        for (name, text) in Bird.all {
-            let path = Bird.read(text), box = path.boundingRect
-            XCTAssertTrue(CGRect(x: -0.1, y: -0.1, width: 48.2, height: 48.2).contains(box), "\(name) \(box)")
-            // Kroppen är fylld och ögat är ett hål.
-            XCTAssertTrue(path.contains(name == "korp" ? CGPoint(x: 12, y: 12) : CGPoint(x: 24, y: 37), eoFill: true) || name == "gok" || name == "skata", name)
+        let square = CGRect(x: 0, y: 0, width: 48, height: 48)
+        for name in Bird.all.keys {
+            let body = Bird(name: name).path(in: square), beak = Bird(name: name, part: .beak).path(in: square), whole = body.boundingRect.union(beak.boundingRect)
+            XCTAssertTrue(square.contains(whole), "\(name) \(whole)")
+            XCTAssertGreaterThan(max(whole.width, whole.height), 42, "\(name) fyller rutan")
+            XCTAssertFalse(beak.isEmpty, name)
+            // Ögonen och näbben sitter på kroppen.
+            XCTAssertTrue(body.boundingRect.insetBy(dx: -1, dy: -1).contains(Bird(name: name, part: .marks).path(in: square).boundingRect), name)
+            XCTAssertGreaterThanOrEqual(Bird.all[name]!.marks.filter { $0 == "M" }.count, 2, "\(name) har två ögon")
+            XCTAssertTrue(body.boundingRect.intersects(beak.boundingRect), name)
         }
-        // En bit från mitten, för en stråle rakt genom kurvornas ändar räknas fel.
-        XCTAssertFalse(Bird.read(Bird.all["korp"]!).contains(CGPoint(x: 17.2, y: 7.1), eoFill: true), "ögat är ett hål")
-        XCTAssertFalse(Bird(name: "finns inte").path(in: CGRect(x: 0, y: 0, width: 20, height: 20)).isEmpty)
+        XCTAssertEqual(Bird(name: "finns inte").path(in: square), Bird(name: "korp").path(in: square))
+        XCTAssertEqual(["#F4F4F4", "#7FE0B4", "#FFC65C"].map { Bird.beak("korp", $0) }, ["#8E8E96", "#FFC65C", "#FF7A66"])
+        XCTAssertEqual(Bird.beak("stork", "#C9A6FF"), "#FF7A66")
     }
 
     func testShelf() {

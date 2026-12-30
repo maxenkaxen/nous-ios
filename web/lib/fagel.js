@@ -1,201 +1,80 @@
-const SVG = `<svg aria-hidden="true" viewBox="0 -4 48 48" style="display: block; flex: none; overflow: visible">
-<g><path data-p="b0" d="M0 0" fill="#A9B8FF" opacity="0"/><path data-p="b1" d="M0 0" fill="#FFC65C" opacity="0"/><path data-p="b2" d="M0 0" fill="#FF7A66" opacity="0"/><path data-p="b3" d="M0 0" fill="#7FE0B4" opacity="0"/><path data-p="b4" d="M0 0" fill="#C9A6FF" opacity="0"/><path data-p="b5" d="M0 0" fill="#F4F4F4" opacity="0"/></g>
-<path data-p="bar" d="M21.300 30.5C19.500 22 18 14 18 8 18 4 20.5 1.5 24 1.5 27.5 1.5 30 4 30 8 30 14 28.5 22 26.7 30.5 26.3 32.3 25.3 33 24 33 22.7 33 21.7 32.3 21.3 30.5Z" data-t="fill" opacity="0"/>
-<g data-p="body">
-<path data-p="skin" data-t="fill stroke" stroke-width="1.2" stroke-linejoin="round"/>
-<path data-p="mark"  fill="#000"/>
-<path data-p="rib" d="M23.600 41C23.600 29 25 17.5 28.4 7" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" opacity="0"/>
-<g data-p="eye0"><ellipse data-er fill="#000"/><circle data-p="pup0"/></g>
-<g data-p="eye1"><ellipse data-er fill="#000"/><circle data-p="pup1"/></g>
-<g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path data-p="joy0" d="M-3.2 1.2Q0-3.4 3.2 1.2" opacity="0"/><path data-p="joy1" d="M-3.2 1.2Q0-3.4 3.2 1.2" opacity="0"/></g>
-</g>
-<circle data-p="dot0" cx="24" cy="28" r="0" data-t="fill"/><circle data-p="dot1" cx="24" cy="28" r="0" data-t="fill"/>
-<g data-t="fill"><circle data-p="s0" r="0"/><circle data-p="s1" r="0"/><circle data-p="s2" r="0"/><circle data-p="s3" r="0"/><circle data-p="s4" r="0"/></g>
-<circle data-p="badge" cx="36" cy="5" r="0" fill="#3E7BFF" stroke="#000" stroke-width="2.4" opacity="0"/>
-<g><path data-p="f0" d="M0 0" fill="#A9B8FF" opacity="0"/><path data-p="f1" d="M0 0" fill="#FFC65C" opacity="0"/><path data-p="f2" d="M0 0" fill="#FF7A66" opacity="0"/><path data-p="f3" d="M0 0" fill="#7FE0B4" opacity="0"/><path data-p="f4" d="M0 0" fill="#C9A6FF" opacity="0"/><path data-p="f5" d="M0 0" fill="#F4F4F4" opacity="0"/></g>
-</svg>`;
-const RINGS = {"korp":[1.5,43.4,1.6,42.4,1.7,41.3,1.8,40.3,1.9,39.3,2.1,38.2,2.3,37.2,2.5,36.2,2.7,35.2,2.9,34.2,3.1,33.1,3.4,32.1,3.7,31.1,4,30.1,4.3,29.2,4.6,28.2,5,27.2,5.4,26.2,5.8,25.3,6.3,24.4,6.7,23.4,7.3,22.5,7.8,21.6,8.3,20.7,8.9,19.9,9.6,19.1,10.2,18.3,10.9,17.5,11.7,16.8,12.4,16.1,13.2,15.4,14.1,14.8,15,14.3,15.9,13.8,16.8,13.3,17.8,13,18.8,12.7,19.8,12.4,20.8,12.3,21.9,12.2,22.9,12.1,23.9,12.2,25,12.3,26,12.5,27,12.8,28,13.1,28.9,13.6,29.8,14.1,30.6,14.7,31.4,15.4,31.9,15.9,33.3,16,34.3,16.1,35.3,16.3,36.3,16.5,37.3,16.8,38.3,17.2,39.2,17.6,40.2,18.1,41,18.7,41.8,19.3,42.6,20,43.3,20.8,44,21.6,44.6,22.4,45.1,23.3,45.6,24.2,46,25.2,46.4,26.2,46.6,27.2,46.8,27.8,45.5,27.2,44.5,26.9,43.5,26.6,42.5,26.4,41.5,26.2,40.4,26.2,39.4,26.2,38.4,26.3,37.3,26.4,36.3,26.7,35.3,27,34.4,27.3,34.1,28.4,33.8,29.4,33.5,30.3,33.1,31.3,32.6,32.2,32,33.1,31.4,33.9,30.7,34.7,30,35.4,29.2,36.1,28.4,36.8,27.5,37.3,26.6,37.9,25.7,38.4,24.8,38.9,23.9,39.3,22.9,39.7,21.9,40.1,21,40.4,20,40.8,19,41.1,18,41.3,17,41.6,15.9,41.8,14.9,42,13.9,42.2,12.9,42.4,11.9,42.6,10.8,42.7,9.8,42.8,8.8,42.9,7.7,43,6.7,43.1,5.7,43.2,4.6,43.3,3.6,43.3,2.5,43.4],"duva":[5,44,5,42.8,5.1,41.7,5.2,40.6,5.4,39.4,5.6,38.3,5.8,37.2,6.2,36.1,6.5,35,7,33.9,7.4,32.8,7.9,31.8,8.5,30.8,9,29.8,9.6,28.8,10.2,27.8,10.8,26.8,11.4,25.8,12,24.8,12.5,23.8,13,22.8,13.5,21.7,13.8,20.6,14.2,19.5,14.4,18.4,14.6,17.3,14.9,16.1,15.2,15,15.6,14,16.1,12.9,16.6,11.9,17.3,10.9,18,10,18.8,9.2,19.6,8.5,20.6,7.8,21.6,7.2,22.6,6.8,23.7,6.4,24.9,6.2,26,6,27.2,6,28.3,6.1,29.4,6.2,30.6,6.5,31.7,6.9,32.7,7.4,33.7,8,34.6,8.7,35.4,9.5,36.1,10.4,36.8,11.3,37.3,12.4,37.6,13.5,37.9,14.6,38,15.2,39.5,16,40.5,16.5,41.5,17.1,42.5,17.6,43.5,18.2,45,19,44.9,19,43.3,19.6,42.3,20,41.2,20.4,40.1,20.8,39,21.2,38,21.6,38,22.8,38.1,24,38.4,25.1,38.7,26.2,39,27.3,39.4,28.4,39.8,29.5,40.2,30.5,40.6,31.6,40.9,32.7,41.2,33.8,41.5,35,41.7,36.1,41.8,37.2,41.9,38.4,42,39.5,42,40.7,42,41.8,42,43,42,44,40.7,44,39.5,44,38.4,44,37.2,44,36.1,44,34.9,44,33.8,44,32.6,44,31.5,44,30.3,44,29.2,44,28,44,26.9,44,25.7,44,24.6,44,23.4,44,22.3,44,21.1,44,20,44,18.8,44,17.7,44,16.5,44,15.4,44,14.2,44,13.1,44,11.9,44,10.8,44,9.6,44,8.5,44,7.3,44,6.2,44],"gok":[4,44,4.1,42.8,4.2,41.7,4.3,40.6,4.4,39.4,4.6,38.3,4.7,37.1,4.9,36,5.1,34.8,5.3,33.7,5.5,32.6,5.8,31.5,6,30.3,6.3,29.2,6.6,28.1,7,27,7.3,25.9,7.7,24.8,8,23.7,8.5,22.6,8.9,21.6,9.3,20.5,9.8,19.5,10.3,18.4,10.9,17.4,11.5,16.4,12.1,15.4,12.7,14.5,13.4,13.6,14.1,12.7,14.9,11.8,15.7,11,16.6,10.2,17.5,9.5,18.4,8.9,19.5,8.3,20.5,7.9,21.6,7.5,22.7,7.2,23.9,7.1,25,7,26.2,7,27.3,7.1,28.5,7.3,29.6,7.6,30.7,7.9,31.7,8.4,32.7,8.9,33.7,9.6,34.5,10.4,35.3,11.3,35.9,12.2,36.5,13.5,37.4,13.5,38.5,13.6,39.7,13.8,40.8,14.1,41.8,14.5,42.9,15.1,43.8,15.8,44.7,16.5,45.4,17.4,46.1,18.3,46.7,19.3,47,20,45.5,19.6,44.4,19.4,43.2,19.3,42.1,19.3,40.9,19.5,39.8,19.7,38.7,20.1,37.6,20.5,36.5,21,36.4,22.1,36.4,23.2,36.4,24.4,36.3,25.5,36.3,26.7,36.3,27.8,36.3,29,36.3,30.1,36.3,31.3,36.3,32.4,36.3,33.6,36.2,34.7,36.2,35.9,36.1,37.1,36,38.2,35.9,39.3,35.7,40.5,35.5,41.6,35.3,42.8,35,44,34,44,32.8,44,31.7,44,30.5,44,29.4,44,28.2,44,27.1,44,25.9,44,24.8,44,23.6,44,22.4,44,21.3,44,20.1,44,19,44,17.8,44,16.7,44,15.5,44,14.4,44,13.2,44,12.1,44,10.9,44,9.8,44,8.6,44,7.5,44,6.3,44,5.2,44],"hackspett":[8,44,8,42.7,8.1,41.5,8.2,40.2,8.4,38.9,8.6,37.7,8.9,36.5,9.2,35.2,9.5,34,9.9,32.8,10.2,31.5,10.6,30.3,10.9,29.1,11.2,27.9,11.5,26.6,11.7,25.4,11.9,24.1,12,22.9,12,22,10.9,20.8,10,19.8,9.2,18.9,8.3,17.9,7.5,17,6.6,16.1,5.7,15.1,4.9,14.2,4,13.2,3.2,12.3,2,11,2.8,11.1,4,11.2,5.3,11.3,6.6,11.4,7.8,11.4,9.1,11.5,10.4,11.6,11.6,11.7,12.9,11.8,14.2,11.9,15,12,16.1,10.7,17,9.8,18,9,19,8.3,20.1,7.7,21.3,7.2,22.5,6.9,23.8,6.8,25.1,6.8,26.3,6.9,27.6,7.1,28.8,7.5,29.9,8.1,31,8.8,31.9,9.6,32.7,10.6,33.3,11.7,33.8,12.9,34.2,14.5,35.1,14.7,36.3,15,37.5,15.3,38.8,15.7,40,16,41.2,16.3,42.5,16.6,43.7,16.9,44.9,17.2,46.1,17.5,47.9,18,48,18,46.2,18.5,44.9,18.8,43.7,19.1,42.5,19.4,41.2,19.7,40,20,38.8,20.3,37.6,20.7,36.3,21,35.1,21.3,34.2,21.5,34.2,23.1,34.2,24.4,34.2,25.7,34.3,26.9,34.4,28.2,34.5,29.5,34.6,30.7,34.7,32,34.7,33.3,34.8,34.5,34.8,35.8,34.8,37.1,34.8,38.3,34.7,39.6,34.6,40.9,34.4,42.1,34,43.9,34,44,32.1,44,30.9,44,29.6,44,28.3,44,27,44,25.8,44,24.5,44,23.2,44,22,44,20.7,44,19.4,44,18.2,44,16.9,44,15.6,44,14.3,44,13.1,44,11.8,44,10.5,44,9.3,44],"uggla":[7,5,7.9,5.7,8.9,6.4,9.9,7,10.9,7.6,12,8,13.1,8.5,14.2,8.8,15.4,9.2,16.5,9.4,17.7,9.6,18.8,9.8,20,9.9,21.2,9.9,22.4,10,23.5,10,24.7,10,25.9,10,27.1,9.9,28.2,9.8,29.4,9.7,30.6,9.6,31.7,9.4,32.9,9.1,34,8.8,35.1,8.4,36.2,7.9,37.3,7.4,38.3,6.9,39.3,6.2,40.3,5.6,41,5,41.3,6.4,41.6,7.5,41.9,8.7,42.1,9.8,42.3,11,42.5,12.2,42.7,13.3,42.9,14.5,43.1,15.6,43.2,16.8,43.4,18,43.5,19.1,43.6,20.3,43.7,21.5,43.8,22.7,43.9,23.8,43.9,25,44,26.2,44,27.4,44,28.5,44,29.7,43.9,30.9,43.7,32.1,43.5,33.2,43.1,34.3,42.6,35.4,42.1,36.4,41.4,37.4,40.7,38.3,39.8,39.2,38.9,39.9,38,40.6,37,41.2,35.9,41.7,34.8,42.2,33.7,42.6,32.6,42.9,31.5,43.2,30.3,43.5,29.2,43.7,28,43.8,26.8,43.9,25.6,44,24.5,44,23.3,44,22.1,44,20.9,43.9,19.8,43.8,18.6,43.6,17.4,43.4,16.3,43.2,15.1,42.9,14,42.5,12.9,42.1,11.8,41.6,10.8,41.1,9.8,40.5,8.9,39.8,8,39,7.2,38.1,6.4,37.2,5.8,36.2,5.3,35.2,4.8,34.1,4.5,33,4.2,31.8,4.1,30.6,4,29.5,4,28.3,4,27.1,4,25.9,4.1,24.8,4.2,23.6,4.2,22.4,4.3,21.2,4.4,20.1,4.5,18.9,4.7,17.7,4.8,16.6,5,15.4,5.1,14.2,5.3,13.1,5.5,11.9,5.7,10.7,6,9.6,6.2,8.4,6.5,7.3,6.7,6.1],"skata":[3,44,3.1,42.8,3.2,41.6,3.3,40.4,3.4,39.2,3.5,38.1,3.7,36.9,3.9,35.7,4.1,34.5,4.3,33.4,4.6,32.2,4.8,31,5.1,29.9,5.4,28.7,5.8,27.6,6.1,26.4,6.5,25.3,6.9,24.2,7.3,23.1,7.8,22,8.2,20.9,8.8,19.8,9.3,18.7,9.9,17.7,10.5,16.7,11.1,15.7,11.8,14.7,12.5,13.7,13.3,12.8,14.1,12,15,11.1,15.9,10.4,16.9,9.6,17.9,9,18.9,8.4,20,8,21.1,7.6,22.3,7.3,23.5,7.1,24.6,7,25.8,7,27,7.1,28.2,7.3,29.4,7.6,30.5,8,31.6,8.5,32.6,9.1,33.5,9.8,34.3,10.7,35,11.6,35.6,12.7,36.2,14.3,36.8,14.6,37.9,15,39,15.5,40.1,15.9,41.2,16.4,42.3,16.8,43.4,17.3,44.6,17.7,45.7,18.2,46.5,18.5,45.1,18.9,43.9,19.2,42.8,19.6,41.7,19.9,40.5,20.2,39.4,20.6,38.2,20.9,37.1,21.2,36.2,21.5,36.2,23,36.3,24.2,36.4,25.3,36.6,26.5,36.9,27.7,37.1,28.9,37.4,30,37.7,31.2,38.1,32.3,38.4,33.5,38.7,34.6,39,35.8,39.2,36.9,39.4,38.1,39.6,39.3,39.8,40.5,39.9,41.7,40,42.8,40,44,38.8,44,37.6,44,36.4,44,35.2,44,34,44,32.8,44,31.6,44,30.4,44,29.2,44,28,44,26.8,44,25.7,44,24.5,44,23.3,44,22.1,44,20.9,44,19.7,44,18.5,44,17.3,44,16.1,44,14.9,44,13.7,44,12.5,44,11.3,44,10.2,44,9,44,7.8,44,6.6,44,5.4,44,4.2,44],"larka":[7,44,7,42.8,7.1,41.6,7.2,40.4,7.4,39.3,7.6,38.1,7.9,36.9,8.2,35.8,8.6,34.7,9,33.6,9.4,32.5,9.9,31.4,10.4,30.3,10.9,29.2,11.4,28.1,11.9,27,12.3,25.9,12.8,24.8,13.2,23.7,13.5,22.6,13.8,21.4,14,20.2,13.8,19.1,13.5,17.9,13.1,16.8,12.8,15.6,12.5,14.5,12.2,13.4,11.9,12.2,11.6,11.1,11.3,9.9,11,8.8,10.7,7.6,10.4,6.5,10,5,10.8,5.3,11.9,5.7,13,6.2,14.1,6.6,15.2,7,16.3,7.5,17.4,7.9,18.6,8.3,19.7,8.8,20.8,9.2,21.5,9.5,22.9,8.9,24.1,8.6,25.3,8.4,26.5,8.4,27.6,8.5,28.8,8.8,29.9,9.3,30.9,9.9,31.9,10.6,32.7,11.4,33.4,12.4,34,13.4,34.5,14.5,34.9,15.6,35.1,16.8,35.2,17.5,36.7,18.2,37.8,18.7,38.9,19.2,39.9,19.7,41,20.1,42.1,20.6,43.2,21.1,44,21.5,42.6,21.9,41.4,22.2,40.3,22.5,39.1,22.8,38,23.1,36.8,23.4,35.7,23.8,34.8,24,34.8,25.4,34.9,26.6,35.1,27.8,35.3,29,35.6,30.1,35.9,31.3,36.2,32.4,36.6,33.6,36.9,34.7,37.2,35.9,37.4,37,37.6,38.2,37.8,39.4,38,40.5,38,41.7,38,42.9,38,44,36.7,44,35.5,44,34.3,44,33.1,44,32,44,30.8,44,29.6,44,28.4,44,27.2,44,26,44,24.8,44,23.6,44,22.4,44,21.3,44,20.1,44,18.9,44,17.7,44,16.5,44,15.3,44,14.1,44,12.9,44,11.8,44,10.6,44,9.4,44,8.2,44],"stork":[10,44,10,42.8,10.1,41.6,10.3,40.5,10.6,39.3,10.9,38.2,11.3,37,11.8,35.9,12.3,34.9,12.8,33.8,13.4,32.8,13.9,31.7,14.5,30.7,15,29.6,15.5,28.5,15.9,27.4,16.3,26.3,16.6,25.1,16.8,24,16.9,22.8,17,21.6,17,20.4,17.1,19.2,17.2,18,17.3,16.9,17.5,15.7,17.8,14.5,18.2,13.4,18.6,12.3,19.1,11.2,19.7,10.2,20.5,9.3,21.3,8.4,22.2,7.7,23.2,7,24.3,6.5,25.4,6.2,26.6,6,27.8,6,29,6.1,30.1,6.4,31.2,6.8,32.3,7.4,33.2,8.1,34,9,34.6,10,35.1,11.1,35.4,12.2,36.1,13.2,36.9,14.1,37.6,15,38.4,15.9,39.2,16.8,40,17.7,40.7,18.6,41.5,19.5,42.3,20.4,43.1,21.3,43.8,22.2,44.6,23.1,45.4,24,46.2,24.9,46.9,25.8,48,27,47.3,26.7,46.2,26.2,45.1,25.8,44,25.3,42.9,24.8,41.9,24.4,40.8,23.9,39.7,23.4,38.6,23,37.5,22.5,36.4,22,35.3,21.6,34.2,21.1,32.8,20.5,32.3,21.2,31.8,22.2,31.4,23.4,31.2,24.5,31.2,25.7,31.3,26.9,31.5,28.1,31.8,29.2,32.2,30.3,32.6,31.4,33.2,32.5,33.7,33.5,34.3,34.6,34.7,35.7,35,36.8,35.3,38,35.6,39.2,35.7,40.3,35.9,41.5,36,42.7,36,44,34.9,44,33.7,44,32.6,44,31.4,44,30.2,44,29,44,27.8,44,26.6,44,25.4,44,24.2,44,23.1,44,21.9,44,20.7,44,19.5,44,18.3,44,17.1,44,15.9,44,14.7,44,13.6,44,12.4,44,11.2,44],"agg":[12.5,40,11.9,39.3,11.2,38.6,10.7,37.9,10.1,37.1,9.6,36.3,9.2,35.5,8.7,34.6,8.4,33.8,8.1,32.9,7.8,32,7.6,31.1,7.4,30.1,7.3,29.2,7.2,28.3,7.2,27.3,7.2,26.4,7.3,25.4,7.4,24.5,7.5,23.6,7.7,22.6,7.9,21.7,8.2,20.8,8.5,19.9,8.8,19,9.1,18.2,9.5,17.3,9.9,16.4,10.3,15.6,10.8,14.8,11.3,14,11.8,13.2,12.3,12.4,12.9,11.7,13.5,10.9,14.1,10.2,14.8,9.6,15.5,9,16.3,8.4,17.1,7.9,17.9,7.5,18.8,7.1,19.6,6.7,20.5,6.4,21.5,6.2,22.4,6.1,23.3,6,24.3,6,25.2,6.1,26.1,6.2,27.1,6.3,28,6.6,28.9,6.9,29.7,7.3,30.6,7.7,31.4,8.2,32.1,8.7,32.9,9.3,33.6,10,34.2,10.6,34.9,11.3,35.4,12.1,36,12.8,36.5,13.6,37,14.4,37.5,15.2,37.9,16.1,38.3,16.9,38.7,17.8,39.1,18.6,39.4,19.5,39.7,20.4,40,21.3,40.2,22.2,40.4,23.2,40.5,24.1,40.7,25,40.8,26,40.8,26.9,40.8,27.8,40.7,28.8,40.6,29.7,40.5,30.6,40.3,31.6,40.1,32.5,39.8,33.4,39.4,34.2,39,35.1,38.6,35.9,38.1,36.7,37.6,37.5,37,38.3,36.4,39,35.8,39.7,35.1,40.4,34.4,41,33.6,41.5,32.8,42,32,42.4,31.1,42.8,30.2,43.1,29.3,43.4,28.4,43.6,27.5,43.8,26.6,43.9,25.6,44,24.7,44,23.7,44,22.8,44,21.9,43.9,20.9,43.8,20,43.7,19.1,43.5,18.2,43.3,17.3,43,16.4,42.6,15.5,42.2,14.7,41.7,13.9,41.2,13.2,40.6],"prick":[20.5,31.5,20.3,31.3,20.2,31.1,20,30.9,19.8,30.7,19.7,30.5,19.6,30.2,19.5,30,19.4,29.8,19.3,29.5,19.2,29.3,19.2,29,19.1,28.8,19.1,28.5,19.1,28.3,19,28,19.1,27.7,19.1,27.5,19.1,27.2,19.2,27,19.2,26.7,19.3,26.5,19.4,26.2,19.5,26,19.6,25.8,19.7,25.5,19.8,25.3,20,25.1,20.2,24.9,20.3,24.7,20.5,24.5,20.7,24.3,20.9,24.2,21.1,24,21.3,23.8,21.5,23.7,21.8,23.6,22,23.5,22.2,23.4,22.5,23.3,22.7,23.2,23,23.2,23.2,23.1,23.5,23.1,23.7,23.1,24,23,24.3,23.1,24.5,23.1,24.8,23.1,25,23.2,25.3,23.2,25.5,23.3,25.8,23.4,26,23.5,26.2,23.6,26.5,23.7,26.7,23.8,26.9,24,27.1,24.2,27.3,24.3,27.5,24.5,27.7,24.7,27.8,24.9,28,25.1,28.2,25.3,28.3,25.5,28.4,25.8,28.5,26,28.6,26.2,28.7,26.5,28.8,26.7,28.8,27,28.9,27.2,28.9,27.5,28.9,27.7,28.9,28,28.9,28.3,28.9,28.5,28.9,28.8,28.8,29,28.8,29.3,28.7,29.5,28.6,29.8,28.5,30,28.4,30.2,28.3,30.5,28.2,30.7,28,30.9,27.8,31.1,27.7,31.3,27.5,31.5,27.3,31.7,27.1,31.8,26.9,32,26.7,32.2,26.5,32.3,26.2,32.4,26,32.5,25.8,32.6,25.5,32.7,25.3,32.8,25,32.8,24.8,32.9,24.5,32.9,24.3,32.9,24,32.9,23.7,32.9,23.5,32.9,23.2,32.9,23,32.8,22.7,32.8,22.5,32.7,22.2,32.6,22,32.5,21.8,32.4,21.5,32.3,21.3,32.2,21.1,32,20.9,31.8,20.7,31.7],"punkt":[20.9,42.6,20.7,42.4,20.6,42.3,20.4,42.1,20.3,41.9,20.2,41.7,20.1,41.5,20,41.3,19.9,41.1,19.8,40.9,19.8,40.6,19.7,40.4,19.7,40.2,19.6,40,19.6,39.7,19.6,39.5,19.6,39.3,19.6,39,19.7,38.8,19.7,38.6,19.7,38.4,19.8,38.1,19.9,37.9,20,37.7,20.1,37.5,20.2,37.3,20.3,37.1,20.4,36.9,20.6,36.7,20.7,36.5,20.9,36.4,21,36.2,21.2,36.1,21.4,35.9,21.6,35.8,21.8,35.7,22,35.6,22.2,35.5,22.4,35.4,22.6,35.3,22.8,35.2,23.1,35.2,23.3,35.1,23.5,35.1,23.8,35.1,24,35.1,24.2,35.1,24.4,35.1,24.7,35.1,24.9,35.2,25.1,35.2,25.3,35.3,25.6,35.4,25.8,35.5,26,35.5,26.2,35.7,26.4,35.8,26.6,35.9,26.8,36,26.9,36.2,27.1,36.4,27.3,36.5,27.4,36.7,27.6,36.9,27.7,37.1,27.8,37.3,27.9,37.5,28,37.7,28.1,37.9,28.2,38.1,28.2,38.3,28.3,38.5,28.3,38.8,28.4,39,28.4,39.2,28.4,39.5,28.4,39.7,28.4,39.9,28.3,40.2,28.3,40.4,28.3,40.6,28.2,40.8,28.1,41,28,41.3,27.9,41.5,27.8,41.7,27.7,41.9,27.6,42.1,27.4,42.2,27.3,42.4,27.1,42.6,27,42.7,26.8,42.9,26.6,43,26.4,43.2,26.2,43.3,26,43.4,25.8,43.5,25.6,43.6,25.4,43.7,25.2,43.7,24.9,43.8,24.7,43.8,24.5,43.9,24.2,43.9,24,43.9,23.8,43.9,23.6,43.9,23.3,43.8,23.1,43.8,22.9,43.7,22.7,43.7,22.4,43.6,22.2,43.5,22,43.4,21.8,43.3,21.6,43.2,21.4,43,21.2,42.9,21.1,42.8],"boll":[19.8,42.2,19.5,42,19.3,41.8,19.1,41.5,19,41.3,18.8,41,18.7,40.7,18.5,40.4,18.4,40.1,18.3,39.9,18.2,39.6,18.1,39.2,18.1,38.9,18,38.6,18,38.3,18,38,18,37.7,18,37.4,18.1,37.1,18.1,36.8,18.2,36.4,18.3,36.1,18.4,35.8,18.5,35.6,18.7,35.3,18.8,35,19,34.7,19.1,34.5,19.3,34.2,19.5,34,19.8,33.8,20,33.5,20.2,33.3,20.5,33.1,20.7,33,21,32.8,21.3,32.6,21.6,32.5,21.8,32.4,22.1,32.3,22.4,32.2,22.7,32.1,23.1,32.1,23.4,32,23.7,32,24,32,24.3,32,24.6,32,24.9,32.1,25.2,32.1,25.5,32.2,25.9,32.3,26.1,32.4,26.4,32.5,26.7,32.6,27,32.8,27.3,33,27.5,33.1,27.8,33.3,28,33.5,28.2,33.7,28.5,34,28.7,34.2,28.9,34.5,29,34.7,29.2,35,29.3,35.3,29.5,35.6,29.6,35.8,29.7,36.1,29.8,36.4,29.9,36.7,29.9,37.1,30,37.4,30,37.7,30,38,30,38.3,30,38.6,29.9,38.9,29.9,39.2,29.8,39.5,29.7,39.8,29.6,40.1,29.5,40.4,29.3,40.7,29.2,41,29,41.3,28.9,41.5,28.7,41.8,28.5,42,28.2,42.2,28,42.5,27.8,42.7,27.5,42.8,27.3,43,27,43.2,26.7,43.3,26.4,43.5,26.2,43.6,25.9,43.7,25.6,43.8,25.3,43.9,24.9,43.9,24.6,44,24.3,44,24,44,23.7,44,23.4,44,23.1,43.9,22.8,43.9,22.5,43.8,22.1,43.7,21.9,43.6,21.6,43.5,21.3,43.3,21,43.2,20.7,43,20.5,42.9,20.2,42.7,20,42.5],"fjader":[22.4,49,22.5,48,22.5,46.9,22.6,45.9,22.7,44.8,22.8,43.8,22.8,42.8,22.9,41.7,23,40.5,22.2,40.2,21.3,39.7,20.4,39.1,19.6,38.5,18.8,37.9,18,37.1,17.4,36.3,16.8,35.5,16.2,34.6,15.7,33.7,15.3,32.7,15,31.7,14.6,30.3,14.6,30.2,16.1,30.5,17.1,30.6,18.2,30.8,19.2,31,18.5,30.3,17.8,29.5,17.1,28.7,16.4,28,15.6,27.2,14.9,26.5,14.3,25.8,14.3,24.6,14.4,23.6,14.5,22.6,14.6,21.5,14.8,20.5,15,19.5,15.3,18.5,15.5,17.5,15.8,16.5,16.2,15.5,16.5,14.5,16.9,13.6,17.4,12.6,17.8,11.7,18.3,10.8,18.8,9.9,19.4,9,20,8.1,20.6,7.3,21.2,6.5,21.9,5.7,22.6,4.9,23.4,4.2,24.1,3.5,24.9,2.8,25.7,2.1,26.6,1.5,27.4,0.9,28.3,0.4,29,0,29.8,1,30.4,1.8,31,2.7,31.6,3.5,32.1,4.4,32.6,5.4,33,6.3,33.4,7.3,33.8,8.3,34.1,9.2,34.3,10.3,34.6,11.3,34.7,12.3,34.8,13.3,34.9,14.4,34.9,15.4,34.9,16.4,34.9,17.5,34.8,18.5,34.6,19.6,34.5,20.6,34.2,21.8,33.5,22.2,32.6,22.8,31.7,23.3,30.8,23.9,29.6,24.6,30.2,24.9,31.1,25.4,32,25.8,33.2,26.4,33,27.2,32.7,28.2,32.4,29.1,32,30.1,31.6,31.1,31.2,32,30.7,32.9,30.2,33.9,29.6,34.7,29.1,35.6,28.5,36.4,27.8,37.3,27.1,38.1,26.4,38.8,25.7,39.5,24.7,40.4,24.6,41.2,24.5,42.2,24.4,43.2,24.3,44.3,24.2,45.3,24.1,46.4,24.1,47.4,24,48.4,23.9,49]};
-const FACE = {
-  korp: { e: [[26.1, 19]], r: 2, b: [37, 9.5] }, duva: { e: [[29.5, 13.2]], r: 2.2 },
-  gok: { e: [[28.5, 13.8]], r: 2.2, m: 'M10 32.500 30 29v2.800L9.200 35.400ZM8.600 39 31 35.200V38L8 42Z' },
-  hackspett: { e: [[26.5, 14.5]], r: 2.2 },
-  uggla: { e: [[15.5, 22], [32.5, 22]], r: 6.4, m: 'M24 25.500 27.500 30 24 36 20.500 30Z' },
-  skata: { e: [[28.5, 14]], r: 2.2, m: 'M17 44C16.500 36 22 30.500 30.500 30.500 33 34 34.500 39 34.500 44Z' },
-  larka: { e: [[26.8, 16.5]], r: 2.2 }, stork: { e: [[27.5, 12.8]], r: 2.2 }
-};
-const line = (p) => { let d = ''; for (let i = 0; i < p.length; i += 2) d += (i ? 'L' : 'M') + p[i].toFixed(1) + ' ' + p[i + 1].toFixed(1); return d + 'Z'; };
-const rnd = (a, b) => a + Math.random() * (b - a);
-// where the face sits when the body is a ball: centre x, eye height, turning radius
-const BALL = { agg: [24, 20, 14], fjader: [24, 17, 7], prick: [24, 28, 4], punkt: [24, 39.5, 3.5], boll: [24, 37, 5] };
-// name: [start, stiffness, damping]
-const SPRINGS = { sy: [1, 260, 13], rot: [0, 190, 15], dy: [0, 230, 13], open: [1, 900, 42], big: [1, 240, 17], joy: [0, 320, 30], gx: [0, 260, 24], gy: [0, 260, 24], face: [1, 200, 26], ball: [0, 170, 24], yaw: [0, 95, 18], dots: [0, 260, 20], orbit: [0, 60, 15], bar: [0, 420, 21], badge: [0, 420, 15], spin: [0, 70, 14], dizzy: [0, 90, 16], suck: [0, 120, 20] };
+// Fåglarna på sidorna: new Fagel(host, { shape, tint, mood, size }), set(props) och destroy(). Formerna räknas ut i figur.js.
+import { figur } from './figur.js'
+
+const { sin, cos, abs, max, min, PI, exp } = Math
+const puls = (t, varv, langd) => { const x = (t % varv) / langd; return x < 1 ? sin(x * PI) : 0 }, mjuk = x => x * x * (3 - 2 * x)
+const blink = t => min(1, 1.6 * (puls(t, 3.9, .17) + puls(t + 1.1, 9.7, .17)))
+
+// vrid och luta i grader, rull är lutningen på linan, sy hopklämningen och hopp höjden i ritningens mått.
+const VILA = { vrid: 36, luta: 4, rull: 0, sy: 1, hopp: 0, blund: 0, stor: 1, glad: 0, ly: 0 }
+const LAGEN = {
+  vila: t => ({ vrid: 38 - 26 * mjuk(puls(t + 1, 7.3, 2.4)), luta: 3 + 3 * sin(t * .8), sy: 1 + .012 * sin(t * 2), blund: blink(t) }),
+  startar: t => ({ vrid: 36 - 360 * (1 - mjuk(min(1, t / .9))) }),
+  lyssnar: t => ({ vrid: 24, luta: 8, rull: -7 + 2 * sin(t * 2.4), stor: 1.12 + .05 * sin(t * 5), blund: blink(t), sy: 1 + .02 * sin(t * 5) }),
+  skriver: t => ({ vrid: 34, luta: -12 + 5 * sin(t * 8), sy: 1 + .025 * sin(t * 8), blund: blink(t) }),
+  jobbar: t => { const x = t % 3.6, gung = x < 2.5; return { vrid: 38 + 360 * mjuk(min(1, max(0, (x - 2.5) / 1.1))), luta: -8, rull: gung ? 6 * sin(t * 7) : 0, sy: 1 + .035 * abs(sin(t * 7)), hopp: gung ? 1.6 * abs(sin(t * 7)) : 0, blund: .12 } },
+  letar: t => ({ vrid: 44 * sin(t * 1.9), luta: 4 + 6 * sin(t * 3.1), rull: 3 * sin(t * 1.9), blund: blink(t) }),
+  fragar: t => ({ vrid: 20, luta: 6, rull: 10 + 1.5 * sin(t * 2), stor: 1.14, blund: blink(t), sy: 1 + .012 * sin(t * 2) }),
+  klar: t => { const s = sin(t * 6.4), h = max(0, s); return { vrid: 30, luta: 8, glad: 1, hopp: 9 * h, sy: 1 + .1 * h - .1 * max(0, -s), rull: 5 * sin(t * 3.2) } },
+  sover: t => ({ vrid: 34, luta: -9, blund: 1, sy: .93 + .025 * sin(t * 1.3), rull: 4 })
+}
+LAGEN.notis = LAGEN.vila
+
+/** Näbben är gul, utom på gula fåglar och storken. Hugin är svartvit rakt igenom. Samma regel finns i Shared/Birds.swift. */
+export const nabb = (fagel, farg) => fagel === 'korp' && farg === '#F4F4F4' ? '#8E8E96' : farg === '#FFC65C' || fagel === 'stork' ? '#FF7A66' : '#FFC65C'
+
+// Den blå pricken sitter vid fågelns övre kant, utan att täcka ögat.
+const PRICK = { korp: [15.5, -33], duva: [14, -33.5], gok: [13, -37], hackspett: [11, -31.5], uggla: [18, -35], skata: [14, -29.5], larka: [15, -29], stork: [10.5, -41] }
+
+const varv = grader => ((grader + 180) % 360 + 360) % 360 - 180
+const MALL = '<g><path/><path/><path fill="#000"/><path/><path fill="#000"/></g><circle r="4.6" fill="#3E7BFF" stroke="#000" stroke-width="2.4" style="display: none"/>'
+
+function rita(svg, fagel, farg, o) {
+  const f = figur(fagel, o), { rull, sy } = o, bricka = svg.lastElementChild, [bak, kropp, marken, fram, ogon] = svg.firstElementChild.children
+  // Den lägsta punkten nuddar alltid linan, hur fågeln än lutar.
+  const v = rull * PI / 180, si = sin(v) / sy, co = cos(v) * sy; let ned = -99
+  for (const s of f.kant) for (const [x, y] of s) ned = max(ned, x * si - y * co)
+  svg.firstElementChild.setAttribute('transform', `translate(0 ${(-o.hopp - ned).toFixed(2)}) rotate(${rull.toFixed(2)}) scale(${(1 / sy).toFixed(3)} ${sy.toFixed(3)})`)
+  const satt = (el, d, fill) => { el.setAttribute('d', d || 'M0 0'); if (fill) el.setAttribute('fill', fill) }, gul = nabb(fagel, farg)
+  satt(bak, f.fram ? '' : f.nabb, gul); satt(kropp, f.kropp, farg); satt(marken, f.marken.join('')); satt(ogon, f.ogon.join('')); satt(fram, f.fram ? f.nabb : '', gul)
+  bricka.style.display = o.notis ? '' : 'none'
+  if (o.notis) { const [x, y] = PRICK[fagel] ?? PRICK.korp; bricka.setAttribute('cx', x); bricka.setAttribute('cy', y) }
+}
+
 export class Fagel {
-  // host: elementet fågeln ska bo i. props: { shape, tint, mood, size }
   constructor(host, props) {
-    this.props = { shape: 'korp', tint: '#F4F4F4', mood: 'vila', size: 72, ...props };
-    host.innerHTML = SVG; this.el = host.firstElementChild;
-    this.start(); this.dress();
+    this.props = { shape: 'korp', tint: '#F4F4F4', mood: 'vila', size: 72, ...props }
+    const el = this.el = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    el.setAttribute('viewBox', '-24 -48 48 48'); el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'display: block; flex: none; overflow: visible'; el.innerHTML = MALL
+    host.replaceChildren(el)
+    this.nu = { ...VILA }; this.t = Math.random() * 6; this.blickT = -9; this.matt()
+    this.lugn = matchMedia('(prefers-reduced-motion: reduce)')
+    // Blicken följer fingret en stund.
+    this.peka = e => { const r = el.getBoundingClientRect(), kant = x => max(-1, min(1, x)); if (!r.width) return; this.blick = [kant((e.clientX - r.x - r.width / 2) / 110), kant((r.y + r.height / 2 - e.clientY) / 110)]; this.blickT = this.t }
+    addEventListener('pointerdown', this.peka, { passive: true }); addEventListener('pointermove', this.peka, { passive: true })
+    this.syns = new IntersectionObserver(r => { this.borta = !r.at(-1).isIntersecting }); this.syns.observe(el)
+    this.varje = nu => { this.raf = requestAnimationFrame(this.varje); this.tick(nu) }
+    this.tick(performance.now()); this.raf = requestAnimationFrame(this.varje)
   }
-  // byt läge, fågel, färg eller storlek när som helst; formen glider över av sig själv
-  set(props) { Object.assign(this.props, props); this.dress(); if (this.mq.matches) this.still(); }
-  dress() {
-    const f = FACE[this.look()], big = f.r > 4, { tint, size } = this.props;
-    this.el.setAttribute('width', size); this.el.setAttribute('height', size);
-    this.el.querySelectorAll('[data-t]').forEach((n) => n.getAttribute('data-t').split(' ').forEach((a) => n.setAttribute(a, tint)));
-    this.el.querySelectorAll('[data-er]').forEach((n) => { n.setAttribute('rx', f.r); n.setAttribute('ry', f.r); });
-    this.p.mark.setAttribute('d', f.m || 'M0 0');
-    [this.p.pup0, this.p.pup1].forEach((n) => { n.setAttribute('r', big ? 2.8 : 0.7); n.setAttribute('fill', big ? tint : '#fff'); });
+  set(props) {
+    const forr = this.props.mood
+    Object.assign(this.props, props); this.ritad = false
+    if (forr !== this.props.mood) { this.t = 0; this.blickT = -9; this.nu.vrid = varv(this.nu.vrid) }
+    this.matt()
   }
-  look() { return FACE[this.props.shape] ? this.props.shape : 'korp'; }
-  mood() { return this.props.mood ?? 'vila'; }
-  start() {
-    this.p = {};
-    this.el.querySelectorAll('[data-p]').forEach((n) => { this.p[n.getAttribute('data-p')] = n; });
-    this.s = {};
-    for (const k in SPRINGS) this.s[k] = { x: SPRINGS[k][0], v: 0, t: SPRINGS[k][0], k: SPRINGS[k][1], c: SPRINGS[k][2] };
-    this.ring = RINGS[this.look()].slice();
-    this.vel = this.ring.map(() => 0);
-    this.t = rnd(0, 9); this.mt = 0; this.shown = this.mood(); this.form = this.look(); this.blinkAt = rnd(0.6, 4); this.actAt = rnd(1, 5); this.later = [];
-    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.sync = () => { cancelAnimationFrame(this.raf); this.last = 0; if (this.mq.matches) this.still(); else this.raf = requestAnimationFrame(this.tick); };
-    this.point = (ev) => { const b = this.el.getBoundingClientRect(), x = ev.clientX - b.left - b.width / 2, y = ev.clientY - b.top - b.height / 2, l = Math.hypot(x, y) || 1, f = Math.min(1, l / 60); this.aim = [x / l * f, y / l * f]; this.aimT = this.t; };
-    window.addEventListener('pointermove', this.point);
-    this.mq.addEventListener('change', this.sync);
-    this.eyeSight = new IntersectionObserver((r) => { this.away = !r[r.length - 1].isIntersecting; });
-    this.eyeSight.observe(this.el);
-    this.sync();
-  }
-  destroy() { cancelAnimationFrame(this.raf); window.removeEventListener('pointermove', this.point); if (this.mq) this.mq.removeEventListener('change', this.sync); if (this.eyeSight) this.eyeSight.disconnect(); }
-  hop(h) { const s = this.s; s.sy.v -= 5.5; this.later.push([this.t + 0.1, () => { s.dy.v -= h; s.sy.v += 8; }]); }
-  blink() { this.shut = this.t + 0.09; }
-  aimAt(dt) {
-    const s = this.s, m = this.mood(), f = this.look(), t = this.t;
-    if (m !== this.shown) { this.shown = m; this.mt = 0; this.beat = null; this.g = [0, 0]; if (m === 'lyssnar') this.blink(); }
-    if (f !== this.form) { this.form = f; s.sy.v -= 5; this.blink(); }
-    const mt = this.mt, once = (k, fn) => { if (this.beat !== k) { this.beat = k; fn(); } };
-    let pose = f, open = 1, big = 1, joy = 0, face = 1, dots = 0, orbit = 0, bar = 0, badge = 0, dizzy = 0, suck = 0, gx = 0, gy = 0, turned = false;
-    this.lift = 0; s.rot.t = 0;
-    s.sy.t = 1 + 0.014 * Math.sin(t * 2.2);
-    if (m === 'vila' || m === 'klar' || m === 'notis') {
-      if (t > this.actAt) {
-        this.actAt = t + rnd(1.6, 4.6);
-        const r = Math.random();
-        this.lean = 0; this.g = [0, 0];
-        if (r < 0.34) this.lean = rnd(5, 12) * (Math.random() < 0.6 ? -1 : 1);
-        else if (r < 0.7) { this.g = [rnd(-1, 1), rnd(-0.7, 0.7)]; this.blink(); }
-        else if (r < 0.78) this.hop(90);
-        else if (r < 0.88) this.squint = t + 0.9;
-      }
-      s.rot.t = this.lean || 0;
-      const g = this.aim && t - this.aimT < 2.5 ? this.aim : this.g || [0, 0]; gx = g[0]; gy = g[1];
-      if (t < this.squint) open = 0.4;
-    }
-    if (m === 'klar') { const n = Math.floor(mt / 4); once(n, () => this.hop(150)); if (mt % 4 < 1.8) joy = 1; }
-    if (m === 'notis') { const c = mt % 5.4; badge = 1; if (c < 3) { once('n', () => { this.blink(); s.sy.v += 5; }); big = 1.55; s.rot.t = -5; gx = c < 1.6 ? 1 : -1; gy = c < 1.6 ? -1 : 0.3; } else this.beat = null; }
-    if (m === 'lyssnar') { big = 1.45; gy = 0.9; gx = 0.5 * Math.sin(t * 1.4); s.rot.t = 8 + 2 * Math.sin(t * 2.6); }
-    if (m === 'skriver' && mt % 4.9 < 3.1) { pose = 'prick'; face = 0; dots = 1; turned = true; }
-    if (m === 'letar' && mt % 6 < 4) { pose = 'prick'; face = 0; suck = 1; turned = true; s.sy.t = 1 + 0.12 * Math.sin(t * 13.8); }
-    if (m === 'startar' && mt % 4.4 < 2.2) {
-      const h = Math.abs(Math.sin(mt * 5.2)); pose = 'boll'; face = 0; turned = true; this.lift = 19 * h; s.sy.t = h < 0.3 ? 0.8 : 1.08;
-    }
-    if (m === 'jobbar') {
-      const c = mt % 9.4;
-      if (c < 0.9) { pose = 'agg'; once('agg', () => this.blink()); s.rot.t = 7 * Math.sin(t * 9); s.yaw.t = 0.3; }
-      else if (c < 5.8) { pose = 'fjader'; once('fjader', () => this.blink()); orbit = Math.min(1, 0.25 + (c - 0.9) / 2.6); s.spin.t += 400 * dt; face = 0; }
-      else if (c < 6.6) { pose = 'agg'; once('ut', () => { s.spin.t = 360 * Math.ceil(s.spin.x / 360); this.blink(); }); dizzy = 1; big = 1.4; s.rot.t = 9 * Math.sin(t * 7); }
-      else if (c < 8) { once('yr', () => this.hop(70)); dizzy = 1; big = 1.4; s.rot.t = 6 * Math.sin(t * 6); }
-      else once('hem', () => this.blink());
-    }
-    if (m === 'fragar') {
-      if (mt % 5.6 < 2.4) { pose = 'punkt'; face = 0; bar = 1; turned = true; once('u', () => this.later.push([t + 0.22, () => { s.rot.v += 230; s.sy.v += 4; }])); }
-      else { once('f', () => this.later.push([t + 0.12, () => this.hop(90)])); big = 1.35; gy = -0.5; }
-    }
-    if (m === 'sover') { open = 0.1; s.sy.t = 0.93 + 0.025 * Math.sin(t * 1.3); s.rot.t = 5; }
-    else if (t > this.blinkAt) { this.blink(); this.blinkAt = t + (Math.random() < 0.18 ? 0.24 : rnd(1.8, 5.5)); }
-    if (t < this.shut) open = 0.06;
-    // the face turns away over one edge and comes back over the other
-    if (turned && !this.away2) { this.away2 = true; s.yaw.t = Math.PI; }
-    if (!turned && this.away2) { this.away2 = false; s.yaw.t = 2 * Math.PI; this.later.push([t + 0.3, () => this.blink()]); }
-    s.ball.t = pose === f ? 0 : 1;
-    if (!turned && s.ball.t === 0 && s.ball.x < 0.03 && Math.abs(s.yaw.x - s.yaw.t) < 0.1) { s.yaw.x = s.yaw.t = 0; s.yaw.v = 0; }
-    if (pose !== f) this.at = BALL[pose];
-    s.open.t = open; s.big.t = big; s.joy.t = joy; s.face.t = face; s.dots.t = dots; s.orbit.t = orbit; s.bar.t = bar; s.badge.t = badge; s.dizzy.t = dizzy; s.suck.t = suck; s.gx.t = gx; s.gy.t = gy; s.dy.t = 0;
-    this.goal = RINGS[pose]; this.bird = pose === f;
-  }
-  tick = (now) => {
-    this.raf = requestAnimationFrame(this.tick);
-    const dt = this.last ? Math.min(0.04, (now - this.last) / 1000) : 0;
-    this.last = now;
-    if (this.away) return;
-    this.t += dt; this.mt += dt;
-    this.later = this.later.filter(([at, fn]) => (this.t >= at ? (fn(), false) : true));
-    this.aimAt(dt);
-    for (let n = 0; n < 4; n++) {
-      const h = dt / 4;
-      for (const k in this.s) { const q = this.s[k]; q.v += (q.k * (q.t - q.x) - q.c * q.v) * h; q.x += q.v * h; }
-      for (let i = 0; i < this.ring.length; i++) { const w = this.bird ? 300 + 90 * Math.sin(i * 0.13) : 330; this.vel[i] += (w * (this.goal[i] - this.ring[i]) - (this.bird ? 23 : 31) * this.vel[i]) * h; this.ring[i] += this.vel[i] * h; }
-    }
-    this.draw();
-  };
-  still() {
-    const m = this.mood(), s = this.s;
-    for (const k in s) s[k].t = SPRINGS[k][0];
-    this.lift = 0; this.beat = null; this.away2 = false;
-    if (m === 'skriver') { s.dots.t = 1; s.face.t = 0; }
-    if (m === 'sover') s.open.t = 0.1;
-    if (m === 'klar') s.joy.t = 1;
-    if (m === 'notis') s.badge.t = 1;
-    if (m === 'notis' || m === 'fragar' || m === 'lyssnar') s.big.t = 1.4;
-    this.bird = m !== 'skriver'; this.goal = RINGS[this.bird ? this.look() : 'prick'];
-    for (const k in s) { s[k].x = s[k].t; s[k].v = 0; }
-    this.ring = this.goal.slice(); this.later = []; this.draw();
-  }
-  draw() {
-    const s = this.s, p = this.p, f = FACE[this.look()], set = (n, a, v) => p[n].setAttribute(a, v), un = (v) => Math.max(0, Math.min(1, v));
-    const sy = Math.max(0.5, s.sy.x), sx = 1 + (1 - sy) * 0.8, dots = Math.max(0, s.dots.x), wave = (i) => Math.max(0, Math.sin(this.t * 6.4 - i * 1.05));
-    const base = this.bird || this.goal === RINGS.punkt || this.goal === RINGS.boll ? 44 : 28;
-    set('body', 'transform', `translate(24 ${(base + Math.min(4, s.dy.x) - (this.lift || 0) - 2.4 * dots * wave(1)).toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-24 ${-base}) rotate(${(s.spin.x % 360).toFixed(1)} 24 26)`);
-    // lean: the foot stays on the wire and the head moves the most
-    const lean = (x, y) => { const h = Math.max(0, (44 - y) / 36), a = (s.rot.x * Math.PI / 180) * h, c = Math.cos(a), q = Math.sin(a); return [24 + (x - 24) * c - (y - 44) * q, 44 + (x - 24) * q + (y - 44) * c]; };
-    const bent = this.ring.slice(); for (let i = 0; i < bent.length; i += 2) { const b = lean(bent[i], bent[i + 1]); bent[i] = b[0]; bent[i + 1] = b[1]; }
-    set('skin', 'd', line(bent)); set('skin', 'opacity', (1 - 0.55 * un(dots) * (1 - wave(1))).toFixed(2));
-    let off = 0; for (let i = 0; i < this.ring.length; i += 8) off = Math.max(off, Math.abs(this.ring[i] - this.goal[i]));
-    set('mark', 'transform', `rotate(${(s.rot.x * (f.r > 4 ? 0.5 : 0.24)).toFixed(2)} 24 44)`);
-    set('rib', 'opacity', this.goal === RINGS.fjader && off < 5 ? 1 : 0);
-    set('mark', 'opacity', this.bird && off < 1.6 ? 1 : 0);
-    const face = un(s.face.x), joy = un(s.joy.x), owl = f.r > 4, ball = un(s.ball.x), at = this.at || BALL.agg, dz = un(s.dizzy.x), size = s.big.x * (owl ? 1 - 0.4 * ball : 1), wide = owl ? 1 + (size - 1) * 0.3 : size;
-    for (let i = 0; i < 2; i++) {
-      const on = i < f.e.length, e = f.e[on ? i : 0], turn = (owl ? -0.55 + i * 1.1 : 0.4) + s.yaw.x, cos = Math.cos(turn);
-      const hx = e[0] + (owl ? 0 : 1.7 * s.gx.x), hy = e[1] + (owl ? 0 : 1.4 * s.gy.x);
-      const [x, y] = lean(hx + (at[0] + at[2] * Math.sin(turn) - hx) * ball, hy + (at[1] - hy) * ball), w = 1 + (Math.max(0, cos) - 1) * ball;
-      const seen = on && (ball < 0.35 || cos > 0.02) ? face : 0;
-      set('eye' + i, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(wide * w).toFixed(3)} ${(Math.max(0.08, s.open.x) * wide).toFixed(3)})`);
-      set('eye' + i, 'opacity', joy < 0.5 ? seen : 0);
-      set('joy' + i, 'transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${owl ? 1.7 : 1})`);
-      set('joy' + i, 'opacity', joy >= 0.5 ? seen : 0);
-      const a = this.t * 13 * (i ? -1 : 1), rest = owl ? [2.8 * s.gx.x, 2.8 * s.gy.x] : [0.7, -0.7], far = owl ? 2.8 : 1.05;
-      set('pup' + i, 'cx', (rest[0] + (far * Math.cos(a) - rest[0]) * dz).toFixed(2)); set('pup' + i, 'cy', (rest[1] + (far * Math.sin(a) - rest[1]) * dz).toFixed(2));
-    }
-    for (let i = 0; i < 2; i++) { const v = wave(i * 2); set('dot' + i, 'r', (4.95 * un(dots * 1.4)).toFixed(2)); set('dot' + i, 'cx', (24 + (i ? 14.5 : -14.5) * dots).toFixed(2)); set('dot' + i, 'cy', (28 - 2.4 * v * dots).toFixed(2)); set('dot' + i, 'opacity', (un(dots * 3) * (0.45 + 0.55 * v)).toFixed(2)); }
-    const bar = Math.max(0, s.bar.x);
-    set('bar', 'opacity', bar > 0.04 ? 1 : 0); set('bar', 'transform', `rotate(${(s.rot.x * 0.6).toFixed(2)} 24 44) translate(24 33) scale(${(0.6 + 0.4 * Math.min(1.1, bar)).toFixed(3)} ${bar.toFixed(3)}) translate(-24 -33)`);
-    const bp = lean(...(f.b || (owl ? [41, 4] : [37.5, 3]))); set('badge', 'cx', bp[0].toFixed(2)); set('badge', 'cy', bp[1].toFixed(2));
-    set('badge', 'r', Math.max(0, 5.4 * s.badge.x).toFixed(2)); set('badge', 'opacity', s.badge.x > 0.05 ? 1 : 0);
-    const suck = un(s.suck.x);
-    for (let i = 0; i < 5; i++) { const q = (this.t * 0.6 + i / 5) % 1, a = i * 2.4 + q * 4.2, d = 22 * (1 - q) + 2; set('s' + i, 'cx', (24 + d * Math.cos(a)).toFixed(2)); set('s' + i, 'cy', (28 + d * Math.sin(a) * 0.9).toFixed(2)); set('s' + i, 'r', suck < 0.03 ? 0 : (suck * (1 + 1.1 * q)).toFixed(2)); set('s' + i, 'opacity', Math.min(1, q * 4).toFixed(2)); }
-    const o = un(s.orbit.x);
-    if (o < 0.02 && this.calm) return;
-    this.calm = o < 0.02;
-    for (let j = 0; j < 6; j++) {
-      const d = ['', ''], own = un(o * 6.6 - j), tilt = -0.9 + j * 0.62, ct = Math.cos(tilt), st = Math.sin(tilt), a0 = this.t * (5 + (j % 3) * 0.5) * (j % 2 ? -1 : 1) + j * 2.1, dir = j % 2 ? -1 : 1, R = 25 + (j % 3) * 1.6, r2 = 7.5 + (j % 2) * 2.5;
-      if (own > 0.02) {
-        const pt = (n) => { const a = a0 - dir * (1 - n / 14) * 2.2 * own, u = R * Math.cos(a), w = r2 * Math.sin(a); return [24 + u * ct - w * st, 25 + u * st + w * ct, Math.sin(a) > 0 ? 1 : 0]; };
-        let run = [], side = -1;
-        const flush = () => { if (run.length > 1) { const l = [], q = []; run.forEach(([x, y, n], i) => { const A = run[Math.max(0, i - 1)], B = run[Math.min(run.length - 1, i + 1)], dx = B[0] - A[0], dy = B[1] - A[1], m = Math.hypot(dx, dy) || 1, w = 1.25 * Math.pow(n / 14, 0.7); l.push((x - dy / m * w).toFixed(1) + ' ' + (y + dx / m * w).toFixed(1)); q.unshift((x + dy / m * w).toFixed(1) + ' ' + (y - dx / m * w).toFixed(1)); }); d[side] += 'M' + l.concat(q).join('L') + 'Z'; } };
-        for (let n = 0; n <= 14; n++) { const [x, y, k] = pt(n); if (k !== side) { if (side >= 0) run.push([x, y, n]); flush(); run = []; side = k; } run.push([x, y, n]); }
-        flush();
-      }
-      set('b' + j, 'd', d[0] || 'M0 0'); set('f' + j, 'd', d[1] || 'M0 0'); set('b' + j, 'opacity', d[0] ? 0.75 : 0); set('f' + j, 'opacity', d[1] ? 1 : 0);
-    }
+  matt() { this.el.setAttribute('width', this.props.size); this.el.setAttribute('height', this.props.size) }
+  destroy() { cancelAnimationFrame(this.raf); this.syns.disconnect(); removeEventListener('pointerdown', this.peka); removeEventListener('pointermove', this.peka) }
+  tick(tid) {
+    const { shape, tint, mood, size } = this.props, still = this.lugn.matches, liten = size < 60, gatt = tid - (this.forra ?? tid)
+    // Det som inte syns eller inte rör sig ritas en gång. Små fåglar ritas varannan bild, så att en hel flock inte drar batteri.
+    if (this.ritad && (this.borta || still || (liten && gatt < 28))) { if (this.borta) this.forra = tid; return }
+    this.forra = tid; this.ritad = true
+    const dt = min(.05, gatt / 1000), nu = this.nu, mal = { ...VILA }
+    if (!still) this.t += dt
+    Object.assign(mal, (LAGEN[mood] ?? LAGEN.vila)(still ? .6 : this.t))
+    if (this.blick && this.t - this.blickT < 2.5 && (mood === 'vila' || mood === 'notis')) { mal.vrid = 34 * this.blick[0]; mal.luta = 2 - 7 * this.blick[1]; mal.ly = 5 * this.blick[1] }
+    const k = still ? 1 : 1 - exp(-dt * 16)
+    for (const x in VILA) { const d = x === 'vrid' ? varv(mal[x] - nu[x]) : mal[x] - nu[x]; nu[x] += x === 'glad' ? d : d * (x === 'blund' || x === 'hopp' ? min(1, k * 2.4) : k) }
+    rita(this.el, shape, tint, { ...nu, liten, notis: mood === 'notis' })
   }
 }

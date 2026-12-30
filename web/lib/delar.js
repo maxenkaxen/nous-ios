@@ -1,5 +1,6 @@
 import { Component, html, createContext } from './preact.js'
-import { Fagel as Bird } from './fagel.js'
+import { Fagel as Bird, nabb } from './fagel.js'
+import { figur } from './figur.js'
 import { IKONER } from './former.js'
 
 /** Fågeln i designen, inuti sidan. Den byter form och läge av sig själv när något ändras. */
@@ -26,7 +27,9 @@ export const Up = icon(20, 20, 2.2, html`<path d="M10 16.5v-13M4.500 9 10 3.5 15
 export const Voice = icon(22, 22, 2, html`<path d="M3 9v4M7 6v10M11 3v16M15 6v10M19 9v4" />`)
 export const Screen = icon(22, 22, 1.7, html`<path d="M2.500 4h17v11.500h-17ZM7.500 19h7M11 15.5V19" />`)
 export const Halt = () => html`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="5" y="5" width="10" height="10" rx="2.5" /></svg>`
-export const Korp = ({ w = 34, h = 26, fill = '#F4F4F4' }) => html`<svg aria-hidden="true" width=${w} height=${h} viewBox="0 0 32 24" fill=${fill}><path fill-rule="evenodd" d="M1 23C1.8 12.5 6.2 3 14.2 2.2 17.2 1.9 19.7 2.9 21.3 4.7 25.8 4.7 30 7.2 31.2 12.6 28.4 11.2 25.6 11.2 22.9 12.3 22.4 15 21 17.2 18.6 18.8 14 21.8 7.8 22.8 1 23ZM17.4 6a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7Z" /></svg>`
+const HUGIN = figur('korp', { vrid: 34, luta: 4 })
+/** Hugin som märke, stilla. */
+export const Korp = ({ h = 28 }) => html`<svg aria-hidden="true" width=${h * 40 / 35} height=${h} viewBox="-18 -34.500 40 35" style="display: block; flex: none"><path fill="#F4F4F4" d=${HUGIN.kropp} /><path fill=${nabb('korp', '#F4F4F4')} d=${HUGIN.nabb} /><path d=${HUGIN.ogon.join('')} /></svg>`
 
 export const PAGE = 'position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #000; color: #F4F4F4'
 /** Avståndet ovanför innehållet, som i designen men under telefonens egen kant. */

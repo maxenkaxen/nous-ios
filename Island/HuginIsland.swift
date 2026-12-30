@@ -92,11 +92,15 @@ private struct Perched: View {
             .frame(width: size, height: size)
             .frame(width: area.size.width, height: area.size.height)
         }
-        .foregroundStyle(Color(hex: work.color))
         .accessibilityHidden(true)
     }
 
-    private func bird(_ nod: Double) -> some View { Bird(name: work.figure).fill(style: FillStyle(eoFill: true)).rotationEffect(.degrees(nod * 5), anchor: UnitPoint(x: 0.4, y: 0.95)) }
+    private func bird(_ nod: Double) -> some View {
+        Bird(name: work.figure).fill(Color(hex: work.color))
+            .overlay { Bird(name: work.figure, part: .marks).fill(Look.card) }
+            .overlay { Bird(name: work.figure, part: .beak).fill(Color(hex: Bird.beak(work.figure, work.color))) }
+            .rotationEffect(.degrees(nod * 5), anchor: .bottom)
+    }
 }
 
 /// Bilderna i tur och ordning, ett varv på två sekunder. Ön får inte rita fritt, så varje steg är en egen bild.

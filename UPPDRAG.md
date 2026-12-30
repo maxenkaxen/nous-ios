@@ -6,10 +6,11 @@ Repot är **publikt**. Reglerna i `AGENTS.md` gäller alltid: inga nycklar, inge
 
 ## Utseendet är bestämt
 
-Max har gett ett designunderlag med färger, mått, texter och färdig kod för fåglarna. Det ska följas exakt. Underlaget ligger i det privata serverrepot, och allt som appen behöver ur det finns i `web/`.
+Max har gett ett designunderlag med färger, mått och texter. Det ska följas exakt, utom fåglarna som Max bytte den 30 december 2026. Underlaget ligger i det privata serverrepot, och allt som appen behöver ur det finns i `web/`.
 
-- **Fåglarna** ritas av klassen `Fagel` i `web/lib/fagel.js`. Den är ordagrant ur underlaget och ska inte ändras.
-- **Stilla fåglar, ikoner och fjädrar** ligger i `web/lib/former.js`. Dynamic Island ritar samma former ur `Shared/Birds.swift`, som `node verktyg/faglar.mjs` skapar.
+- **Fåglarna** är enkla former i en färg, med två ögon och en näbb som syns från alla håll. Formerna räknas ut i `web/lib/figur.js` och rörelserna finns i `web/lib/fagel.js`.
+- **Dynamic Island** ritar samma fåglar ur `Shared/Birds.swift`. Kör `node verktyg/faglar.mjs` när en form har ändrats.
+- **Ikoner och fjädrar** ligger i `web/lib/former.js`.
 - **Vita kort** betyder alltid att något väntar på användaren. Använd dem inte till något annat.
 - Bara mörkt läge. Typsnittet är Schibsted Grotesk (fri licens, `web/typsnitt/`).
 
