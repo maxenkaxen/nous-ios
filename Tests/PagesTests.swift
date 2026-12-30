@@ -12,6 +12,16 @@ final class PagesTests: XCTestCase {
         XCTAssertEqual(Pages.type("js"), "text/javascript; charset=utf-8")
     }
 
+    /// Allt ska röra sig i skärmens egen takt, 120 bilder i sekunden på en Pro.
+    @MainActor func testThePagesFollowTheScreen() {
+        let preferences = WKPreferences()
+        XCTAssertEqual(Rate.held(preferences), true, "iOS har bytt namn på inställningen")
+        Rate.free(preferences)
+        XCTAssertEqual(Rate.held(preferences), false)
+        XCTAssertEqual(Rate.held(Screen(scene: "chatt").web.configuration.preferences), false)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool, true)
+    }
+
     func testTheBirdsAreTheSameAsOnThePages() {
         XCTAssertEqual(Bird.all.count, 8)
         let square = CGRect(x: 0, y: 0, width: 48, height: 48)
@@ -37,8 +47,10 @@ final class PagesTests: XCTestCase {
             XCTAssertTrue(square.contains(path.boundingRect), "\(n) \(path.boundingRect)")
             XCTAssertGreaterThan(path.boundingRect.height, 18)
         }
-        // Efter ett varv är den tillbaka, så att den aldrig hoppar till.
-        XCTAssertEqual(Swarm(turn: 0).path(in: square).boundingRect.midX, Swarm(turn: 1).path(in: square).boundingRect.midX, accuracy: 0.01)
+        // När den börjar om ser den likadan ut, så att den aldrig hoppar till.
+        let first = Swarm(turn: 0).path(in: square), last = Swarm(turn: 1).path(in: square)
+        let spots = (0..<2500).map { CGPoint(x: Double($0 % 50) / 2 + 0.25, y: Double($0 / 50) / 2 + 0.25) }
+        XCTAssertLessThan(spots.filter { first.contains($0) != last.contains($0) }.count, 5)
     }
 
     func testShelf() {

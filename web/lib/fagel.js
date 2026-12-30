@@ -26,6 +26,9 @@ export const nabb = (fagel, farg) => fagel === 'korp' && farg === '#F4F4F4' ? '#
 // Den blå pricken sitter vid fågelns övre kant, utan att täcka ögat.
 const PRICK = { korp: [15.5, -33], duva: [14, -33.5], gok: [13, -37], hackspett: [11, -31.5], uggla: [18, -35], skata: [14, -29.5], larka: [15, -29], stork: [10.5, -41] }
 
+// Ungefär hur många punkter fågeln flyttar sig när ett mått ändras ett steg, på en 48 punkter stor fågel.
+const SYNS = { vrid: .31, luta: .31, rull: .8, sy: 45, hopp: 1, blund: 8, stor: 5, glad: 99, ly: .6 }
+
 const varv = grader => ((grader + 180) % 360 + 360) % 360 - 180
 const MALL = '<g><path/><path/><path fill="#000"/><path/><path fill="#000"/></g><circle r="4.6" fill="#3E7BFF" stroke="#000" stroke-width="2.4" style="display: none"/>'
 
@@ -52,29 +55,44 @@ export class Fagel {
     // Blicken följer fingret en stund.
     this.peka = e => { const r = el.getBoundingClientRect(), kant = x => max(-1, min(1, x)); if (!r.width) return; this.blick = [kant((e.clientX - r.x - r.width / 2) / 110), kant((r.y + r.height / 2 - e.clientY) / 110)]; this.blickT = this.t }
     addEventListener('pointerdown', this.peka, { passive: true }); addEventListener('pointermove', this.peka, { passive: true })
-    this.syns = new IntersectionObserver(r => { this.borta = !r.at(-1).isIntersecting }); this.syns.observe(el)
-    this.varje = nu => { this.raf = requestAnimationFrame(this.varje); this.tick(nu) }
-    this.tick(performance.now()); this.raf = requestAnimationFrame(this.varje)
+    this.syns = new IntersectionObserver(r => { this.borta = !r.at(-1).isIntersecting; this.vakna() }); this.syns.observe(el)
+    // Skärmens egen takt när något rör sig. En fågel som knappt rör sig ser efter ibland, och en som inte syns gör ingenting.
+    this.varje = nu => {
+      this.raf = 0
+      const rors = this.tick(nu)
+      if (this.borta || this.lugn.matches) return
+      if (rors) this.raf = requestAnimationFrame(this.varje)
+      else this.vilar = setTimeout(() => { this.vilar = 0; this.raf = requestAnimationFrame(this.varje) }, 30)
+    }
+    this.andrad = () => this.vakna(); this.lugn.addEventListener('change', this.andrad)
+    this.tick(performance.now()); this.vakna()
   }
   set(props) {
     const forr = this.props.mood
     Object.assign(this.props, props); this.ritad = false
     if (forr !== this.props.mood) { this.t = 0; this.blickT = -9; this.nu.vrid = varv(this.nu.vrid) }
-    this.matt()
+    this.matt(); this.vakna()
   }
+  vakna() { clearTimeout(this.vilar); this.vilar = 0; this.raf ||= requestAnimationFrame(this.varje) }
   matt() { this.el.setAttribute('width', this.props.size); this.el.setAttribute('height', this.props.size) }
-  destroy() { cancelAnimationFrame(this.raf); this.syns.disconnect(); removeEventListener('pointerdown', this.peka); removeEventListener('pointermove', this.peka) }
+  destroy() { cancelAnimationFrame(this.raf); clearTimeout(this.vilar); this.syns.disconnect(); removeEventListener('pointerdown', this.peka); removeEventListener('pointermove', this.peka); this.lugn.removeEventListener('change', this.andrad) }
   tick(tid) {
-    const { shape, tint, mood, size } = this.props, still = this.lugn.matches, liten = size < 60, gatt = tid - (this.forra ?? tid)
-    // Det som inte syns eller inte rör sig ritas en gång. Små fåglar ritas varannan bild, så att en hel flock inte drar batteri.
-    if (this.ritad && (this.borta || still || (liten && gatt < 28))) { if (this.borta) this.forra = tid; return }
-    this.forra = tid; this.ritad = true
-    const dt = min(.05, gatt / 1000), nu = this.nu, mal = { ...VILA }
+    const { shape, tint, mood, size } = this.props, still = this.lugn.matches, gatt = tid - (this.forra ?? tid)
+    this.forra = tid
+    // Det som inte syns eller inte rör sig ritas en gång.
+    if (this.ritad && (this.borta || still)) return false
+    const dt = min(.1, gatt / 1000), nu = this.nu, mal = { ...VILA }
     if (!still) this.t += dt
     Object.assign(mal, (LAGEN[mood] ?? LAGEN.vila)(still ? .6 : this.t))
     if (this.blick && this.t - this.blickT < 2.5 && (mood === 'vila' || mood === 'notis')) { mal.vrid = 34 * this.blick[0]; mal.luta = 2 - 7 * this.blick[1]; mal.ly = 5 * this.blick[1] }
     const k = still ? 1 : 1 - exp(-dt * 16)
     for (const x in VILA) { const d = x === 'vrid' ? varv(mal[x] - nu[x]) : mal[x] - nu[x]; nu[x] += x === 'glad' ? d : d * (x === 'blund' || x === 'hopp' ? min(1, k * 2.4) : k) }
-    rita(this.el, shape, tint, { ...nu, liten, notis: mood === 'notis' })
+    // En ändring som är mindre än en prick på skärmen behöver inte ritas.
+    let flytt = 0
+    if (this.ritad) for (const x in VILA) flytt += abs(nu[x] - this.ritad[x]) * SYNS[x]
+    if (this.ritad && flytt * size / 48 < .12) return false
+    this.ritad = { ...nu }
+    rita(this.el, shape, tint, { ...nu, liten: size < 60, notis: mood === 'notis' })
+    return true
   }
 }

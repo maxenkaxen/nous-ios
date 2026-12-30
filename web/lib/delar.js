@@ -82,10 +82,9 @@ export class Rain extends Component {
     const { el } = this, sharp = 2, gap = 17, pen = el.getContext('2d')
     const size = () => { el.width = el.offsetWidth * sharp; el.height = el.offsetHeight * sharp }
     size(); this.watch = new ResizeObserver(size); this.watch.observe(el)
-    let from, odd
+    let from
     const draw = now => {
       if (!calm.matches) this.raf = requestAnimationFrame(draw)
-      if ((odd = !odd) && from) return
       from ??= now
       const t = (now - from) / 1000, w = el.width / sharp, h = el.height / sharp, nx = max(1, Math.round(w / gap)), ny = max(1, Math.round(h / gap)), come = calm.matches ? 9 : t * 2.2
       pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, w, h); pen.fillStyle = '#F4F4F4'

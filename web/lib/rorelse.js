@@ -1,6 +1,15 @@
 // Allt som rör sig på samma sätt i hela appen: fjädrar som tar över fingrets fart, knappar som trycks ner och fåglar som flyger.
 export const calm = matchMedia('(prefers-reduced-motion: reduce)')
-const { abs, max, min, sign } = Math
+const { abs, max, min, round, sign } = Math
+
+/** Takten på skärmen, mätt i de första rörelserna. Servern skriver upp den, så att det går att se om telefonen ritar i 120. */
+export const pace = { hz: 0, gaps: [] }
+function time(gap) {
+  if (pace.hz || gap > 40) return
+  if (pace.gaps.push(gap) < 60) return
+  const even = pace.gaps.sort((a, b) => a - b).slice(6, 54)
+  pace.hz = round(1000 * even.length / even.reduce((a, b) => a + b))
+}
 
 /** Ett tal som fjädrar mot sitt mål. `draw` får det nya värdet varje bild. */
 export class Spring {
@@ -15,7 +24,8 @@ export class Spring {
     if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(this.step) }
   }
   step = now => {
-    let left = min(.034, this.last ? (now - this.last) / 1000 : .016)
+    let left = min(.034, this.last ? (now - this.last) / 1000 : .008)
+    if (this.last) time(now - this.last)
     this.last = now
     for (; left > 0; left -= .004) { const h = min(.004, left); this.v += (this.stiff * (this.goal - this.x) - this.damp * this.v) * h; this.x += this.v * h }
     if (this.edge ? this.x >= this.edge : abs(this.v) < 12 && abs(this.goal - this.x) < .4) { const { done } = this; this.set(this.goal); return done?.() }

@@ -1,4 +1,5 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
+import { pace } from './rorelse.js'
 
 /** Namn, vad det betyder, väntetexten och vad servern kallar det. */
 export const MODES = [['Snabb', 'Svarar direkt', 'Tänker', 'snabb'], ['Djup', 'Tänker längre och visar hur', 'Tänker igenom det', 'djup'], ['Rak', 'Kort, ärlig och lite torr', 'Väljer orden', 'rak']]
@@ -69,7 +70,8 @@ let asking = null, timer
 export function refresh() {
   asking ??= (async () => {
     try {
-      const flock = await get('laget')
+      const told = pace.hz && !pace.told, flock = await get('laget' + (told ? '?takt=' + pace.hz : ''))
+      if (told) pace.told = true
       s.flock = { ...EMPTY, ...flock }; s.lost = false; s.paired = true
       for (const { id, chat, by } of s.flock.open) if (!s.runs[chat] && watching(chat)) join(chat, id, by)
       // Svar som blev klara medan appen var stängd ska inte stå kvar i Dynamic Island.

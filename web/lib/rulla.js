@@ -14,7 +14,7 @@ export class Scroll extends Component {
     if (this.raf) return
     let at = this.el.scrollTop, last
     const step = now => {
-      const dt = Math.min(.034, last ? (now - last) / 1000 : .016), left = this.end - at
+      const dt = Math.min(.034, last ? (now - last) / 1000 : .008), left = this.end - at
       last = now; at += left * (1 - Math.exp(-dt * 11)); this.el.scrollTop = at
       this.raf = Math.abs(left) > .7 ? requestAnimationFrame(step) : (this.el.scrollTop = this.end, 0)
     }

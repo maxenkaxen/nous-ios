@@ -19,6 +19,7 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
         // Allt som ska sparas går genom bryggan.
         config.websiteDataStore = .nonPersistent()
         config.dataDetectorTypes = []
+        Rate.free(config.preferences)
         web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: config)
         self.scene = scene
         super.init(nibName: nil, bundle: nil)
@@ -75,6 +76,31 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
         // Bara de egna sidorna får visas här. Länkar öppnas genom bryggan.
         guard let url = action.request.url else { return .cancel }
         return url.scheme == "app" && url.host() == "hugin" ? .allow : .cancel
+    }
+}
+
+/// En webbvy håller sig nära 60 bilder i sekunden, även på skärmar som klarar 120. Här får sidorna följa skärmen i stället.
+/// Inställningen har inget öppet namn. Finns den inte i en ny version av iOS händer ingenting, och då säger provet till.
+@MainActor enum Rate {
+    private static let feature: NSObject? = {
+        let list = NSSelectorFromString("_features")
+        guard WKPreferences.responds(to: list), let all = WKPreferences.perform(list)?.takeUnretainedValue() as? [NSObject] else { return nil }
+        return all.first { $0.value(forKey: "key") as? String == "PreferPageRenderingUpdatesNear60FPSEnabled" }
+    }()
+
+    static func free(_ preferences: WKPreferences) {
+        let name = NSSelectorFromString("_setEnabled:forFeature:")
+        guard let feature, let method = class_getInstanceMethod(WKPreferences.self, name) else { return }
+        typealias Change = @convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void
+        unsafeBitCast(method_getImplementation(method), to: Change.self)(preferences, name, false, feature)
+    }
+
+    /// Nil om inställningen inte finns.
+    static func held(_ preferences: WKPreferences) -> Bool? {
+        let name = NSSelectorFromString("_isEnabledForFeature:")
+        guard let feature, let method = class_getInstanceMethod(WKPreferences.self, name) else { return nil }
+        typealias Look = @convention(c) (AnyObject, Selector, AnyObject) -> Bool
+        return unsafeBitCast(method_getImplementation(method), to: Look.self)(preferences, name, feature)
     }
 }
 

@@ -29,6 +29,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UIUserInterfaceStyle: Dark
+        # Utan den här håller iOS appen vid 60 bilder i sekunden, även på skärmar som klarar 120. Se även Rate i Screen.swift.
+        CADisableMinimumFrameDurationOnPhone: true
         NSSupportsLiveActivities: true
         NSCameraUsageDescription: Så att du kan ta en bild och fråga Hugin om den.
         NSMicrophoneUsageDescription: Så att Hugin hör dig i röstläget.
