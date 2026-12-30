@@ -14,8 +14,8 @@ input, textarea { -webkit-user-select: text; user-select: text; border-radius: 0
 a { color: inherit; }
 input::placeholder, textarea::placeholder { color: #9A9A9A; opacity: 1; }
 .falt textarea::placeholder { white-space: nowrap; }
-main { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
-main::-webkit-scrollbar { display: none; }
+main, .rulla { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+main::-webkit-scrollbar, .rulla::-webkit-scrollbar { display: none; }
 :focus-visible { outline: 2px solid #A9B8FF; outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible { outline: none; }
 

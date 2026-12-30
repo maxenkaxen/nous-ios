@@ -1,6 +1,5 @@
 import { Component, html, createContext } from './preact.js'
-import { Fagel as Bird, nabb } from './fagel.js'
-import { figur } from './figur.js'
+import { Fagel as Bird } from './fagel.js'
 import { IKONER } from './former.js'
 
 /** Fågeln i designen, inuti sidan. Den byter form och läge av sig själv när något ändras. */
@@ -27,9 +26,8 @@ export const Up = icon(20, 20, 2.2, html`<path d="M10 16.5v-13M4.500 9 10 3.5 15
 export const Voice = icon(22, 22, 2, html`<path d="M3 9v4M7 6v10M11 3v16M15 6v10M19 9v4" />`)
 export const Screen = icon(22, 22, 1.7, html`<path d="M2.500 4h17v11.500h-17ZM7.500 19h7M11 15.5V19" />`)
 export const Halt = () => html`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><rect x="5" y="5" width="10" height="10" rx="2.5" /></svg>`
-const HUGIN = figur('korp', { vrid: 34, luta: 4 })
-/** Hugin som märke, stilla. */
-export const Korp = ({ h = 28 }) => html`<svg aria-hidden="true" width=${h * 40 / 35} height=${h} viewBox="-18 -34.500 40 35" style="display: block; flex: none"><path fill="#F4F4F4" d=${HUGIN.kropp} /><path fill=${nabb('korp', '#F4F4F4')} d=${HUGIN.nabb} /><path d=${HUGIN.ogon.join('')} /></svg>`
+export const Edit = ({ s = 20 }) => html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2.500 2.5 0 0 0-2.500 2.5V16A2.500 2.5 0 0 0 6 18.5h9.500A2.500 2.5 0 0 0 18 16v-4" /><path d="m9 13 .5-2.8L16.700 3a1.600 1.6 0 0 1 2.3 2.3l-7.200 7.2L9 13Z" /></svg>`
+export const Picture = ({ s = 19 }) => html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3.5" /><path d="m3.500 14 4-4 3.500 3.5 2-2 3.500 3.5" /><circle cx="12.8" cy="7.3" r="1.2" /></svg>`
 
 export const PAGE = 'position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #000; color: #F4F4F4'
 /** Avståndet ovanför innehållet, som i designen men under telefonens egen kant. */

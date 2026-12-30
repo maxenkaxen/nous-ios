@@ -18,7 +18,7 @@ Max har gett ett designunderlag med färger, mått och texter. Det ska följas e
 
 | Del | Var |
 |---|---|
-| Skärmarna: `chatt`, `flock` (flocken och bottarnas chattar), `nybot`, `rost`, `bild`, `dator` | `web/vyer/` |
+| Skärmarna: `chatt`, `meny`, `flock` (flocken och bottarnas chattar), `nybot`, `rost`, `bild`, `dator` | `web/vyer/` |
 | Det som appen vet, och samtalen med servern | `web/lib/lager.js` |
 | Orden mellan sidorna och appen | `web/lib/brygga.js` och `App/Bridge.swift` |
 | Sidorna och bilderna till webbvyn | `App/Pages.swift` |
