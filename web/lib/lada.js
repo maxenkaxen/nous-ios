@@ -92,6 +92,9 @@ export class Sheet extends Component {
   move = e => {
     const d = this.drag, y = e.touches[0].clientY
     if (!d || (!d.on && Math.abs(y - d.y) < 6)) return
+    // Ryms inte allt går listan att rulla, och arket följer fingret först när den är överst.
+    const list = !d.on && e.target.closest?.('.rulle')
+    if (list && list.scrollHeight > list.clientHeight + 1 && (y < d.y || list.scrollTop > 0)) { this.drag = null; return }
     if (e.cancelable) e.preventDefault()
     if (!d.on) { d.on = true; d.y = y }
     d.trail.add(e.timeStamp, y)

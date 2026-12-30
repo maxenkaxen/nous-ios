@@ -1,11 +1,12 @@
 import { html, useRef, useState } from '../lib/preact.js'
-import { call, post } from '../lib/brygga.js'
-import { Back, Fagel, Field, PAGE, Screen, Steps, Swap, hold, top } from '../lib/delar.js'
+import { call, post, tap } from '../lib/brygga.js'
+import { Back, Fagel, Field, PAGE, Screen, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
 import { lift } from '../lib/rorelse.js'
-import { again, approve, back, botOf, changed, dropBot, dropGroup, go, groupOf, halt, look, moodOf, perch, refresh, s, screenOf, send, trouble } from '../lib/lager.js'
+import { again, approve, back, botOf, changed, dropBot, dropGroup, go, groupOf, halt, look, moodOf, perch, react, refresh, s, screenOf, send, trouble } from '../lib/lager.js'
 import { Bubble, bubbles } from '../lib/text.js'
 import { brief, clock, when } from '../lib/tid.js'
 import { Scroll } from '../lib/rulla.js'
+import { Palette, Smiles, lifted } from '../lib/reaktion.js'
 import { Failed, Sent } from './chatt.js'
 
 const COUNT = ['', 'En sak', 'Två saker', 'Tre saker', 'Fyra saker', 'Fem saker', 'Sex saker', 'Sju saker', 'Åtta saker', 'Nio saker', 'Tio saker', 'Elva saker', 'Tolv saker']
@@ -16,11 +17,9 @@ function Row({ r, group }) {
   const time = r.cards ? 'Väntar på dig' : busy ? 'Jobbar' : r.state === 'behöver' ? 'Behöver dig' : r.state === 'sover' ? 'Sover' : r.at ? brief(r.at) : ''
   const line = run ? (run.typing ? 'Skriver svar' : run.steps.at(-1)?.t ?? 'Tänker') : r.line
   const more = async () => {
-    const own = !group && r.id !== 'hugin', items = [...(group ? [] : [{ text: 'Gör jobbet nu' }]), ...(group || own ? [{ text: `Ta bort ${r.name}`, danger: true }] : [])]
-    const pick = items[await call('meny', { title: r.name, items })]
-    if (!pick) return
-    if (!pick.danger) return post(`bottar/${r.id}/kor`).then(refresh).catch(trouble)
-    ;(group ? dropGroup : dropBot)(r.id).catch(trouble)
+    const drop = { text: `Ta bort ${r.name}`, danger: true, run: () => (group ? dropGroup : dropBot)(r.id).catch(trouble) }
+    const items = group ? [drop] : [{ text: 'Gör jobbet nu', run: () => post(`bottar/${r.id}/kor`).then(refresh).catch(trouble) }, { text: 'Ändra', run: () => go('andra', { bot: r.id }) }, ...(r.id === 'hugin' ? [] : [drop])]
+    items[await call('meny', { title: r.name, items: items.map(({ text, danger }) => ({ text, danger })) })]?.run()
   }
   return html`<button ...${hold(more)} onClick=${e => { if (!e.currentTarget.held) go('bot', { chat: r.id, ...(!group && lift(e.currentTarget) && { lands: true }) }) }} style="width: 100%; height: 76px; display: flex; align-items: center; gap: 14px; padding: 0 10px; background: none; border: 0; color: #F4F4F4; text-align: left">
     ${group ? html`<span aria-hidden="true" style="flex: none; width: 50px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px">${r.members.slice(0, 4).map(id => { const g = look(id); return html`<${Fagel} key=${id} shape=${g.shape} tint=${g.c} mood="vila" size=${24} />` })}</span>`
@@ -62,14 +61,16 @@ function Card({ chat, m, c, group }) {
 <div class=${'kortval' + (c.state === 'väntar' ? '' : ' klart')}><button class="ja" disabled=${c.state !== 'väntar'} onClick=${() => { call('kann', { kind: 'latt' }); approve(chat, m, c) }}><svg aria-hidden="true" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><${Swap} text=${c.state === 'väntar' ? c.yes : 'Godkänt'} /></button><button class="andra" aria-hidden=${c.state !== 'väntar'} disabled=${c.state !== 'väntar'} onClick=${edit}>Ändra</button></div></section>`
 }
 
-function Message({ m, chat, group }) {
+function Message({ m, chat, group, lift }) {
   const who = m.by ? look(m.by) : look(group ? 'hugin' : chat), fresh = m.fresh && Date.now() - m.fresh < 900
-  if (m.role === 'du') return html`<p class=${'text' + (fresh ? ' fran-mig' : '')} style="align-self: flex-end; max-width: 78%; margin: 0; padding: 10px 16px; box-sizing: border-box; background: #333333; border-radius: 22px 22px 6px 22px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px"><${Sent} m=${m} /></p><${Failed} m=${{ ...m, failed: m.failed }} chat=${chat} />`
+  if (m.role === 'du') return html`<p class=${'text' + (fresh ? ' fran-mig' : '')} style=${`align-self: flex-end; max-width: 78%; margin: 0; padding: 10px 16px; box-sizing: border-box; background: #333333; border-radius: 22px 22px 6px 22px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px${m.react ? '; position: relative; margin-bottom: 12px' : ''}`}><${Sent} m=${m} /><${Smiles} m=${m} side="vanster" /></p><${Failed} m=${{ ...m, failed: m.failed }} chat=${chat} />`
   if (m.role === 'byte') return html`<p style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; color: #A6A6A6"><span style="flex: 1; height: 1px; background: #2B2B2B"></span>${m.text}<span style="flex: 1; height: 1px; background: #2B2B2B"></span></p>`
   if (m.role === 'ge') return html`<${By} who=${who}><div class="bubbla" style=${box + '; border-radius: 22px 22px 22px 6px'}><${Sent} m=${m} /></div><//>`
   if (m.role !== 'nous') return null
   const parts = m.text ? bubbles(m.text) : [], inset = group ? '58px' : '4px'
-  const say = parts.map((p, i) => html`<div key=${i} class=${'bubbla' + (fresh ? ' fran-bot' : '')} style=${`${box}; ${group ? '' : 'align-self: flex-start; max-width: 86%; '}border-radius: 22px 22px 22px 6px`}><${Bubble} parts=${p} /></div>`)
+  // Länkar ska inte öppnas när man släpper efter att ha hållit inne.
+  const press = lift ? { ...hold(e => lift(m, e)), onClickCapture: e => { if (e.currentTarget.held) { e.preventDefault(); e.stopPropagation(); e.currentTarget.held = false } } } : {}
+  const say = parts.map((p, i) => { const badge = i === parts.length - 1 && m.react; return html`<div key=${i} ...${press} class=${'bubbla' + (fresh ? ' fran-bot' : '')} style=${`${box}; position: relative; ${group ? '' : 'align-self: flex-start; max-width: 86%; '}border-radius: 22px 22px 22px 6px${badge ? '; margin-bottom: 12px' : ''}`}><${Bubble} parts=${p} />${badge && html`<${Smiles} m=${m} />`}</div>` })
   return html`
 ${m.steps && html`<div style=${`padding-left: ${inset}`}><${Steps} steps=${m.steps} /></div>`}
 ${say.length > 0 && (group ? html`<${By} who=${who} mood=${s.glad === m.by && m === s.threads[chat].at(-1) ? 'klar' : 'vila'}>${say}<//>` : say)}
@@ -79,7 +80,7 @@ ${m.cards?.map(c => html`<${Card} key=${c.id} chat=${chat} m=${m} c=${c} group=$
 }
 
 export function Bot({ chat }) {
-  const group = groupOf(chat), bot = botOf(chat), run = s.runs[chat], thread = s.threads[chat] ?? [], draft = s.drafts[chat] ?? '', field = useRef()
+  const group = groupOf(chat), bot = botOf(chat), run = s.runs[chat], thread = s.threads[chat] ?? [], draft = s.drafts[chat] ?? '', field = useRef(), [held, setHeld] = useState(null)
   const name = (group ?? bot)?.name ?? '', members = group ? group.members : [chat]
   const at = group && /@([a-zåäö]*)$/i.exec(draft)
   const picks = at ? members.map(look).filter(b => b.name.toLowerCase().startsWith(at[1].toLowerCase())) : []
@@ -88,14 +89,15 @@ export function Bot({ chat }) {
   const ready = run?.typing ? run.text.slice(0, Math.max(0, run.text.lastIndexOf('\n\n'))) : ''
   // Behöver boten hjälp på datorn står stegen därifrån kvar, med det den väntar på sist.
   const pc = group ? null : screenOf(chat), stuck = pc?.state === 'behover' && !run && pc.steps?.length > 0 && !thread.at(-1)?.cards
+  const lift = (m, el) => { tap('latt'); setHeld(lifted(m, el)) }
   let last = 0
   return html`<div class="skarm" style=${PAGE}>
-<header style=${`padding-top: ${top(44)}`}><div style="display: flex; align-items: flex-end; justify-content: space-between; margin: 0 16px; border-bottom: 2px solid #F4F4F4"><button aria-label="Tillbaka till flocken" onClick=${back} style="width: 44px; height: 44px; margin: 0 0 8px -8px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Back} /></button><div style="display: flex">${members.map(id => { const b = look(id); return html`<${Fagel} key=${id} shape=${b.shape} tint=${b.c} mood=${perch(id, draft)} size=${72} lands=${!group} />` })}</div><button aria-label="Öppna flockens dator" onClick=${() => go('dator', { bot: chat })} style="width: 44px; height: 44px; margin: 0 -8px 8px 0; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Screen} /></button></div><h1 style="margin: 9px 0 0; font-size: 18px; line-height: 1.2; font-weight: 600; text-align: center">${name}</h1><p style="margin: 1px 0 0; font-size: 14px; line-height: 1.3; color: #A6A6A6; text-align: center">${s.lost ? 'Jag når inte servern' : (group ?? bot)?.role}</p></header>
+<header style=${`padding-top: ${top(44)}`}><div style="display: flex; align-items: flex-end; justify-content: space-between; margin: 0 16px; border-bottom: 2px solid #F4F4F4"><button aria-label="Tillbaka till flocken" onClick=${back} style="width: 44px; height: 44px; margin: 0 0 8px -8px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Back} /></button><div style="display: flex" onClick=${() => { if (!group) go('andra', { bot: chat }) }}>${members.map(id => { const b = look(id); return html`<${Fagel} key=${id} shape=${b.shape} tint=${b.c} mood=${perch(id, draft)} size=${72} lands=${!group} />` })}</div><button aria-label="Öppna flockens dator" onClick=${() => go('dator', { bot: chat })} style="width: 44px; height: 44px; margin: 0 -8px 8px 0; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Screen} /></button></div><h1 style="margin: 9px 0 0; font-size: 18px; line-height: 1.2; font-weight: 600; text-align: center">${group ? name : html`<button aria-label=${name} aria-description="Ändra boten" onClick=${() => go('andra', { bot: chat })} class="namnet">${name}<svg aria-hidden="true" width="8" height="12" viewBox="0 0 10 18" fill="none" stroke="#9A9A9A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3 6 6-6 6" /></svg></button>`}</h1><p style="margin: 1px 0 0; font-size: 14px; line-height: 1.3; color: #A6A6A6; text-align: center">${s.lost ? 'Jag når inte servern' : (group ?? bot)?.role}</p></header>
 <${Scroll} id=${chat} mark=${thread.length + ':' + steps.length + !!run?.typing + ready.length} style="gap: 12px; padding: 14px 16px 14px">
 ${thread.map(m => {
     const line = m.role === 'rutin' || m.at - last > GAP
     last = m.at
-    return html`${line && html`<p key=${m.id + 't'} style="align-self: center; margin: 0; font-size: 14px; color: #9A9A9A">${said(m, when(m.at))}</p>`}<${Message} key=${m.id} m=${stuck && m === thread.at(-1) && m.steps ? { ...m, steps: undefined } : m} chat=${chat} group=${!!group} />`
+    return html`${line && html`<p key=${m.id + 't'} style="align-self: center; margin: 0; font-size: 14px; color: #9A9A9A">${said(m, when(m.at))}</p>`}<${Message} key=${m.id} m=${stuck && m === thread.at(-1) && m.steps ? { ...m, steps: undefined } : m} chat=${chat} group=${!!group} lift=${lift} />`
   })}
 ${steps.length > 0 && html`<div role="status" style=${group ? 'padding-left: 58px' : 'padding-left: 4px'}><${Steps} steps=${steps} run=${!run.typing} /></div>`}
 ${ready && html`<${Message} key="skriver" m=${{ id: 'skriver', role: 'nous', by: run.by, text: ready }} chat=${chat} group=${!!group} />`}
@@ -106,5 +108,6 @@ ${pc && !run?.typing && html`<button onClick=${() => go('dator', { bot: chat })}
 <div class="bas"><${Trouble} />
 ${picks.length > 0 && html`<div role="group" aria-label="Välj en bot" style="display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px">${picks.map(k => html`<button key=${k.id} onPointerDown=${e => e.preventDefault()} onClick=${() => { s.drafts[chat] = draft.replace(/@[a-zåäö]*$/i, '@' + k.name + ' '); changed(); field.current?.focus() }} style="height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; background: #262626; border: 0; border-radius: 22px; color: #F4F4F4; font-size: 15px"><${Fagel} shape=${k.shape} tint=${k.c} mood="vila" size=${26} />${k.name}</button>`)}</div>`}
 <${Field} label="Skriv ett meddelande" value=${draft} focus=${field} input=${v => { s.drafts[chat] = v; changed() }} submit=${text => send(chat, text)} talk=${() => go('rost', { chat })} stop=${run && !run.halted ? () => halt(chat) : null} /></div>
+<${Shown} when=${!!held} ms=${200}>${gone => html`<${Palette} at=${held} gone=${gone} close=${() => setHeld(null)} pick=${(m, e) => react(chat, m, e)} />`}<//>
 </div>`
 }

@@ -68,9 +68,10 @@ export function move({ h = 0, ms = 0, kurva, sedan }) {
   all.forEach((x, i) => { const start = later ? top(x.mark) : end[i]; x.a = seen[i] - start; x.b = end[i] - start })
   const go = all.filter(x => abs(x.a) > .5 || abs(x.b) > .5)
   if (!go.length) { if (later) lay(h); return }
-  // Beskedet kommer några millisekunder efter att tangentbordet har börjat. Fältet hinner ikapp mjukt i stället för att hoppa.
-  const curve = read(kurva), late = max(0, min(120, sedan ? Date.now() - sedan : 0)), length = max(90, ms - late), missed = curve(late / ms)
-  const step = t => curve((late + t) / ms) - missed * max(0, 1 - t / 90) ** 2
+  // Beskedet kommer några millisekunder efter att tangentbordet har börjat. Fältet hinner ikapp mjukt i stället för att hoppa,
+  // och är beskedet riktigt sent får det hellre komma fram strax efter.
+  const curve = read(kurva), late = max(0, min(50, sedan ? Date.now() - sedan : 0)), length = max(90, ms - late), missed = curve(late / ms)
+  const step = t => curve((late + t) / ms) - missed * max(0, 1 - t / 120) ** 2
   const n = ceil(length / 8), steps = Array.from({ length: n + 1 }, (_, i) => i === n ? 1 : step(length * i / n))
   const over = () => { if (moving !== now) return; halt(); if (later) lay(h) }
   const now = moving = { all: go, length, step, timer: setTimeout(over, length + 150) }

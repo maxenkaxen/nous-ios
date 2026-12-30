@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 enum Demo {
     static let scene = UserDefaults.standard.string(forKey: "demo")
-    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "dator", "dator.du", "dator.klar"]
+    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "andra", "gok.val", "dator", "dator.du", "dator.klar"]
     private static let folder = URL.documentsDirectory
 
     private static func note(_ file: String, _ text: String) { try? Data(text.utf8).write(to: folder.appending(path: file)) }

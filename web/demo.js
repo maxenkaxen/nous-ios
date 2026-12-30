@@ -6,7 +6,7 @@ const bots = () => [
   B('hugin', 'Hugin', 'Samordnar flocken', 'korp', '#F4F4F4', 'vaken', 'Kassan är lagad. Resten rullar.', today(9, 12)),
   B('duva', 'Duvan', 'Sköter mejlen', 'duva', '#A9B8FF', 'väntar', 'Får jag skicka svaret till Karin?', today(9, 10), { cards: 1 }),
   B('hack', 'Hackspetten', 'Hittar buggar', 'hackspett', '#FF7A66', 'jobbar', 'Testar språkbyte på Android', today(8, 55)),
-  B('gok', 'Göken', 'Håller tiden', 'gok', '#FFC65C', 'nytt', 'Tandläkaren är flyttad till torsdag', today(8, 40), { unread: true }),
+  B('gok', 'Göken', 'Håller tiden', 'gok', '#FFC65C', 'nytt', 'Tandläkaren är flyttad till torsdag', today(8, 40), { unread: true, days: [1, 2, 3, 4, 5], times: ['07.30', '20.00'], drive: 2 }),
   B('uggla', 'Ugglan', 'Läser på om natten', 'uggla', '#C9A6FF', 'sover', 'Rapporten om värmepumpar är klar', today(6, 0)),
   B('skata', 'Skatan', 'Samlar kvitton', 'skata', '#7FE0B4', 'behöver', 'Butiken vill ha en kod', today(9, 10))
 ]
@@ -18,7 +18,7 @@ const threads = () => ({
   hugin: [du(today(9, 12), 'Hur går det för flocken?'), nous(today(9, 12), 'hugin', 'Kassan är lagad. Duvan väntar på ditt ja, både där och för ett mejl till Karin.\n\nSkatan behöver en kod från dig. Resten är tyst, på det bra sättet.')],
   duva: [du(today(9, 8), 'Svara på kundmejlen, men fråga mig innan du skickar.'), nous(today(9, 8), 'duva', 'Bara ett mejl behöver ett riktigt svar. Resten är nyhetsbrev.', { steps: [['mejl', 'Läste 14 mejl'], ['lamna', 'Gav en faktura till Skatan'], ['penna', 'Skrev ett svar']], cards: card('Svar till Karin på Exempelbygg', 'Hej Karin! Leveransen kommer på torsdag före lunch. Hör av dig om en annan dag passar bättre.', 'Skicka') })],
   hack: [du(today(8, 55), 'Appen kraschar när man byter språk. Ta reda på varför.'), nous(today(8, 55), 'hack', 'Det händer bara på finska. Jag testar en lösning nu, du kan titta på.')],
-  gok: [du(today(8, 40), 'Tandläkaren krockar med styrelsemötet.'), nous(today(8, 40), 'gok', 'Klart. Jag la in en halvtimme extra före, för du går aldrig hemifrån i tid.', { steps: [['webb', 'Hittade en ledig tid'], ['kalender', 'Bokade om till torsdag 8.30']] })],
+  gok: [{ ...du(today(8, 40), 'Tandläkaren krockar med styrelsemötet.'), react: [{ by: 'gok', e: '👍' }] }, nous(today(8, 40), 'gok', 'Klart. Jag la in en halvtimme extra före, för du går aldrig hemifrån i tid.', { steps: [['webb', 'Hittade en ledig tid'], ['kalender', 'Bokade om till torsdag 8.30']], react: [{ by: null, e: '❤️' }] })],
   uggla: [du(today(22, 15) - DAY, 'Jämför värmepumpar till ett hus från 1972. Ta natten på dig.'), nous(today(22, 15) - DAY, 'uggla', 'Tre modeller passar huset och en av dem är märkbart tystare. Vill du ha hela rapporten eller bara mitt val?', { steps: [['webb', 'Läste 41 sidor'], ['penna', 'Skrev en rapport']] })],
   skata: [du(today(9, 10), 'Lägg in kvittona från november.'), nous(today(9, 10), 'skata', '31 kvitton är inlagda. Två saknar moms, så jag hämtar den från butiken.')],
   kassan: [du(today(9, 5), 'Kunderna klagar på kassan. Laga den och svara dem.'), nous(today(9, 5), 'hugin', 'Hackspetten tar felet. Duvan skriver svaren men väntar tills det är lagat.'), { id: id(), role: 'byte', by: 'hack', at: today(9, 5), text: 'Hackspetten tar över' },
@@ -32,6 +32,7 @@ const QA = [
 ]
 const VOICE = 'Tänk dig en virvel i badkaret, fast i själva rymden. Kommer du för nära hinner ingenting simma därifrån. Inte ens ljuset.'
 const wait = ms => new Promise(done => setTimeout(done, ms))
+const JOB = 'Du håller tiden. Du påminner, håller reda på vad som händer när och säger till när något krockar.\n- Titta på de närmaste dagarna varje morgon.\n- Räkna ut när det är dags att gå, med lite marginal.\n- Säg till dagen före om något behöver förberedas.\n- Fråga hellre en gång för mycket än att gissa en tid.'
 
 /** Sidan i datorn, ritad som i designen. */
 function page(state) {
@@ -54,12 +55,14 @@ export function demo(scen, tell) {
     dator: () => { const inside = pc === 'kor' || pc === 'klar'; return { version, bot: 'skata', chat: 'skata', state: pc, task: 'hämtar moms till två kvitton', address: 'butiken.example/' + (inside ? 'mina-kop' : 'logga-in'), title: 'Butiken', w: 358, h: 661, nr: version, bild: page(pc), fields: pc === 'du' ? [{ x: .067, y: .166, w: .866, h: .079, keys: 'numeric', fill: 'one-time-code', name: 'Kod' }] : [], others: [{ bot: 'hack', task: 'testar finska', state: 'kor' }],
       steps: [['webb', 'Öppnade butikens sida'], ['nyckel', inside ? 'Loggade in med din kod' : pc === 'du' ? 'Du loggar in' : 'Väntar på en kod från dig'], ...(inside ? [['penna', pc === 'klar' ? 'La in momsen på båda kvittona' : 'Hämtar momsen']] : [])] } }
   }
-  async function http({ way, path }) {
+  async function http({ way, path, body }) {
     const [what, one, two] = path.split('?')[0].split('/')
     if (what === 'chattar') { const i = /^q(\d)$/.exec(one)?.[1]; return i ? [du(today(8, 0), QA[i][0]), nous(today(8, 0), undefined, QA[i][1])] : talk[one] ?? [] }
     if (what === 'dator' && way === 'POST') { pc = two === 'ta' ? 'du' : 'kor'; version++; if (pc === 'kor') setTimeout(() => { pc = 'klar'; version++ }, 7600); return answers.dator() }
     if (what === 'dator') { if (path.includes('efter=' + version)) await wait(1000); return answers.dator() }
-    if (what === 'bottar' && way === 'POST') { await wait(400); return {} }
+    if (what === 'bottar' && way === 'POST') { await wait(400); return Object.assign(flock.find(b => b.id === one) ?? {}, JSON.parse(body ?? '{}')) }
+    if (what === 'bottar') return { ...flock.find(b => b.id === one), job: JOB, memory: [{ id: 1, text: 'Går aldrig hemifrån i tid', at: today(8, 0) }, { id: 2, text: 'Tar bussen till jobbet på tisdagar', at: today(8, 0) }], wakes: [] }
+    if (what === 'reaktioner') return { react: [{ by: null, e: JSON.parse(body).emoji }] }
     if (what === 'kort') return { svar: nous(Date.now(), 'duva', 'Skickat. Jag säger till när Karin svarar.') }
     return answers[what]?.() ?? { ok: true }
   }
@@ -76,7 +79,7 @@ export function demo(scen, tell) {
     return { status: 200, text: '' }
   }
   const scenes = {
-    chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], rost: ['rost'], dator: ['dator'],
+    chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], andra: ['andra', { bot: 'gok' }], rost: ['rost'], dator: ['dator'],
     ...Object.fromEntries(['hugin', 'duva', 'hack', 'gok', 'uggla', 'skata', 'kassan'].map(chat => [chat, ['bot', { chat }]]))
   }
   setTimeout(async () => {
@@ -89,6 +92,7 @@ export function demo(scen, tell) {
     if (where === 'dator' && extra) { pc = extra; version++ }
     if (where === 'rost') { tell('hor', { text: 'Förklara svarta hål som om jag vore tolv.', slut: true }) }
     if (extra === 'paus') setTimeout(() => press('Pausa'), 2500)
+    if (extra === 'val') document.querySelector('.bubbla').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     if (extra === 'at') { s.drafts.kassan = '@'; changed() }
     if (extra === 'skriv') { s.drafts[where === 'chatt' ? 'ny' : where] = 'Kan du titta på det här'; changed() }
   }, 60)

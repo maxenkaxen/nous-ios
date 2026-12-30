@@ -22,6 +22,12 @@ final class PagesTests: XCTestCase {
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "CADisableMinimumFrameDurationOnPhone") as? Bool, true)
     }
 
+    /// Var på vägen fältet ska vara efter så många sekunder.
+    private func wanted(_ motion: Motion, _ seconds: Double) -> Double {
+        let i = max(0, min(60, seconds / motion.seconds * 60)), n = min(59, Int(i))
+        return motion.steps[n] + (motion.steps[n + 1] - motion.steps[n]) * (i - Double(n))
+    }
+
     /// Fältet ska röra sig som tangentbordet. Kurvan jämförs med en vy som iOS själv flyttar.
     @MainActor func testTheCurveIsTheSameAsTheKeyboards() async throws {
         let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)), view = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
@@ -43,8 +49,10 @@ final class PagesTests: XCTestCase {
                 guard let move = view.layer.animationKeys()?.compactMap({ view.layer.animation(forKey: $0) }).first, move.beginTime > 0 else { continue }
                 let before = view.layer.convertTime(CACurrentMediaTime(), from: nil), x = view.layer.presentation()?.position.x ?? 0, after = view.layer.convertTime(CACurrentMediaTime(), from: nil)
                 guard after - before < 0.004, x > 0 else { continue }
-                let i = min(60, (before - move.beginTime) / motion.seconds * 60), n = max(0, min(59, Int(i))), wanted = motion.steps[n] + (motion.steps[n + 1] - motion.steps[n]) * (i - Double(n))
-                XCTAssertEqual(x / 100, wanted, accuracy: 0.05, "kurva \(curve) efter \(before - move.beginTime) s, \(type(of: move))")
+                // Det som syns kan vara en bildruta gammalt.
+                let t = before - move.beginTime
+                XCTAssertGreaterThan(x / 100, wanted(motion, t - 0.03) - 0.02, "kurva \(curve) efter \(t) s, \(type(of: move))")
+                XCTAssertLessThan(x / 100, wanted(motion, t + 0.01) + 0.02, "kurva \(curve) efter \(t) s, \(type(of: move))")
                 seen += 1
             }
             XCTAssertGreaterThan(seen, 5, "kurva \(curve)")

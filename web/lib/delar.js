@@ -96,7 +96,8 @@ export class Act extends Component {
   }
 }
 
-export const PAGE = 'position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #000; color: #F4F4F4'
+/** Skärmen går inte att rulla på något sätt, inte ens när ett fält långt ner får fokus. */
+export const PAGE = 'position: absolute; inset: 0; box-sizing: border-box; overflow: clip; display: flex; flex-direction: column; background: #000; color: #F4F4F4'
 /** Avståndet ovanför innehållet, som i designen men under telefonens egen kant. */
 export const top = px => `calc(${px}px + var(--topp))`
 
@@ -124,8 +125,8 @@ export function Field({ label, value, input, submit, talk, stop, focus }) {
 let held, touched = null
 const release = () => { clearTimeout(held); touched = null }
 export const hold = run => ({
-  onTouchStart: e => { const el = e.currentTarget; release(); touched = [e.touches[0].clientX, e.touches[0].clientY]; el.held = false; held = setTimeout(() => { el.held = true; run() }, 480) },
+  onTouchStart: e => { const el = e.currentTarget; release(); touched = [e.touches[0].clientX, e.touches[0].clientY]; el.held = false; held = setTimeout(() => { el.held = true; run(el) }, 480) },
   onTouchMove: e => { if (touched && Math.hypot(e.touches[0].clientX - touched[0], e.touches[0].clientY - touched[1]) > 10) release() },
   onTouchEnd: release, onTouchCancel: release,
-  onContextMenu: e => { e.preventDefault(); release(); run() }
+  onContextMenu: e => { e.preventDefault(); release(); run(e.currentTarget) }
 })

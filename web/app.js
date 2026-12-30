@@ -6,6 +6,7 @@ import { Spring, Trail, calm, heading, pressing, scrollsAside } from './lib/rore
 import { Chat } from './vyer/chatt.js'
 import { Bot, Flock } from './vyer/flock.js'
 import { NyBot } from './vyer/nybot.js'
+import { Andra } from './vyer/andra.js'
 import { Rost } from './vyer/rost.js'
 import { Dator } from './vyer/dator.js'
 
@@ -17,7 +18,7 @@ const Koppla = () => html`<div class="skarm" style=${PAGE}>
 <p role="status" style="margin: 10px 0 0; font-size: 17px; line-height: 1.45; color: #A6A6A6; text-align: center">${s.trouble || 'Telefonen behöver kopplas ihop med din server en gång. Öppna länken du får som notis, så är det klart.'}</p>
 </main></div>`
 
-const VIEWS = { chatt: Chat, flock: Flock, bot: Bot, nybot: NyBot, rost: Rost, dator: Dator, koppla: Koppla }
+const VIEWS = { chatt: Chat, flock: Flock, bot: Bot, nybot: NyBot, andra: Andra, rost: Rost, dator: Dator, koppla: Koppla }
 
 /** Hur två skärmar byter plats. Samtalet kommer underifrån, en bot tonar fram runt sin fågel och resten glider åt sidan. */
 const kind = (way, over) => over.name === 'rost' ? ['djup', 'lyft'] : way === 'fram' && over.lands ? ['tonad', 'ton'] : ['under', 'sida']

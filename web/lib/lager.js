@@ -172,11 +172,13 @@ async function follow(chat, body, { by, main, joined = false }) {
   }
   if (!over || !mine()) return
   delete s.runs[chat]
+  if (over.reaktion) mark(chat, over.reaktion.id, over.reaktion.react)
   over.svar.fresh = Date.now()
   if (run.took) s.took[over.svar.id] = run.took
   // Svaret är samma ruta på skärmen före och efter att det blev klart.
   s.same[over.svar.id] = 'svar' + run.id
-  s.threads[chat] = [...(s.threads[chat] ?? []).filter(m => m.id !== over.svar.id), over.svar]
+  // Ibland svarar boten bara med en emoji, eller låter bli att störa.
+  if (!over.tyst) s.threads[chat] = [...(s.threads[chat] ?? []).filter(m => m.id !== over.svar.id), over.svar]
   s.lost = false
   if (over.next) {
     s.threads[chat].push({ id: over.next + '-byte', role: 'byte', text: look(over.by).name + ' tar över', by: over.by, at: Date.now() })
@@ -197,6 +199,17 @@ function failed(chat, body, why) {
   call('klar', { chat })
   if (why) s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === (body.redo ?? body.id) ? { ...m, failed: why, body } : m)
   changed()
+}
+const mark = (chat, id, react) => { s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === id && JSON.stringify(m.react ?? []) !== JSON.stringify(react ?? []) ? { ...m, react: react?.length ? react : undefined, popped: Date.now() } : m); changed() }
+/** Sätter en emoji på det en bot har skrivit. Samma emoji en gång till tar bort den. Var det svaret på en fråga börjar boten jobba. */
+export async function react(chat, m, emoji) {
+  const before = m.react ?? [], to = before.find(r => !r.by)?.e === emoji ? null : emoji
+  mark(chat, m.id, [...before.filter(r => r.by), ...(to ? [{ by: null, e: to }] : [])])
+  try {
+    const { react, ask, by } = await post('reaktioner/' + m.id, { emoji: to })
+    mark(chat, m.id, react); keep()
+    if (ask) join(chat, ask, by)
+  } catch (error) { mark(chat, m.id, before); trouble(error) }
 }
 let calm
 function beGlad(id) { s.glad = id; clearTimeout(calm); calm = setTimeout(() => { s.glad = null; changed() }, 2600) }
@@ -240,7 +253,7 @@ export function keep() {
     const threads = {}
     let size = 0
     for (const [chat, rows] of Object.entries(s.threads).sort((a, b) => (b[1].at(-1)?.at ?? 0) - (a[1].at(-1)?.at ?? 0))) {
-      const text = JSON.stringify(rows.slice(-80).map(({ shown, body, fresh, ...m }) => m))
+      const text = JSON.stringify(rows.slice(-80).map(({ shown, body, fresh, popped, ...m }) => m))
       if ((size += text.length) > 3_000_000) break
       threads[chat] = JSON.parse(text)
     }
