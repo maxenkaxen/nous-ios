@@ -64,6 +64,7 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 @keyframes ny { from { transform: translateY(12px); opacity: 0; } }
 .rad > * { animation: ny .46s var(--glid) backwards; }
 .rad > :nth-child(2) { animation-delay: .045s; } .rad > :nth-child(3) { animation-delay: .09s; } .rad > :nth-child(4) { animation-delay: .135s; } .rad > :nth-child(5) { animation-delay: .18s; } .rad > :nth-child(6) { animation-delay: .225s; } .rad > :nth-child(n+7) { animation-delay: .27s; }
+.rad.sist > * { animation-delay: .32s; }
 .nya > li { animation: ny .42s var(--glid); }
 .popp { animation: popp .42s var(--studs); }
 @keyframes popp { from { transform: scale(.4); opacity: 0; } }
@@ -91,6 +92,7 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 @keyframes glans { 0% { background-position: 100% 0; } 80%, 100% { background-position: 0% 0; } }
 .vinkel { flex: none; transition: transform .42s var(--studs), opacity .2s, margin .2s; }
 .jobb .vinkel { margin: 1px 0 0 8px; }
+.jobb .vinkel:not(.borta) { transition: transform .42s var(--studs), opacity .25s .22s; }
 .vinkel.borta { opacity: 0; }
 .vinkel.ner-at { transform: rotate(90deg); }
 .vinkel.upp-at { transform: rotate(180deg); }

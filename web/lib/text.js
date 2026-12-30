@@ -6,10 +6,16 @@ const LINK = /^https?:\/\/[^\s]+$/
 const open = url => event => { event.preventDefault(); call('oppna', { url }) }
 
 const INLINE = /(`+)([\s\S]+?)\1|\*\*([\s\S]+?)\*\*|__([^_]+?)__|(?<![\w*])\*([^*\n]+?)\*(?![\w*])|(?<![\w_])_([^_\n]+?)_(?![\w_])|~~([^~]+?)~~|\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,:;!?"'”])/g
-/** Medan svaret skrivs är varje ord en egen del som tonar in. `live` minns hur många som redan syns. */
+/** Medan svaret skrivs är varje ord en egen del som tonar in, alltid efter ordet före. `live` minns när orden kom. */
+function due(live, n) {
+  if (live.late[n] !== undefined) return live.late[n]
+  const now = performance.now(), before = live.at ?? 0
+  live.at = Math.max(now, before + (before - now > 300 ? 5 : 20))
+  return live.late[n] = Math.round(live.at - now)
+}
 function words(text, live) {
   if (!live) return [text]
-  return text.split(/(\s+)/).filter(Boolean).map(w => /^\s/.test(w) ? w : html`<span class="ord" style=${`animation-delay: ${live.late[live.count] ??= Math.min(260, Math.max(0, live.count - live.base) * 24)}ms`}>${(live.count++, w)}</span>`)
+  return text.split(/(\s+)/).filter(Boolean).map(w => /^\s/.test(w) ? w : html`<span class="ord" style=${`animation-delay: ${due(live, live.count)}ms`}>${(live.count++, w)}</span>`)
 }
 export function inline(text, live) {
   const out = []
@@ -108,7 +114,7 @@ export function tidy(text) {
 }
 /** Löptext utan bubbla, som i den vanliga chatten. */
 export function Text({ text, gap = 12, live }) {
-  if (live) { live.base = live.count ?? 0; live.count = 0 }
+  if (live) live.count = 0
   return html`<div class="text" style=${`display: flex; flex-direction: column; gap: ${gap}px`}>${blocks(text).map(b => draw(b, live))}</div>`
 }
 /** Styckena i ett botsvar, ett per bubbla. Blir det många samlas resten i den sista. */
