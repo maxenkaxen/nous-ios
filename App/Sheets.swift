@@ -43,7 +43,10 @@ final class Sheets: NSObject {
         for (n, item) in items.enumerated() { sheet.addAction(UIAlertAction(title: item.text, style: item.danger ? .destructive : .default) { _ in self.finish(n) }) }
         sheet.addAction(UIAlertAction(title: "Avbryt", style: .cancel) { _ in self.finish(nil) })
         // iOS 26 vill veta var bladet hör hemma.
-        if let view = screen()?.view { (sheet.popoverPresentationController?.sourceView, sheet.popoverPresentationController?.sourceRect) = (view, CGRect(x: view.bounds.midX, y: view.bounds.maxY - 90, width: 1, height: 1)) }
+        if let view = screen()?.view, let place = sheet.popoverPresentationController {
+            place.sourceView = view
+            place.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 90, width: 1, height: 1)
+        }
         return await show(sheet) as? Int
     }
 

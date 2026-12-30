@@ -45,7 +45,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = .dark
         window.backgroundColor = .black
-        window.rootViewController = Screen()
+        window.rootViewController = Screen(scene: Demo.scene)
         window.makeKeyAndVisible()
         self.window = window
         Demo.run()

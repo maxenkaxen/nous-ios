@@ -1,5 +1,5 @@
 import AVFoundation
-import Speech
+@preconcurrency import Speech
 import UIKit
 
 /// Samtalet: örat hör en replik i taget, och munnen säger svaret mening för mening. Sidan bestämmer vems tur det är.

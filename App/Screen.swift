@@ -12,14 +12,14 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
-    init(scene: String? = Demo.scene) {
+    init(scene: String?) {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(Pages(), forURLScheme: "app")
         config.userContentController.addScriptMessageHandler(Bridge.shared, contentWorld: .page, name: "hugin")
         // Allt som ska sparas går genom bryggan.
         config.websiteDataStore = .nonPersistent()
         config.dataDetectorTypes = []
-        web = WKWebView(frame: UIScreen.main.bounds, configuration: config)
+        web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: config)
         self.scene = scene
         super.init(nibName: nil, bundle: nil)
         Bridge.shared.screen = self
