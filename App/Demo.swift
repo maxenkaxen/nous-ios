@@ -18,7 +18,7 @@ enum Demo {
             let began = Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: "start"))
             await drawn()
             note("start.txt", began.timeIntervalSince1970 > 0 ? "\(Int(Date().timeIntervalSince(began))) s" : "klar")
-            if scene == "on" { return await island() }
+            if scene.hasPrefix("on") { return await island(keep: scene == "on.chatt" ? "Chatt" : "Skatan") }
             guard UserDefaults.standard.bool(forKey: "rundtur") else { return }
             for next in scenes {
                 Bridge.shared.screen?.scene = next
@@ -40,17 +40,19 @@ enum Demo {
         }
     }
 
-    /// Provar ön och skriver ner om iOS kunde rita den. Den sista står kvar för bilden.
-    private static func island() async {
+    /// Provar ön och skriver ner om iOS kunde rita den. `keep` står kvar för bilden.
+    private static func island(keep: String) async {
         // Ett arbete får bara startas när appen är framme.
         while UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(200)) }
         var lines: [String] = []
-        for (title, figure, color, doing) in [("Chatt", Swarm.name, "#F4F4F4", "Tänker"), ("Skatan", "skata", "#7FE0B4", "Öppnar butikens sida")] {
+        for old in Activity<HuginActivity>.activities { await old.end(nil, dismissalPolicy: .immediate) }
+        let works = [("Chatt", Swarm.name, "#F4F4F4", "Tänker"), ("Skatan", "skata", "#7FE0B4", "Öppnar butikens sida")]
+        for (title, figure, color, doing) in works.filter({ $0.0 != keep }) + works.filter({ $0.0 == keep }) {
             do {
                 let live = try Activity.request(attributes: HuginActivity(chat: "skata", title: title, figure: figure, color: color, since: .now), content: ActivityContent(state: .init(doing: doing), staleDate: nil))
                 try? await Task.sleep(for: .seconds(5))
                 lines.append("ön, \(title): \(live.activityState)")
-                if figure == Swarm.name { await live.end(nil, dismissalPolicy: .immediate) }
+                if title != keep { await live.end(nil, dismissalPolicy: .immediate) }
             } catch { lines.append("ön, \(title): \(error)") }
         }
         note("on.txt", lines.joined(separator: "\n"))

@@ -73,18 +73,23 @@ final class TouchTests: XCTestCase {
     }
 
     /// Går till hemskärmen medan Skatan jobbar och tar bilder av Dynamic Island, liten och stor.
-    @MainActor func testTheIslandShowsTheWork() throws {
-        let app = start("on"), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    @MainActor func testTheIslandShowsTheWork() throws { try island("on", "Skatan", photos: "on") }
+
+    /// En vanlig chatt har ingen fågel, så där ska ön visa prickarna.
+    @MainActor func testTheIslandShowsTheDots() throws { try island("on.chatt", "Chatt", photos: "on-prickar") }
+
+    @MainActor private func island(_ scene: String, _ title: String, photos: String) throws {
+        let app = start(scene), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90))
-        // Provläget provar ön två gånger, och den sista står kvar.
+        // Provläget provar ön två gånger, och bara den ena står kvar.
         sleep(14)
         XCUIDevice.shared.press(.home)
         sleep(3)
-        try photo("on-hem")
+        try photo("\(photos)-hem")
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
         sleep(2)
-        try photo("on-stor")
-        let seen = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Skatan' OR label CONTAINS 'butikens'")).allElementsBoundByIndex
+        try photo("\(photos)-stor")
+        let seen = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).allElementsBoundByIndex
         XCTAssertFalse(seen.isEmpty, "ön syns inte på hemskärmen")
     }
 
