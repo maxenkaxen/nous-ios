@@ -199,10 +199,14 @@ final class Ear {
 
     /// Varför det inte går att lyssna, eller nil. Frågar om lov första gången.
     static func problem() async -> String? {
-        let speech: Bool = await withCheckedContinuation { done in SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0 == .authorized) } }
-        guard speech, await AVAudioApplication.requestRecordPermission() else { return "Jag får inte lyssna. Slå på mikrofon och taligenkänning för Hugin i Inställningar." }
+        guard await allowed(), await AVAudioApplication.requestRecordPermission() else { return "Jag får inte lyssna. Slå på mikrofon och taligenkänning för Hugin i Inställningar." }
         guard let recognizer, recognizer.isAvailable else { return "Taligenkänningen svarar inte just nu. Kolla nätet, eller skriv i stället." }
         return nil
+    }
+
+    /// Svaret kommer på en egen tråd, så det här får inte höra till huvudtråden.
+    nonisolated private static func allowed() async -> Bool {
+        await withCheckedContinuation { done in SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0 == .authorized) } }
     }
 
     func start() async throws {

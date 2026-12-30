@@ -34,6 +34,19 @@ final class VoiceTests: XCTestCase {
         XCTAssertNil(Mouth.look("Saga", among: []).voice)
     }
 
+    /// Säger två meningar på riktigt. Sidan får veta när varje mening börjar och slutar, i rätt ordning.
+    @MainActor func testSentencesAreSpokenInOrder() async throws {
+        var heard: [String] = []
+        let voice = Voice { what, data in if what != "niva" { heard.append(what + " " + (data["id"] as? String ?? "?")) } }
+        _ = await voice.answer("sag", id: "ett", text: "Hej.", voice: "Saga")
+        _ = await voice.answer("sag", id: "två", text: "Hej då.", voice: "Brage")
+        for _ in 0..<250 where heard.count < 4 { try await Task.sleep(for: .milliseconds(100)) }
+        _ = await voice.answer("sluta", id: "", text: "", voice: nil)
+        // En Mac utan ljud säger ingenting alls. Då går det inte att prova här.
+        try XCTSkipIf(heard.isEmpty, "simulatorn har inget ljud")
+        XCTAssertEqual(heard, ["sager ett", "sagt ett", "sager två", "sagt två"])
+    }
+
     func testMailLink() {
         let link = Sheets.mailLink(to: ["kim@example.com"], subject: "Hej & hå", body: "Rad ett\nRad två")
         XCTAssertEqual(link?.absoluteString, "mailto:kim@example.com?subject=Hej%20%26%20h%C3%A5&body=Rad%20ett%0ARad%20tv%C3%A5")

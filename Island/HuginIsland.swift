@@ -70,7 +70,7 @@ private struct Elapsed: View {
 
     var body: some View {
         Text(timerInterval: since...since.addingTimeInterval(7200), countsDown: false)
-            .font(Look.font(14)).monospacedDigit().foregroundStyle(Look.muted)
+            .font(Look.font(14)).foregroundStyle(Look.muted)
             .multilineTextAlignment(.trailing)
             .frame(width: 60, alignment: .trailing)
     }
@@ -87,7 +87,7 @@ private struct Perched: View {
         GeometryReader { area in
             let size = min(area.size.width, area.size.height)
             Group {
-                if busy, !dimmed, !calm, Blink.works { Flipbook(count: 8, since: work.since, size: size) { bird(sin(Double($0) / 8 * 2 * .pi)) } } else { bird(0) }
+                if busy, !dimmed, !calm, Blink.works { Flipbook(count: 16, since: work.since, size: size) { bird(sin(Double($0) / 16 * 2 * .pi)) } } else { bird(0) }
             }
             .frame(width: size, height: size)
             .frame(width: area.size.width, height: area.size.height)
@@ -96,7 +96,7 @@ private struct Perched: View {
         .accessibilityHidden(true)
     }
 
-    private func bird(_ nod: Double) -> some View { Bird(name: work.figure).fill(style: FillStyle(eoFill: true)).rotationEffect(.degrees(nod * 7), anchor: UnitPoint(x: 0.4, y: 0.95)) }
+    private func bird(_ nod: Double) -> some View { Bird(name: work.figure).fill(style: FillStyle(eoFill: true)).rotationEffect(.degrees(nod * 5), anchor: UnitPoint(x: 0.4, y: 0.95)) }
 }
 
 /// Bilderna i tur och ordning, ett varv på två sekunder. Ön får inte rita fritt, så varje steg är en egen bild.

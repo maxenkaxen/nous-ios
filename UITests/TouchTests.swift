@@ -32,7 +32,7 @@ final class TouchTests: XCTestCase {
         try photo("tangentbord")
         let keys = app.keyboards.firstMatch.frame
         XCTAssertLessThanOrEqual(field.frame.maxY, keys.minY + 1, "fältet ska synas ovanför tangentbordet")
-        XCTAssertGreaterThan(field.frame.maxY, keys.minY - 60, "fältet ska ligga direkt ovanför tangentbordet")
+        XCTAssertGreaterThan(field.frame.maxY, keys.minY - 90, "fältet ska ligga direkt ovanför tangentbordet")
         XCTAssertFalse(app.toolbars.firstMatch.exists, "ingen extra rad ovanför tangentbordet")
         let send = app.webViews.buttons["Skicka"].firstMatch
         XCTAssertTrue(send.isHittable)

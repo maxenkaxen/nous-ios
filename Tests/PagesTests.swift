@@ -19,7 +19,8 @@ final class PagesTests: XCTestCase {
             // Kroppen är fylld och ögat är ett hål.
             XCTAssertTrue(path.contains(name == "korp" ? CGPoint(x: 12, y: 12) : CGPoint(x: 24, y: 37), eoFill: true) || name == "gok" || name == "skata", name)
         }
-        XCTAssertFalse(Bird.read(Bird.all["korp"]!).contains(CGPoint(x: 17.4, y: 7.35), eoFill: true), "ögat är ett hål")
+        // En bit från mitten, för en stråle rakt genom kurvornas ändar räknas fel.
+        XCTAssertFalse(Bird.read(Bird.all["korp"]!).contains(CGPoint(x: 17.2, y: 7.1), eoFill: true), "ögat är ett hål")
         XCTAssertFalse(Bird(name: "finns inte").path(in: CGRect(x: 0, y: 0, width: 20, height: 20)).isEmpty)
     }
 
@@ -45,7 +46,12 @@ final class PagesTests: XCTestCase {
     @MainActor func testThePagesWorkInTheApp() async throws {
         let (screen, window) = try await show("flock")
         defer { window.isHidden = true }
-        let title = try await screen.web.evaluateJavaScript("document.querySelector('h1').textContent") as? String
+        // Provinnehållet börjar i chatten och går sedan till sin skärm.
+        var title: String?
+        for _ in 0..<100 where title != "Flocken" {
+            title = try await screen.web.evaluateJavaScript("document.querySelector('h1')?.textContent ?? ''") as? String
+            try await Task.sleep(for: .milliseconds(100))
+        }
         XCTAssertEqual(title, "Flocken")
         let birds = try await screen.web.evaluateJavaScript("document.querySelectorAll('svg path').length") as? Int ?? 0
         XCTAssertGreaterThan(birds, 10)
