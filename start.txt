@@ -1,0 +1,7 @@
+testerna kompilerade: 237 s
+simulatorn igång: 239 s
+testerna klara: 292 s
+starten: 2 s, varav appens eget arbete 0.8 s, alla bilder 125 s
+ön, en vanlig chatt: active
+ön, en bot: active
+ön, en bot med sex hjälpare: active

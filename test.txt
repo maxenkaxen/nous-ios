@@ -1,0 +1,134 @@
+** TEST BUILD SUCCEEDED **
+** TEST EXECUTE SUCCEEDED **
+2026-12-30 01:48:00.965 appintentsmetadataprocessor[5638:22934] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-30 01:48:02.255 appintentsmetadataprocessor[5711:23118] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-30 01:48:40.373282+0000 Nous[5870:24569] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-30 01:48:54.680154+0000 Nous[5870:24569] fopen failed for data file: errno = 2 (No such file or directory)
+Ignoring --strip-bitcode because --sign was not passed
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+Test Case '-[NousTests.AnimalTests testAllAnimalsAreThereAndFitTheirBox]' passed (0.017 seconds).
+Test Case '-[NousTests.AnimalTests testEyesReadBlinkAndSleep]' passed (0.002 seconds).
+Test Case '-[NousTests.AnimalTests testTheIslandStaysLight]' passed (0.760 seconds).
+Test Case '-[NousTests.ArtTests testBrokenDrawingsAreRefused]' passed (0.002 seconds).
+Test Case '-[NousTests.ArtTests testEveryShapeMatchesTheOriginal]' passed (0.120 seconds).
+Test Case '-[NousTests.BotTests testBotsAreReadAsTheServerWritesThem]' passed (0.037 seconds).
+Test Case '-[NousTests.BotTests testBotsFallAsleepWhenItIsQuiet]' passed (0.001 seconds).
+Test Case '-[NousTests.BotTests testGreetingsFollowTheClockAndCanBeWritten]' passed (0.006 seconds).
+Test Case '-[NousTests.BotTests testHelpersComeThroughTheWire]' passed (0.003 seconds).
+Test Case '-[NousTests.BotTests testLinksOnlyOpenChats]' passed (0.003 seconds).
+Test Case '-[NousTests.BotTests testNotesInWords]' passed (0.001 seconds).
+Test Case '-[NousTests.BotTests testTimesInWords]' passed (0.001 seconds).
+Test Case '-[NousTests.DirectorTests testAQuickAnswerNeverShowsTheThinker]' passed (0.001 seconds).
+Test Case '-[NousTests.DirectorTests testASearchTakesOverTheDoodle]' passed (0.001 seconds).
+Test Case '-[NousTests.DirectorTests testThePenDoodlesBeforeTheThinker]' passed (0.001 seconds).
+Test Case '-[NousTests.ModelTests testAnswerBecomesBlocks]' passed (0.001 seconds).
+Test Case '-[NousTests.ModelTests testChatsAreGroupedByDay]' passed (0.001 seconds).
+Test Case '-[NousTests.ModelTests testEveryPartOfAStreamCanBeDrawn]' passed (0.002 seconds).
+Test Case '-[NousTests.ModelTests testPairingLink]' passed (0.004 seconds).
+Test Case '-[NousTests.ModelTests testStreamRows]' passed (0.005 seconds).
+Test Case '-[NousTests.NousTests testAppIsOneDarkSwedishApp]' passed (0.001 seconds).
+Test Case '-[NousTests.NousTests testBrokenProfileGivesNothing]' passed (0.001 seconds).
+Test Case '-[NousTests.NousTests testColorFromHex]' passed (0.001 seconds).
+Test Case '-[NousTests.NousTests testExpiryIsReadFromProfile]' passed (0.004 seconds).
+Test Case '-[NousTests.PenTests testDrawingGrowsAndTinySizesAreSafe]' passed (0.001 seconds).
+Test Case '-[NousTests.PenTests testRingHasNoJumps]' passed (0.001 seconds).
+Test Case '-[NousTests.PenTests testRingStaysCloseToTheEdge]' passed (0.004 seconds).
+Test Case '-[NousTests.PenTests testSignsFitTheirBox]' passed (0.004 seconds).
+Test Case '-[NousTests.ScriptTests testAllLettersFitTheirLine]' passed (0.011 seconds).
+Test Case '-[NousTests.ScriptTests testAWholeAnswerCanBeWritten]' passed (0.016 seconds).
+Test Case '-[NousTests.ScriptTests testEverythingTheAppWritesHasItsLetters]' passed (0.022 seconds).
+Test Case '-[NousTests.ScriptTests testHalfWrittenMarksAreHidden]' passed (0.001 seconds).
+Test Case '-[NousTests.ScriptTests testOnlyTheChatBeingWrittenIsCut]' passed (0.001 seconds).
+Test Case '-[NousTests.ScriptTests testThePenKeepsUpWithoutJumping]' passed (0.001 seconds).
+Test Case '-[NousTests.ScriptTests testTheTextGrowsStrokeByStroke]' passed (0.001 seconds).
+Test Case '-[NousTests.StoreTests testAnswerContinuesInTheBackground]' passed (0.095 seconds).
+Test Case '-[NousTests.StoreTests testBrokenLineContinuesTheSameAnswer]' passed (0.028 seconds).
+Test Case '-[NousTests.StoreTests testChatsSurviveARestartWithoutNetwork]' passed (0.023 seconds).
+Test Case '-[NousTests.StoreTests testCreatingABotOpensItsChat]' passed (0.007 seconds).
+Test Case '-[NousTests.StoreTests testFastAnswerIsNotHeldBackByTheFingers]' passed (0.008 seconds).
+Test Case '-[NousTests.StoreTests testFilesFollowTheQuestionOnce]' passed (0.015 seconds).
+Test Case '-[NousTests.StoreTests testFingersMeetBeforeTheThinker]' passed (0.139 seconds).
+Test Case '-[NousTests.StoreTests testFollowingAnAnswerThatIsGoneIsQuiet]' passed (0.024 seconds).
+Test Case '-[NousTests.StoreTests testHelpersAreCollected]' passed (0.025 seconds).
+Test Case '-[NousTests.StoreTests testLostQuestionCanBeSentAgain]' passed (0.182 seconds).
+Test Case '-[NousTests.StoreTests testOldChatsAreReadableWithoutNetwork]' passed (0.004 seconds).
+Test Case '-[NousTests.StoreTests testPhotosFollowTheQuestionAndCanBeSentAgain]' passed (0.021 seconds).
+Test Case '-[NousTests.StoreTests testQuestionGetsAnAnswer]' passed (0.024 seconds).
+Test Case '-[NousTests.StoreTests testRedoReplacesTheAnswer]' passed (0.013 seconds).
+Test Case '-[NousTests.StoreTests testRefusalIsShownAndNotRepeated]' passed (0.007 seconds).
+Test Case '-[NousTests.StoreTests testRoutineOnTheServerIsFollowed]' passed (0.013 seconds).
+Test Case '-[NousTests.StoreTests testSearchFindsTitlesAndContents]' passed (0.005 seconds).
+Test Case '-[NousTests.StoreTests testStopKeepsWhatWasWritten]' passed (0.031 seconds).
+Test Case '-[NousTests.StoreTests testTheChatIsStillThereAfterALookAtTheBots]' passed (0.006 seconds).
+Test Case '-[NousTests.StoreTests testUnseenAnswersAreNotRead]' passed (0.057 seconds).
+Test Suite 'All tests' passed at 2026-12-30 01:48:58.433.
+Test Suite 'AnimalTests' passed at 2026-12-30 01:48:57.425.
+Test Suite 'ArtTests' passed at 2026-12-30 01:48:57.548.
+Test Suite 'BotTests' passed at 2026-12-30 01:48:57.602.
+Test Suite 'DirectorTests' passed at 2026-12-30 01:48:57.605.
+Test Suite 'ModelTests' passed at 2026-12-30 01:48:57.619.
+Test Suite 'NousTests.xctest' passed at 2026-12-30 01:48:58.432.
+Test Suite 'NousTests' passed at 2026-12-30 01:48:57.627.
+Test Suite 'PenTests' passed at 2026-12-30 01:48:57.638.
+Test Suite 'ScriptTests' passed at 2026-12-30 01:48:57.694.
+Test Suite 'StoreTests' passed at 2026-12-30 01:48:58.432.
+Test Case '-[NousTests.ScriptTests testThePenKeepsUpWithoutJumping]' started.
+Test Case '-[NousTests.ScriptTests testThePenKeepsUpWithoutJumping]' passed (0.001 seconds).
+Test Case '-[NousTests.ScriptTests testTheTextGrowsStrokeByStroke]' started.
+Test Case '-[NousTests.ScriptTests testTheTextGrowsStrokeByStroke]' passed (0.001 seconds).
+Test Suite 'ScriptTests' passed at 2026-12-30 01:48:57.694.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.053 (0.056) seconds
+Test Suite 'StoreTests' started at 2026-12-30 01:48:57.694.
+Test Case '-[NousTests.StoreTests testAnswerContinuesInTheBackground]' started.
+Test Case '-[NousTests.StoreTests testAnswerContinuesInTheBackground]' passed (0.095 seconds).
+Test Case '-[NousTests.StoreTests testBrokenLineContinuesTheSameAnswer]' started.
+Test Case '-[NousTests.StoreTests testBrokenLineContinuesTheSameAnswer]' passed (0.028 seconds).
+Test Case '-[NousTests.StoreTests testChatsSurviveARestartWithoutNetwork]' started.
+Test Case '-[NousTests.StoreTests testChatsSurviveARestartWithoutNetwork]' passed (0.023 seconds).
+Test Case '-[NousTests.StoreTests testCreatingABotOpensItsChat]' started.
+Test Case '-[NousTests.StoreTests testCreatingABotOpensItsChat]' passed (0.007 seconds).
+Test Case '-[NousTests.StoreTests testFastAnswerIsNotHeldBackByTheFingers]' started.
+Test Case '-[NousTests.StoreTests testFastAnswerIsNotHeldBackByTheFingers]' passed (0.008 seconds).
+Test Case '-[NousTests.StoreTests testFilesFollowTheQuestionOnce]' started.
+Test Case '-[NousTests.StoreTests testFilesFollowTheQuestionOnce]' passed (0.015 seconds).
+Test Case '-[NousTests.StoreTests testFingersMeetBeforeTheThinker]' started.
+Test Case '-[NousTests.StoreTests testFingersMeetBeforeTheThinker]' passed (0.139 seconds).
+Test Case '-[NousTests.StoreTests testFollowingAnAnswerThatIsGoneIsQuiet]' started.
+Test Case '-[NousTests.StoreTests testFollowingAnAnswerThatIsGoneIsQuiet]' passed (0.024 seconds).
+Test Case '-[NousTests.StoreTests testHelpersAreCollected]' started.
+Test Case '-[NousTests.StoreTests testHelpersAreCollected]' passed (0.025 seconds).
+Test Case '-[NousTests.StoreTests testLostQuestionCanBeSentAgain]' started.
+Test Case '-[NousTests.StoreTests testLostQuestionCanBeSentAgain]' passed (0.182 seconds).
+Test Case '-[NousTests.StoreTests testOldChatsAreReadableWithoutNetwork]' started.
+Test Case '-[NousTests.StoreTests testOldChatsAreReadableWithoutNetwork]' passed (0.004 seconds).
+Test Case '-[NousTests.StoreTests testPhotosFollowTheQuestionAndCanBeSentAgain]' started.
+Test Case '-[NousTests.StoreTests testPhotosFollowTheQuestionAndCanBeSentAgain]' passed (0.021 seconds).
+Test Case '-[NousTests.StoreTests testQuestionGetsAnAnswer]' started.
+Test Case '-[NousTests.StoreTests testQuestionGetsAnAnswer]' passed (0.024 seconds).
+Test Case '-[NousTests.StoreTests testRedoReplacesTheAnswer]' started.
+Test Case '-[NousTests.StoreTests testRedoReplacesTheAnswer]' passed (0.013 seconds).
+Test Case '-[NousTests.StoreTests testRefusalIsShownAndNotRepeated]' started.
+Test Case '-[NousTests.StoreTests testRefusalIsShownAndNotRepeated]' passed (0.007 seconds).
+Test Case '-[NousTests.StoreTests testRoutineOnTheServerIsFollowed]' started.
+Test Case '-[NousTests.StoreTests testRoutineOnTheServerIsFollowed]' passed (0.013 seconds).
+Test Case '-[NousTests.StoreTests testSearchFindsTitlesAndContents]' started.
+Test Case '-[NousTests.StoreTests testSearchFindsTitlesAndContents]' passed (0.005 seconds).
+Test Case '-[NousTests.StoreTests testStopKeepsWhatWasWritten]' started.
+Test Case '-[NousTests.StoreTests testStopKeepsWhatWasWritten]' passed (0.031 seconds).
+Test Case '-[NousTests.StoreTests testTheChatIsStillThereAfterALookAtTheBots]' started.
+Test Case '-[NousTests.StoreTests testTheChatIsStillThereAfterALookAtTheBots]' passed (0.006 seconds).
+Test Case '-[NousTests.StoreTests testUnseenAnswersAreNotRead]' started.
+Test Case '-[NousTests.StoreTests testUnseenAnswersAreNotRead]' passed (0.057 seconds).
+Test Suite 'StoreTests' passed at 2026-12-30 01:48:58.432.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.730 (0.738) seconds
+Test Suite 'NousTests.xctest' passed at 2026-12-30 01:48:58.432.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 1.765 (1.788) seconds
+Test Suite 'All tests' passed at 2026-12-30 01:48:58.433.
+	 Executed 55 tests, with 0 failures (0 unexpected) in 1.765 (1.791) seconds
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/nous-ios/nous-ios/build/Logs/Test/Test-Nous-2026.12.30_01-48-10-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

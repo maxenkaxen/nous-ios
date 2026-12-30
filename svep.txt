@@ -1,0 +1,70 @@
+** TEST SUCCEEDED **
+2026-12-30 01:54:03.193 appintentsmetadataprocessor[18412:56099] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Ignoring --strip-bitcode because --sign was not passed
+Test Case '-[NousUITests.SwipeTests testABotOpensAndSwipesBack]' passed (38.142 seconds).
+Test Case '-[NousUITests.SwipeTests testSwipingBetweenChatAndBots]' passed (18.298 seconds).
+Test Case '-[NousUITests.SwipeTests testTheConversationIsStillThere]' passed (10.859 seconds).
+Test Case '-[NousUITests.SwipeTests testTheIslandShowsTheWork]' passed (33.757 seconds).
+Test Suite 'All tests' passed at 2026-12-30 01:56:58.572.
+Test Suite 'NousUITests.xctest' passed at 2026-12-30 01:56:58.572.
+Test Suite 'SwipeTests' passed at 2026-12-30 01:56:58.571.
+    t =     7.25s     Find the Target Application 'se.nous.app'
+    t =     7.36s     Check for interrupting elements affecting "Nous" Application
+    t =     7.43s     Synthesize event
+    t =     7.86s     Wait for se.nous.app to idle
+    t =     7.87s Waiting 5.0s for Button (First Match) to exist
+    t =     8.89s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     8.89s         Checking existence of `Button (First Match)`
+    t =     8.96s Swipe right Target Application 'se.nous.app'
+    t =     8.96s     Wait for se.nous.app to idle
+    t =     8.97s     Find the Target Application 'se.nous.app'
+    t =     9.00s     Check for interrupting elements affecting "Nous" Application
+    t =     9.04s     Synthesize event
+    t =     9.47s     Wait for se.nous.app to idle
+    t =     9.48s Waiting 5.0s for "Kopiera svaret" Button to exist
+    t =    10.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Kopiera svaret" Button`
+    t =    10.51s         Checking existence of `"Kopiera svaret" Button`
+    t =    10.60s Tear Down
+Test Case '-[NousUITests.SwipeTests testTheConversationIsStillThere]' passed (10.859 seconds).
+Test Case '-[NousUITests.SwipeTests testTheIslandShowsTheWork]' started.
+    t =     0.00s Start Test at 2026-12-30 01:56:24.813
+    t =     0.03s Set Up
+    t =     0.03s Open se.nous.app
+    t =     0.03s     Launch se.nous.app
+    t =     0.03s         Terminate se.nous.app:22425
+2026-12-30 01:56:25.934 xcodebuild[15588:49349] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-30 01:56:25.935 xcodebuild[15588:49349] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     1.98s         Setting up automation session
+    t =     3.88s         Wait for se.nous.app to idle
+    t =     6.35s Waiting 60.0s for "Ny chatt" Button to exist
+    t =     7.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Ny chatt" Button`
+    t =     7.38s         Checking existence of `"Ny chatt" Button`
+    t =    24.63s Pressing Home button
+    t =    28.56s Press Application 'com.apple.springboard'[0.50, 0.03] for 1.2 seconds
+    t =    28.56s     Wait for com.apple.springboard to idle
+    t =    28.86s     Find the Application 'com.apple.springboard'
+    t =    29.12s     Check for interrupting elements affecting " " Application
+    t =    29.23s     Synthesize event
+    t =    29.24s         Find the Application 'com.apple.springboard'
+    t =    29.31s         Find the Application 'com.apple.springboard'
+    t =    29.40s         Find the Application 'com.apple.springboard'
+    t =    30.94s     Wait for com.apple.springboard to idle
+    t =    33.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "Vera" OR label CONTAINS "värmepumpar"'
+    t =    33.40s Tear Down
+Test Case '-[NousUITests.SwipeTests testTheIslandShowsTheWork]' passed (33.757 seconds).
+Test Suite 'SwipeTests' passed at 2026-12-30 01:56:58.571.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 101.055 (101.062) seconds
+Test Suite 'NousUITests.xctest' passed at 2026-12-30 01:56:58.572.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 101.055 (101.064) seconds
+Test Suite 'All tests' passed at 2026-12-30 01:56:58.572.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 101.055 (101.067) seconds
+2026-12-30 01:56:59.681 xcodebuild[15588:49349] [MT] IDETestOperationsObserverDebug: 175.869 elapsed -- Testing started completed.
+2026-12-30 01:56:59.681 xcodebuild[15588:49349] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-30 01:56:59.681 xcodebuild[15588:49349] [MT] IDETestOperationsObserverDebug: 175.869 sec, +175.869 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/nous-ios/nous-ios/build/Logs/Test/Test-Svep-2026.12.30_01-52-36-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
