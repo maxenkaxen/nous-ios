@@ -60,7 +60,6 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "kalender":
             guard let start = body["start"] as? Double, let end = body["end"] as? Double else { return nil }
             return await sheets.event(text("title"), start: Date(timeIntervalSince1970: start / 1000), end: Date(timeIntervalSince1970: end / 1000), place: text("place"), notes: text("notes"))
-        case "bild": return await sheets.keep(Data(base64Encoded: text("data")))
         case "folj": Island.shared.follow(text("chat"), title: text("title"), figure: text("figure"), color: text("color"), doing: text("doing"))
         case "klar": Island.shared.remove(text("chat"))
         case "pagar": Island.shared.keep(only: Set(body["chats"] as? [String] ?? []))

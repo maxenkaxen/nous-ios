@@ -35,7 +35,6 @@ targets:
         NSCameraUsageDescription: Så att du kan ta en bild och fråga Hugin om den.
         NSMicrophoneUsageDescription: Så att Hugin hör dig i röstläget.
         NSSpeechRecognitionUsageDescription: Så att det du säger i röstläget blir text.
-        NSPhotoLibraryAddUsageDescription: Så att du kan spara bilderna som Hugin ritar.
         NSCalendarsWriteOnlyAccessUsageDescription: Så att tiderna som bottarna föreslår kan läggas in i din kalender.
         UILaunchScreen:
           UIColorName: Start

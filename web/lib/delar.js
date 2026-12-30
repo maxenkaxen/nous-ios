@@ -27,7 +27,6 @@ export const Up = icon(20, 20, 2.2, html`<path d="M10 16.5v-13M4.500 9 10 3.5 15
 export const Voice = icon(22, 22, 2, html`<path d="M3 9v4M7 6v10M11 3v16M15 6v10M19 9v4" />`)
 export const Screen = icon(22, 22, 1.7, html`<path d="M2.500 4h17v11.500h-17ZM7.500 19h7M11 15.5V19" />`)
 export const Edit = ({ s = 20 }) => html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2.500 2.5 0 0 0-2.500 2.5V16A2.500 2.5 0 0 0 6 18.5h9.500A2.500 2.5 0 0 0 18 16v-4" /><path d="m9 13 .5-2.8L16.700 3a1.600 1.6 0 0 1 2.3 2.3l-7.200 7.2L9 13Z" /></svg>`
-export const Picture = ({ s = 19 }) => html`<svg aria-hidden="true" width=${s} height=${s} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="3.5" /><path d="m3.500 14 4-4 3.500 3.5 2-2 3.500 3.5" /><circle cx="12.8" cy="7.3" r="1.2" /></svg>`
 
 /** Byter ett ord mot ett annat: det gamla lyfter och tonar bort medan det nya kommer underifrån. */
 export class Swap extends Component {
@@ -76,32 +75,6 @@ export class Dots extends Component {
   componentWillUnmount() { cancelAnimationFrame(this.raf) }
   render({ size = 22 }) { return html`<canvas aria-hidden="true" ref=${el => { if (el) this.el = el }} width=${size * 3} height=${size * 3} style=${`display: block; flex: none; width: ${size}px; height: ${size}px`}></canvas>` }
 }
-/** En hel yta av prickar, där vågor går fram medan en bild ritas. */
-export class Rain extends Component {
-  componentDidMount() {
-    const { el } = this, sharp = 2, gap = 17, pen = el.getContext('2d')
-    const size = () => { el.width = el.offsetWidth * sharp; el.height = el.offsetHeight * sharp }
-    size(); this.watch = new ResizeObserver(size); this.watch.observe(el)
-    let from
-    const draw = now => {
-      if (!calm.matches) this.raf = requestAnimationFrame(draw)
-      from ??= now
-      const t = (now - from) / 1000, w = el.width / sharp, h = el.height / sharp, nx = max(1, Math.round(w / gap)), ny = max(1, Math.round(h / gap)), come = calm.matches ? 9 : t * 2.2
-      pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, w, h); pen.fillStyle = '#F4F4F4'
-      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-        const x = (i + .5) * w / nx, y = (j + .5) * h / ny, u = x / w - .5, v = (y - h / 2) / w, far = sqrt(u * u + v * v)
-        const lit = max(0, sin(far * 9 - t * 2.4) * .5 + sin(u * 7 + t * 1.3) * .3 + cos(v * 8 - t * .9) * .3) * min(1, max(0, come - far * 2))
-        pen.globalAlpha = .1 * min(1, max(0, come - far * 2)) + .75 * lit
-        pen.beginPath(); pen.arc(x, y, .9 + 2.1 * lit, 0, 7); pen.fill()
-      }
-    }
-    this.raf = requestAnimationFrame(draw)
-  }
-  shouldComponentUpdate() { return false }
-  componentWillUnmount() { cancelAnimationFrame(this.raf); this.watch.disconnect() }
-  render() { return html`<canvas aria-hidden="true" ref=${el => { if (el) this.el = el }} style="display: block; width: 100%; height: 100%"></canvas>` }
-}
-
 /** Knappen längst ner till höger. Prata, skicka och stopp är samma knapp som gör om sig. */
 export class Act extends Component {
   since = 0
@@ -147,14 +120,12 @@ export function Field({ label, value, input, submit, talk, stop, focus }) {
     <${Act} small at=${filled ? 'skicka' : stop ? 'stopp' : 'prata'} talk=${talk} stop=${stop} />
   </form>`
 }
-/** Håller inne en rad för att få fler val. */
-export function hold(run) {
-  let timer, at
-  const stop = () => clearTimeout(timer)
-  return {
-    onTouchStart: e => { const el = e.currentTarget; at = [e.touches[0].clientX, e.touches[0].clientY]; el.held = false; timer = setTimeout(() => { el.held = true; run() }, 480) },
-    onTouchMove: e => { if (Math.hypot(e.touches[0].clientX - at[0], e.touches[0].clientY - at[1]) > 10) stop() },
-    onTouchEnd: stop, onTouchCancel: stop,
-    onContextMenu: e => { e.preventDefault(); stop(); run() }
-  }
-}
+/** Håller inne en rad för att få fler val. Raden kan ritas om medan fingret ligger kvar, så fingret hör inte till en viss omgång. */
+let held, touched = null
+const release = () => { clearTimeout(held); touched = null }
+export const hold = run => ({
+  onTouchStart: e => { const el = e.currentTarget; release(); touched = [e.touches[0].clientX, e.touches[0].clientY]; el.held = false; held = setTimeout(() => { el.held = true; run() }, 480) },
+  onTouchMove: e => { if (touched && Math.hypot(e.touches[0].clientX - touched[0], e.touches[0].clientY - touched[1]) > 10) release() },
+  onTouchEnd: release, onTouchCancel: release,
+  onContextMenu: e => { e.preventDefault(); release(); run() }
+})

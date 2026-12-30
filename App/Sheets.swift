@@ -3,7 +3,6 @@ import EventKitUI
 import ImageIO
 import MessageUI
 import PDFKit
-import Photos
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -150,15 +149,6 @@ final class Sheets: NSObject {
         sheet.event = event
         sheet.editViewDelegate = self
         return await show(sheet) as? String ?? "avbrutet"
-    }
-
-    func keep(_ data: Data?) async -> String {
-        guard let data else { return "fel" }
-        guard [.authorized, .limited].contains(await PHPhotoLibrary.requestAuthorization(for: .addOnly)) else { return "nekad" }
-        do {
-            try await PHPhotoLibrary.shared().performChanges { PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil) }
-            return "sparad"
-        } catch { return "fel" }
     }
 }
 

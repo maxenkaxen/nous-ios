@@ -166,10 +166,6 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 .kortval.klart .ja { background: #D5F2E3; color: #146C43; }
 .kortval.klart svg { width: 22px; margin-right: 8px; stroke-dashoffset: 0; transition: width .3s var(--glid), margin .3s, stroke-dashoffset .4s .18s ease-out; }
 
-/* En ny bild kommer fram ur suddet. */
-.fram-bild { animation: fram-bild .6s ease-out; }
-@keyframes fram-bild { from { opacity: 0; filter: blur(18px); transform: scale(1.04); } }
-
 /* Bubblor växer fram ur sitt hörn. */
 .fran-mig { animation: bubbla .5s var(--studs); transform-origin: 100% 100%; }
 .fran-bot { animation: bubbla .5s var(--studs) backwards; transform-origin: 0 100%; }

@@ -1,8 +1,10 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
 import { pace } from './rorelse.js'
 
-/** Namn, vad det betyder, väntetexten och vad servern kallar det. */
-export const MODES = [['Snabb', 'Svarar direkt', 'Tänker', 'snabb'], ['Djup', 'Tänker längre och visar hur', 'Tänker igenom det', 'djup'], ['Rak', 'Kort, ärlig och lite torr', 'Väljer orden', 'rak']]
+/** Lägena innan servern har svarat första gången. Sedan gäller serverns egna, som också säger vilken modell som svarar. */
+const MODES = [{ id: 'snabb', name: 'Snabb', about: 'Svarar direkt', doing: 'Tänker' }, { id: 'djup', name: 'Djup', about: 'Tänker längre och läser på', doing: 'Tänker igenom det' }, { id: 'rak', name: 'Rak', about: 'Kort, ärlig och lite torr', doing: 'Väljer orden' }]
+export const modes = () => s.flock.modes?.length ? s.flock.modes : MODES
+export const modeNow = () => modes().find(m => m.id === s.mode) ?? modes()[0]
 export const NAMES = { korp: 'Korpen', duva: 'Duvan', gok: 'Göken', hackspett: 'Hackspetten', uggla: 'Ugglan', skata: 'Skatan', larka: 'Lärkan', stork: 'Storken' }
 export const COLORS = [['Vit', '#F4F4F4'], ['Blå', '#A9B8FF'], ['Gul', '#FFC65C'], ['Röd', '#FF7A66'], ['Lila', '#C9A6FF'], ['Grön', '#7FE0B4']]
 const EMPTY = { chats: [], bots: [], groups: [], waiting: [], open: [], dator: null }
@@ -12,7 +14,7 @@ export const s = {
   ready: false, paired: false, lost: false, active: true, trouble: '',
   view: [{ name: 'chatt' }], way: '',
   flock: EMPTY, threads: {}, runs: {}, queue: {}, drafts: {}, bags: {}, glad: null,
-  chat: null, mode: 0, voice: 0,
+  chat: null, mode: 'snabb', voice: 0,
   /** Hur många sekunder varje svar tog att börja på, och vilken fråga som just har ställts i en chatt. */
   took: {}, asked: {}, same: {}
 }
@@ -109,7 +111,7 @@ export function send(chat, text, more = {}) {
   s.threads[chat] = [...(s.threads[chat] ?? []), message]
   s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''
   if (main) s.asked[chat] = message.id
-  const body = { id: message.id, chat, text, mode: main ? MODES[s.mode][3] : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
+  const body = { id: message.id, chat, text, mode: main ? modeNow().id : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
   if (s.runs[chat]) { (s.queue[chat] ??= []).push(body); changed(); return message.id }
   start(chat, body, main)
   return message.id
@@ -120,7 +122,7 @@ export function again(chat, id) {
   const thread = s.threads[chat], at = thread.findIndex(m => m.id === id), question = thread[at]
   s.asked[chat] = id
   s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined } : m)
-  start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : MODES[s.mode][3], tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
+  start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : modeNow().id, tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
 }
 function start(chat, body, main) {
   const group = groupOf(chat), by = main ? 'hugin' : group ? group.members.find(id => body.text.toLowerCase().includes('@' + look(id).name.toLowerCase())) ?? 'hugin' : chat
@@ -249,7 +251,7 @@ export function keep() {
 export async function begin() {
   const first = await call('start')
   s.paired = !!first.paired
-  try { const { flock, threads, mode, voice, took } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: mode ?? 0, voice: voice ?? 0, took: took ?? {} }) } catch { }
+  try { const { flock, threads, mode, voice, took } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: ['snabb', 'djup', 'rak'][mode] ?? mode ?? 'snabb', voice: voice ?? 0, took: took ?? {} }) } catch { }
   s.ready = true
   on('fram', () => { s.active = true; refresh(); const { name, chat } = here(); const now = name === 'bot' ? chat : name === 'chatt' ? s.chat : null; if (now) open(now) })
   on('bak', () => { s.active = false; clearTimeout(timer) })

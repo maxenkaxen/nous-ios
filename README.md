@@ -1,6 +1,6 @@
 # Hugin
 
-En egen AI-app för iPhone: en chatt, en flock med bottar, röstläge och bilder. Kräver iOS 26. Servern finns inte i det här repot.
+En egen AI-app för iPhone: en chatt, en flock med bottar och ett röstläge. Kräver iOS 26. Servern finns inte i det här repot.
 
 - `UPPDRAG.md` vad appen är och hur den är byggd
 - `web/` alla skärmar, i HTML, CSS och JavaScript utan byggsteg

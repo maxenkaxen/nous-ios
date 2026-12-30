@@ -2,7 +2,7 @@ import { Component, html } from '../lib/preact.js'
 import { call, on } from '../lib/brygga.js'
 import { ROSTER, rostfjader } from '../lib/former.js'
 import { PAGE, top } from '../lib/delar.js'
-import { MODES, back, botOf, changed, groupOf, halt, keep, look, s, send, uuid } from '../lib/lager.js'
+import { back, botOf, changed, groupOf, halt, keep, look, modeNow, s, send, uuid } from '../lib/lager.js'
 import { sentences } from '../lib/text.js'
 
 const round = (bg, ink) => `width: 60px; height: 60px; display: grid; place-items: center; border: 0; border-radius: 30px; padding: 0; background: ${bg}; color: ${ink}`
@@ -14,7 +14,7 @@ export class Rost extends Component {
   clock = 1.3; level = 0; loud = 0; asked = null; told = 0; waiting = new Set()
 
   get chat() { return this.props.chat ?? s.chat }
-  get waits() { const { chat } = this; return botOf(chat) && chat !== 'hugin' ? look(chat).name + ' tänker' : MODES[s.mode][2] }
+  get waits() { const { chat } = this; return botOf(chat) && chat !== 'hugin' ? look(chat).name + ' tänker' : modeNow().doing }
   componentDidMount() {
     this.calm = matchMedia('(prefers-reduced-motion: reduce)')
     this.offs = [

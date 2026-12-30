@@ -1,6 +1,6 @@
 import { Component, html } from '../lib/preact.js'
 import { call } from '../lib/brygga.js'
-import { Edit, Fagel, Picture, Swap, Voice, hold, top } from '../lib/delar.js'
+import { Edit, Fagel, Swap, Voice, hold, top } from '../lib/delar.js'
 import { lift } from '../lib/rorelse.js'
 import { botOf, dropChat, go, look, moodOf, newChat, openMain, s, trouble } from '../lib/lager.js'
 
@@ -40,7 +40,6 @@ ${chats.map(c => html`<button key=${c.id} class=${going === c.id ? 'bort' : ''} 
 </div>
 <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 34px 16px 26px; background: linear-gradient(rgba(14,14,14,0), #0E0E0E 42%); pointer-events: none">
 <button aria-label="Röstläge" onClick=${to('rost')} style=${round + '; pointer-events: auto'}><${Voice} s=${20} /></button>
-<button aria-label="Bilder" onClick=${to('bild')} style=${round + '; pointer-events: auto'}><${Picture} s=${20} /></button>
 <span style="flex: 1"></span>
 <button onClick=${() => { close(); newChat() }} style="pointer-events: auto; height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 20px 0 17px; background: #F4F4F4; color: #000; border: 0; border-radius: 23px; font-size: 17px; font-weight: 600"><${Edit} />Chatt</button>
 </div>

@@ -1,15 +1,23 @@
 import { Component, html, useRef, useState } from '../lib/preact.js'
 import { call, tap } from '../lib/brygga.js'
 import { fjader } from '../lib/former.js'
-import { Act, Dots, Edit, Grow, PAGE, Picture, Shown, Steps, Swap, top } from '../lib/delar.js'
-import { MODES, again, changed, go, halt, keep, newChat, s, send, uuid } from '../lib/lager.js'
+import { Act, Dots, Edit, Grow, PAGE, Shown, Steps, Swap, top } from '../lib/delar.js'
+import { again, changed, go, halt, keep, look, modeNow, modes, newChat, openMain, s, send, uuid } from '../lib/lager.js'
 import { Text, tidy } from '../lib/text.js'
 import { Drawer, Sheet } from '../lib/lada.js'
 import { Scroll } from '../lib/rulla.js'
 import { Menu } from './meny.js'
 
 const FEATHER = fjader(390, 500)
-export const ASK = ['Varför är himlen svart på natten?', 'Skriv ett rakt nej till ett möte', 'Hur länge ska ägget koka?']
+
+/** Det som är på gång just nu: bottar som väntar på ett ja, det de har kommit med och chatten man nyss var i. Är inget på gång visas inget. */
+function ahead() {
+  const { waiting, bots, groups, chats } = s.flock, [last] = chats
+  const rows = waiting.map(w => ({ id: w.id, chat: w.chat, text: w.title, by: look(w.bot).name + ' väntar', c: look(w.bot).c }))
+  for (const b of [...bots, ...groups]) if (b.line && (b.unread || b.state === 'behöver') && !rows.some(r => r.chat === b.id)) rows.push({ id: b.id, chat: b.id, text: b.line, by: b.name, c: b.color ?? '#F4F4F4' })
+  if (last && Date.now() - last.updated < 43_200_000) rows.push({ id: last.id, text: last.title, by: 'Fortsätt', c: '#5C5C5C' })
+  return rows.slice(0, 3)
+}
 
 /** Frågar i chatten som är öppen, eller börjar en ny. */
 export function ask(text, more = {}) { if (!s.chat) { s.chat = uuid(); s.drafts[s.chat] = ''; s.drafts.ny = ''; s.bags.ny = [] } send(s.chat, text, more) }
@@ -51,7 +59,7 @@ class Answer extends Component {
   }
   render({ m, run, chat, last, redo, took }, { n, still }) {
     const all = run ? run.text : m.text ?? '', over = !run && n >= all.length, shown = over ? all : tidy(all.slice(0, n)), started = !!shown
-    const rows = run ? run.steps.map((x, i, list) => [x.k, i < list.length - 1 || run.typing ? x.klar ?? x.t : x.t]) : m.steps ?? [], deep = run && run.deep, doing = run?.steps.at(-1)?.t ?? MODES[s.mode][2]
+    const rows = run ? run.steps.map((x, i, list) => [x.k, i < list.length - 1 || run.typing ? x.klar ?? x.t : x.t]) : m.steps ?? [], deep = run && run.deep, doing = run?.steps.at(-1)?.t ?? modeNow().doing
     const waits = !!run && !started, seconds = run?.took ?? took, soft = still ? '' : 'ny'
     return html`<div style="display: flex; flex-direction: column; gap: 12px">
       ${(waits || seconds || rows.length > 0) && html`<${Work} live=${waits} doing=${doing} steps=${rows} took=${seconds} deep=${deep} />`}
@@ -79,7 +87,7 @@ const Start = ({ gone, bag }) => html`<div class=${'start' + (gone ? ' ut' : '')
 <div class=${'penna' + (bag ? '' : ' goms')} hidden=${bag} aria-hidden="true" style="position: absolute; left: 50%; margin-left: -195px; top: -56px; width: 390px; height: 500px; pointer-events: none"><svg width="390" height="500" viewBox="0 0 390 500" style="display: block"><g transform="rotate(28 195 250)" fill="none" stroke-linecap="round"><path class="stralar" d=${FEATHER.d} stroke="#8A8A8A" stroke-width="1" /><path class="skaft" pathLength="1" d=${FEATHER.r} stroke="#F4F4F4" stroke-width="2" /></g></svg></div>
 <h1 style="position: relative; margin: 0 0 14px; font-size: 42px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Vad undrar du?</h1>
 <div class="rad" style="position: relative; display: flex; flex-direction: column">
-${ASK.map(q => html`<button key=${q} onClick=${() => ask(q)} style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; background: none; border: 0; border-top: 1px solid #262626; color: #D0D0D0; font-size: 16px; text-align: left">${q}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#8A8A8A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M11 11V3H3M11 3 3 11" /></svg></button>`)}
+${ahead().map(r => html`<button key=${r.id} onClick=${() => { tap('val'); if (r.chat) go('bot', { chat: r.chat }); else openMain(r.id) }} style="min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; border-top: 1px solid #262626; color: #F4F4F4; font-size: 16px; text-align: left"><span aria-hidden="true" style=${`flex: none; width: 8px; height: 8px; border-radius: 4px; background: ${r.c}`}></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${r.text}</span><span style="flex: none; font-size: 14px; color: #9A9A9A">${r.by}</span></button>`)}
 </div></div>`
 
 const Question = ({ m, chat, first }) => html`<div class=${m.fresh && Date.now() - m.fresh < 900 ? first ? 'stiger' : 'ny' : ''} style="align-self: flex-end; max-width: 82.86%; display: flex; flex-direction: column; gap: 14px"><p class="text" style="align-self: flex-end; max-width: 100%; box-sizing: border-box; margin: 0; padding: 11px 16px; background: #1F1F1F; border-radius: 22px 22px 6px 22px; font-size: 17px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px"><${Sent} m=${m} /></p><${Failed} m=${m} chat=${chat} /></div>`
@@ -98,11 +106,11 @@ function Talk({ menu }) {
   const question = thread.findLast(m => m.role === 'du'), answers = thread.filter(m => m.role === 'nous'), empty = !thread.length && !run, all = turns(thread)
   const submit = () => { if (!filled) return; document.activeElement?.blur(); tap('latt'); ask(draft.trim(), { photos: bag.filter(b => b.kind === 'bild').map(({ id, data }) => ({ id, data })), files: bag.filter(b => b.kind === 'fil').map(({ name, text }) => ({ name, text })) }) }
   const attach = async () => { setAdding(true); const more = await call('bifoga').catch(() => null); setAdding(false); if (more?.length) { s.bags[key] = [...bag, ...more.map(m => ({ id: uuid(), ...m }))].slice(0, 6); changed(); field.current?.focus() } }
-  const pick = i => { s.mode = i; tap('val'); keep(); changed(); setTimeout(() => setSheet(false), 170) }
+  const pick = id => { s.mode = id; tap('val'); keep(); changed(); setTimeout(() => setSheet(false), 170) }
   return html`<div class="skarm" style=${PAGE}>
 <header style=${`position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: ${top(44)} 12px 8px`}>
 <button aria-label="Öppna menyn" onClick=${menu} style="width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; border-radius: 22px; padding: 0"><svg class="streck" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7.5h16" /><path d="M3 14.5h10" /></svg></button>
-<button onClick=${() => { document.activeElement?.blur(); setSheet(true) }} style="height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; background: none; border: 0; color: #F4F4F4; font-size: 17px; font-weight: 600; border-radius: 22px"><${Swap} text=${MODES[s.mode][0]} /><svg class=${'vinkel' + (sheet ? ' upp-at' : '')} aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9A9A9A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 4.5 6 8l3.500-3.5" /></svg></button>
+<button onClick=${() => { document.activeElement?.blur(); setSheet(true) }} style="height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; background: none; border: 0; color: #F4F4F4; font-size: 17px; font-weight: 600; border-radius: 22px"><${Swap} text=${modeNow().name} /><svg class=${'vinkel' + (sheet ? ' upp-at' : '')} aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9A9A9A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 4.5 6 8l3.500-3.5" /></svg></button>
 <span class=${'dyker' + (empty ? '' : ' upp')}><button aria-label="Ny chatt" disabled=${empty} onClick=${() => { tap('latt'); newChat() }} style="width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; border-radius: 22px; padding: 0"><${Edit} s=${22} /></button></span>
 </header>
 ${s.lost && html`<p class="ny" role="status" style="margin: 0 20px 4px; font-size: 14px; line-height: 1.35; color: #A6A6A6; text-align: center">Jag når inte servern. Det du ser är sparat.</p>`}
@@ -119,14 +127,13 @@ ${bag.length > 0 && html`<div style="display: flex; flex-wrap: wrap; gap: 8px; p
 <${Grow} label="Fråga vad som helst" value=${draft} high=${46} focus=${field} input=${v => { s.drafts[key] = v; changed() }} submit=${submit} style="display: block; width: 100%; padding: 12px" />
 <div style="display: flex; align-items: center; gap: 6px">
 <button type="button" aria-label="Bifoga fil" onClick=${attach} style="width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #D0D0D0; border-radius: 22px; padding: 0"><svg class=${'plus' + (adding ? ' vand' : '')} aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3.5v13M3.500 10h13" /></svg></button>
-<button type="button" onClick=${() => go('bild')} style="height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: none; border: 0; color: #D0D0D0; font-size: 15px"><${Picture} />Skapa bild</button>
 <span style="flex: 1"></span>
 <${Act} at=${filled ? 'skicka' : run ? 'stopp' : 'prata'} talk=${() => go('rost', { chat })} stop=${() => { tap('latt'); halt(chat) }} />
 </div>
 </form>
 <${Sheet} open=${sheet} close=${() => setSheet(false)} label="Välj läge">
 <h2 style="margin: 0 12px 10px; font-size: 22px; font-weight: 500; letter-spacing: -0.015em">Hur ska jag svara?</h2>
-<div class="rad">${MODES.map(([name, about], i) => html`<button key=${name} aria-pressed=${i === s.mode} onClick=${() => pick(i)} style="width: 100%; min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; background: none; border: 0; color: #F4F4F4; text-align: left"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px; font-weight: 600">${name}</span><span style="font-size: 15px; color: #A6A6A6">${about}</span></span><svg class=${'bock' + (i === s.mode ? ' ja' : '')} aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A9B8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path pathLength="1" d="m4 10.5 4 4 8-9" /></svg></button>`)}</div>
+<div class="rad">${modes().map(({ id, name, about, ai }) => html`<button key=${id} aria-pressed=${id === modeNow().id} onClick=${() => pick(id)} style="width: 100%; min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; background: none; border: 0; color: #F4F4F4; text-align: left"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px; font-weight: 600">${name}${ai && html`<span style="margin-left: 8px; font-size: 13px; font-weight: 400; color: #9A9A9A">${ai}</span>`}</span><span style="font-size: 15px; color: #A6A6A6">${about}</span></span><svg class=${'bock' + (id === modeNow().id ? ' ja' : '')} aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#A9B8FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path pathLength="1" d="m4 10.5 4 4 8-9" /></svg></button>`)}</div>
 <//>
 </div>`
 }
