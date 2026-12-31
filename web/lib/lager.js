@@ -1,4 +1,5 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
+import { wantsPlace } from './plats.js'
 import { pace } from './rorelse.js'
 
 /** Telefonens tidszon, så att bottarna sover och jobbar på rätt tider även på resa. */
@@ -18,7 +19,9 @@ export const s = {
   flock: EMPTY, threads: {}, runs: {}, queue: {}, drafts: {}, bags: {}, glad: null,
   chat: null, mode: 'snabb', voice: 0,
   /** Hur många sekunder varje svar tog att börja på, och vilken fråga som just har ställts i en chatt. */
-  took: {}, asked: {}, same: {}
+  took: {}, asked: {}, same: {},
+  /** Frågan som håller på att ändras i en chatt, och meddelandet man just har sökt fram: { chat, id }. */
+  edits: {}, find: null
 }
 const heard = new Set()
 let told = false
@@ -87,6 +90,7 @@ export function refresh() {
     } catch (error) { if (error.status === 401) s.paired = false; else s.lost = true }
     asking = null
     changed()
+    if (!s.lost) resend()
     clearTimeout(timer)
     if (s.active) timer = setTimeout(refresh, s.lost ? 5000 : s.flock.open.length ? 3000 : 20_000)
   })()
@@ -107,6 +111,8 @@ export async function open(chat) {
     keep()
   } catch (error) { if (error.lost) s.lost = true; s.threads[chat] ??= [] }
   if (watching(chat)) read(chat)
+  // Det man sökte fram kan ha försvunnit.
+  if (s.find?.chat === chat && !s.threads[chat].some(m => m.id === s.find.id)) s.find = null
   changed()
 }
 const read = chat => { const b = botOf(chat) ?? groupOf(chat); if (b) b.unread = false; if (b?.state === 'nytt') b.state = 'vaken'; post('last/' + chat).catch(() => {}) }
@@ -116,7 +122,7 @@ export function send(chat, text, more = {}) {
   const main = !botOf(chat) && !groupOf(chat), { photos = [], files = [], talk = false } = more
   const message = { id: uuid(), role: 'du', text, at: Date.now(), fresh: Date.now(), ...(photos.length && { photos: photos.map(p => p.id), shown: Object.fromEntries(photos.map(p => [p.id, p.data])) }), ...(files.length && { files: files.map(f => f.name) }) }
   s.threads[chat] = [...(s.threads[chat] ?? []), message]
-  s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''
+  s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''; s.find = null; delete s.edits[chat]
   if (main) s.asked[chat] = message.id
   const body = { id: message.id, chat, text, mode: main ? modeNow().id : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
   if (between(chat, body)) aside(chat, body)
@@ -148,10 +154,38 @@ async function aside(chat, body, tries = 0) {
 /** Samma fråga en gång till. */
 export function again(chat, id) {
   const thread = s.threads[chat], at = thread.findIndex(m => m.id === id), question = thread[at]
-  if (s.runs[chat]) { if (question.body && between(chat, question.body)) { s.threads[chat] = thread.map(m => m === question ? { ...m, failed: undefined } : m); aside(chat, question.body) } return }
+  if (s.runs[chat]) { if (question.body && between(chat, question.body)) { s.threads[chat] = thread.map(m => m === question ? { ...m, failed: undefined, waits: undefined } : m); aside(chat, question.body) } return }
   s.asked[chat] = id
-  s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined } : m)
+  s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined, waits: undefined } : m)
   start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : modeNow().id, tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
+}
+/** Ändrar en fråga. Svaret på den gamla försvinner, och ett nytt skrivs. */
+export async function change(chat, id, text) {
+  delete s.edits[chat]; s.drafts[chat] = ''
+  changed()
+  // Skrevs svaret fortfarande får det sluta först.
+  if (s.runs[chat]) { halt(chat); for (let i = 0; i < 160 && s.runs[chat]; i++) await wait(50) }
+  const thread = s.threads[chat] ?? [], at = thread.findIndex(m => m.id === id), old = thread[at]
+  if (!old || s.runs[chat]) return
+  s.asked[chat] = id
+  s.threads[chat] = [...thread.slice(0, at), { ...old, text, at: Date.now(), failed: undefined, waits: undefined, body: undefined }]
+  start(chat, { chat, mode: modeNow().id, tell: true, photos: [], files: [], ...old.body, id: uuid(), text, redo: id, edit: true }, true)
+}
+/** Det som inte kom iväg utan nät skickas när servern svarar igen, om det inte har hunnit bli gammalt. */
+let sending = false
+const late = m => m?.role === 'du' && m.waits && Date.now() - m.at < 3_600_000 && (m.body || !m.photos?.length && !m.files?.length)
+async function resend() {
+  if (sending) return
+  sending = true
+  for (const [chat, rows] of Object.entries(s.threads)) {
+    const last = rows.at(-1)
+    if (!late(last) || s.runs[chat]) continue
+    // Frågan kan ha kommit fram ändå, fast svaret inte gjorde det.
+    await open(chat)
+    const now = s.threads[chat].at(-1)
+    if (!s.lost && now?.id === last.id && late(now) && !s.runs[chat]) again(chat, now.id)
+  }
+  sending = false
 }
 function start(chat, body, main) {
   const group = groupOf(chat), by = main ? 'hugin' : group ? group.members.find(id => body.text.toLowerCase().includes('@' + look(id).name.toLowerCase())) ?? 'hugin' : chat
@@ -170,6 +204,8 @@ async function follow(chat, body, { by, main, joined = false }) {
   const island = doing => call('folj', { chat, title: main ? s.flock.chats.find(c => c.id === chat)?.title ?? 'Chatt' : (groupOf(chat) ?? look(chat)).name, figure: main ? 'prickar' : look(by).shape, color: main ? '#F4F4F4' : look(by).c, doing })
   island('Tänker')
   changed()
+  // Vädret och det som ligger nära kräver orten, om man har sagt ja till det. Den skickas med frågan och sparas inte.
+  if (main && !joined && wantsPlace(body.text)) { const place = await call('plats').catch(() => null); if (typeof place === 'string' && place) body = { ...body, place } }
   // Raderna spelas upp i tur och ordning, så att en blixtsnabb bot ändå hinner läsa innan den skriver.
   let line = Promise.resolve(), wrote = 0
   const pace = !main && !joined
@@ -195,7 +231,7 @@ async function follow(chat, body, { by, main, joined = false }) {
       s.lost = true
       changed()
       // Svaret fortsätter på servern. Var den aldrig framme ligger frågan kvar här.
-      if (++tries > 3 && !nr) { failed(chat, body, joined ? null : error.message); break }
+      if (++tries > 3 && !nr) { failed(chat, body, joined ? null : error.message, !body.talk); break }
       await Promise.race([wait(Math.min(8000, 800 * 2 ** tries)), new Promise(done => { const off = on('fram', () => { off(); done() }) })])
     }
   }
@@ -224,12 +260,15 @@ async function follow(chat, body, { by, main, joined = false }) {
   if (run.asides !== undefined && watching(chat)) open(chat); else refresh()
   changed()
 }
-function failed(chat, body, why) {
+function failed(chat, body, why, waits = false) {
   delete s.runs[chat]
   call('klar', { chat })
-  if (why) s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === (body.redo ?? body.id) ? { ...m, failed: why, body } : m)
+  if (why) s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === (body.redo ?? body.id) ? { ...m, failed: why, body, ...(waits && { waits }) } : m)
+  keep()
   changed()
 }
+/** Ett minne som användaren ångrade syns inte mer i svaret. */
+export function forgot(chat, id, memory) { s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === id ? { ...m, steps: m.steps.filter(x => x[2]?.minne !== memory) } : m); keep(); changed() }
 const mark = (chat, id, react) => { s.threads[chat] = (s.threads[chat] ?? []).map(m => m.id === id && JSON.stringify(m.react ?? []) !== JSON.stringify(react ?? []) ? { ...m, react: react?.length ? react : undefined, popped: Date.now() } : m); changed() }
 /** Sätter en emoji på det en bot har skrivit. Samma emoji en gång till tar bort den. Var det svaret på en fråga börjar boten jobba. */
 export async function react(chat, m, emoji) {

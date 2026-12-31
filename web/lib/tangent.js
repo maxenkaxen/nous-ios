@@ -24,6 +24,8 @@ function parts() {
   for (const el of document.querySelectorAll('.skarm :is(.bas, .ner)')) all.push({ el, mark: el })
   for (const el of document.querySelectorAll('.skarm .start')) all.push({ el, mark: el.querySelector('h1') })
   for (const el of document.querySelectorAll('.skarm main')) if (el.firstElementChild) all.push({ el, mark: el.firstElementChild, pane: true })
+  // Sökfältet i menyn, när menyn är framme.
+  for (const el of document.querySelectorAll('nav .menybas')) if (el.closest('nav').style.visibility !== 'hidden') all.push({ el, mark: el })
   return all
 }
 

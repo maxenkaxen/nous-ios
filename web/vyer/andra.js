@@ -3,6 +3,7 @@ import { Component, html } from '../lib/preact.js'
 import { call, get, post, remove as erase, tap } from '../lib/brygga.js'
 import { Back, Fagel, PAGE, Swap, top } from '../lib/delar.js'
 import { NAMES, back, botOf, changed, dropBot, home, refresh, s } from '../lib/lager.js'
+import { calm } from '../lib/rorelse.js'
 import { Choice, Figures, Switch, Tints } from '../lib/val.js'
 
 const DAYS = [['M', 'Måndag'], ['T', 'Tisdag'], ['O', 'Onsdag'], ['T', 'Torsdag'], ['F', 'Fredag'], ['L', 'Lördag'], ['S', 'Söndag']], MOST = 6
@@ -34,8 +35,10 @@ export class Andra extends Component {
   state = { more: null, own: {}, note: '', fault: '' }
   patch = {}
   componentDidMount() {
-    get('bottar/' + this.props.bot).then(more => this.setState({ more }), error => this.setState({ fault: error.message }))
+    get('bottar/' + this.props.bot).then(more => this.setState({ more }, this.show), error => this.setState({ fault: error.message }))
   }
+  /** Kommer man hit för minnenas skull visas de direkt. */
+  show = () => { const el = this.props.to && document.getElementById(this.props.to), pane = el?.closest('main'); if (el) setTimeout(() => pane.scrollTo({ top: el.offsetTop - pane.offsetTop - 14, behavior: calm.matches ? 'instant' : 'smooth' }), 420) }
   componentWillUnmount() { this.gone = true; clearTimeout(this.timer); clearTimeout(this.calm); this.send() }
 
   /** Ändrar på skärmen direkt och på servern strax efter. Text får skrivas klart först. */
@@ -121,7 +124,7 @@ ${!boss && html`<${Switch} on=${now.mail} set=${mail => this.set({ mail })} sub=
 <div style="flex: none; height: 14px"></div>
 <${Tints} color=${now.color} pick=${color => this.set({ color }, 300)} />
 
-${more?.memory?.length > 0 && html`<${Head}>Det den minns<//>
+${more?.memory?.length > 0 && html`<${Head} id="minnen">Det den minns<//>
 <ul style="flex: none; list-style: none; margin: 0; padding: 0">${more.memory.map(m => html`<li key=${m.id} style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid #262626"><span style="flex: 1; min-width: 0; padding: 10px 0; font-size: 16px; line-height: 1.4; color: #D8D8D8; overflow-wrap: anywhere">${m.text}</span><button aria-label=${'Glöm: ' + m.text} onClick=${() => this.forget(m.id)} style="flex: none; width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; padding: 0; background: none; border: 0; color: #9A9A9A"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg></button></li>`)}</ul>`}
 ${!boss && html`<button onClick=${() => this.drop(now.name)} style="flex: none; width: 100%; height: 54px; margin-top: 34px; background: #161616; border: 0; border-radius: 27px; color: #FF7A66; font-size: 17px; font-weight: 600">Ta bort ${now.name}</button>`}
 </main>

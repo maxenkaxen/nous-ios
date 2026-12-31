@@ -65,14 +65,14 @@ function Card({ chat, m, c, group }) {
 const LIVE = 3
 function Message({ m, chat, group, lift }) {
   const who = m.by ? look(m.by) : look(group ? 'hugin' : chat), fresh = m.fresh && Date.now() - m.fresh < 900
-  if (m.role === 'du') return html`<p class=${'text' + (fresh ? ' fran-mig' : '')} style=${`align-self: flex-end; max-width: 78%; margin: 0; padding: 10px 16px; box-sizing: border-box; background: #333333; border-radius: 22px 22px 6px 22px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px${m.react ? '; position: relative; margin-bottom: 12px' : ''}`}><${Sent} m=${m} /><${Smiles} m=${m} side="vanster" /></p><${Failed} m=${{ ...m, failed: m.failed }} chat=${chat} />`
+  if (m.role === 'du') return html`<p data-m=${m.id} ...${lift && m.text ? hold(e => lift(m, e)) : {}} class=${'fraga' + (fresh ? ' fran-mig' : '')} style=${`align-self: flex-end; max-width: 78%; margin: 0; padding: 10px 16px; box-sizing: border-box; background: #333333; border-radius: 22px 22px 6px 22px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px${m.react ? '; position: relative; margin-bottom: 12px' : ''}`}><${Sent} m=${m} /><${Smiles} m=${m} side="vanster" /></p><${Failed} m=${{ ...m, failed: m.failed }} chat=${chat} />`
   if (m.role === 'byte') return html`<p style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; color: #A6A6A6"><span style="flex: 1; height: 1px; background: #2B2B2B"></span>${m.text}<span style="flex: 1; height: 1px; background: #2B2B2B"></span></p>`
-  if (m.role === 'ge') return html`<${By} who=${who}><div class="bubbla" style=${box + '; border-radius: 22px 22px 22px 6px'}><${Sent} m=${m} /></div><//>`
+  if (m.role === 'ge') return html`<${By} who=${who}><div class="bubbla" data-m=${m.id} style=${box + '; border-radius: 22px 22px 22px 6px'}><${Sent} m=${m} /></div><//>`
   if (m.role !== 'nous') return null
   const parts = m.text ? bubbles(m.text) : [], inset = group ? '58px' : '4px'
   // Länkar ska inte öppnas när man släpper efter att ha hållit inne.
   const press = lift ? { ...hold(e => lift(m, e)), onClickCapture: e => { if (e.currentTarget.held) { e.preventDefault(); e.stopPropagation(); e.currentTarget.held = false } } } : {}
-  const say = parts.map((p, i) => { const badge = i === parts.length - 1 && m.react; return html`<div key=${i} ...${press} class=${'bubbla' + (fresh ? ' fran-bot' : '')} style=${`${box}; position: relative; ${group ? '' : 'align-self: flex-start; max-width: 86%; '}border-radius: 22px 22px 22px 6px${badge ? '; margin-bottom: 12px' : ''}`}><${Bubble} parts=${p} />${badge && html`<${Smiles} m=${m} />`}</div>` })
+  const say = parts.map((p, i) => { const badge = i === parts.length - 1 && m.react; return html`<div key=${i} data-m=${i ? undefined : m.id} ...${press} class=${'bubbla' + (fresh ? ' fran-bot' : '')} style=${`${box}; position: relative; ${group ? '' : 'align-self: flex-start; max-width: 86%; '}border-radius: 22px 22px 22px 6px${badge ? '; margin-bottom: 12px' : ''}`}><${Bubble} parts=${p} />${badge && html`<${Smiles} m=${m} />`}</div>` })
   return html`
 ${m.steps && html`<div style=${`padding-left: ${inset}`}><${Heaps} steps=${m.steps} /></div>`}
 ${say.length > 0 && (group ? html`<${By} who=${who} mood=${s.glad === m.by && m === s.threads[chat].at(-1) ? 'klar' : 'vila'}>${say}<//>` : say)}
@@ -95,7 +95,7 @@ export function Bot({ chat }) {
   let last = 0
   return html`<div class="skarm" style=${PAGE}>
 <header style=${`padding-top: ${top(44)}`}><div style="display: flex; align-items: flex-end; justify-content: space-between; margin: 0 16px; border-bottom: 2px solid #F4F4F4"><button aria-label="Tillbaka till flocken" onClick=${back} style="width: 44px; height: 44px; margin: 0 0 8px -8px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Back} /></button><div style="display: flex" onClick=${() => { if (!group) go('andra', { bot: chat }) }}>${members.map(id => { const b = look(id); return html`<${Fagel} key=${id} shape=${b.shape} tint=${b.c} mood=${perch(id, draft)} size=${72} lands=${!group} />` })}</div><button aria-label="Öppna flockens dator" onClick=${() => go('dator', { bot: chat })} style="width: 44px; height: 44px; margin: 0 -8px 8px 0; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Screen} /></button></div><h1 style="margin: 9px 0 0; font-size: 18px; line-height: 1.2; font-weight: 600; text-align: center">${group ? name : html`<button aria-label=${name} aria-description="Ändra boten" onClick=${() => go('andra', { bot: chat })} class="namnet">${name}<svg aria-hidden="true" width="8" height="12" viewBox="0 0 10 18" fill="none" stroke="#9A9A9A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3 6 6-6 6" /></svg></button>`}</h1><p style="margin: 1px 0 0; font-size: 14px; line-height: 1.3; color: #A6A6A6; text-align: center">${s.lost ? 'Jag når inte servern' : (group ?? bot)?.role}</p></header>
-<${Scroll} id=${chat} mark=${thread.length + ':' + steps.length + !!run?.typing + ready.length + ':' + (run?.asides ?? 0)} style="gap: 12px; padding: 14px 16px 14px">
+<${Scroll} id=${chat} find=${s.find?.chat === chat && s.find.id} found=${() => { s.find = null }} mark=${thread.length + ':' + steps.length + !!run?.typing + ready.length + ':' + (run?.asides ?? 0)} style="gap: 12px; padding: 14px 16px 14px">
 ${thread.map(m => {
     const line = m.role === 'rutin' || m.at - last > GAP
     last = m.at
@@ -111,6 +111,6 @@ ${pc && !run?.typing && html`<button onClick=${() => go('dator', { bot: chat })}
 <div class="bas"><${Trouble} />
 ${picks.length > 0 && html`<div role="group" aria-label="Välj en bot" style="display: flex; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px">${picks.map(k => html`<button key=${k.id} onPointerDown=${e => e.preventDefault()} onClick=${() => { s.drafts[chat] = draft.replace(/@[a-zåäö]*$/i, '@' + k.name + ' '); changed(); field.current?.focus() }} style="height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px; background: #262626; border: 0; border-radius: 22px; color: #F4F4F4; font-size: 15px"><${Fagel} shape=${k.shape} tint=${k.c} mood="vila" size=${26} />${k.name}</button>`)}</div>`}
 <${Field} label="Skriv ett meddelande" value=${draft} focus=${field} input=${v => { s.drafts[chat] = v; changed() }} submit=${text => send(chat, text)} talk=${() => go('rost', { chat })} stop=${run && !run.halted ? () => halt(chat) : null} /></div>
-<${Shown} when=${!!held} ms=${200}>${gone => html`<${Palette} at=${held} gone=${gone} close=${() => setHeld(null)} pick=${(m, e) => react(chat, m, e)} />`}<//>
+<${Shown} when=${!!held} ms=${200}>${gone => html`<${Palette} at=${held} gone=${gone} close=${() => setHeld(null)} pick=${held?.m.role === 'du' ? null : (m, e) => react(chat, m, e)} />`}<//>
 </div>`
 }

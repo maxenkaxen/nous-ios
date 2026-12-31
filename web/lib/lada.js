@@ -13,6 +13,8 @@ export class Drawer extends Component {
   place(x) {
     const { page, nav, veil, host, wide } = this, shut = x < .5, p = Math.max(0, x / wide)
     if (!page) return
+    // Från full bredd smalnar menyn av i takt med sidan.
+    if (this.full) this.broad = true; else if (x <= wide) this.broad = false
     page.style.transform = shut ? '' : `translate3d(${x}px, 0, 0)`
     page.style.borderRadius = shut ? '' : '44px'
     veil.style.opacity = Math.min(1, p)
@@ -22,9 +24,12 @@ export class Drawer extends Component {
     nav.style.visibility = shut ? 'hidden' : 'visible'
     nav.style.opacity = .3 + .7 * Math.min(1, p)
     // Långt utanför skärmen vilar fåglarna.
-    nav.style.transform = shut ? 'translate3d(-110%, 0, 0)' : `translate3d(${(p - 1) * 84}px, 0, 0)`
+    nav.style.transform = shut ? 'translate3d(-110%, 0, 0)' : `translate3d(${((this.broad ? Math.min(1, p) : p) - 1) * 84}px, 0, 0)`
+    nav.style.width = (this.broad ? Math.max(wide, Math.min(x, innerWidth)) : wide) + 'px'
   }
-  turn(open, v = 0) { if (open) document.activeElement?.blur(); this.setState({ open, live: true, ready: true }, () => this.spring.to(open ? this.wide : 0, v, () => this.setState({ live: open }))) }
+  turn(open, v = 0) { this.full = false; if (open) document.activeElement?.blur(); this.setState({ open, live: true, ready: true }, () => this.spring.to(open ? this.wide : 0, v, () => this.setState({ live: open }))) }
+  /** Sökningen får hela skärmen. Då åker sidan ut åt höger, och menyn blir lika bred som telefonen. */
+  widen = full => { if (!!this.full === full) return; this.full = full; this.spring.to(full ? innerWidth + 2 : this.wide, 0) }
   open = () => this.turn(true)
   close = () => this.turn(false)
   /** Går man vidare från menyn är den stängd när man kommer tillbaka. */
@@ -32,7 +37,7 @@ export class Drawer extends Component {
 
   start = e => {
     this.drag = null
-    if (e.touches.length > 1) return
+    if (e.touches.length > 1 || this.full) return
     const { clientX: x, clientY: y } = e.touches[0], caught = !!this.spring.raf
     // Man kan fånga sidan medan den är på väg.
     if (caught) this.spring.stop()
@@ -69,7 +74,7 @@ export class Drawer extends Component {
   }
   render({ menu: Menu, children }, { open, live, ready }) {
     return html`<div ref=${el => { if (el) this.host = el }} onTouchStart=${this.start} onTouchMove=${this.move} onTouchEnd=${this.end} onTouchCancel=${this.end} style="position: absolute; inset: 0; overflow: hidden; background: #0E0E0E">
-${ready && html`<nav aria-label="Meny" ref=${el => { this.nav = el }} style=${`position: absolute; left: 0; top: 0; bottom: 0; width: ${this.wide}px; visibility: hidden; will-change: transform, opacity`}><${Menu} live=${live} close=${this.close} left=${this.left} /></nav>`}
+${ready && html`<nav aria-label="Meny" ref=${el => { this.nav = el }} style=${`position: absolute; left: 0; top: 0; bottom: 0; width: ${this.wide}px; visibility: hidden; will-change: transform, opacity`}><${Menu} live=${live} close=${this.close} left=${this.left} widen=${this.widen} /></nav>`}
 <div class="sida" ref=${el => { if (el) this.page = el }} style="position: absolute; inset: 0; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #242424; will-change: transform">
 <div inert=${open} style="position: absolute; inset: 0">${children(this.open)}</div>
 <button class="slapp" aria-label="Stäng menyn" ref=${el => { if (el) this.veil = el }} onClick=${this.close} style="position: absolute; inset: 0; z-index: 6; width: 100%; background: rgba(0, 0, 0, .5); border: 0; opacity: 0; visibility: hidden"></button>

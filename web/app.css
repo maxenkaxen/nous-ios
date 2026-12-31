@@ -108,6 +108,18 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 .ord { animation: ord .55s ease-out backwards; }
 @keyframes ord { from { opacity: 0; } }
 
+/* Medan man ändrar sin fråga vilar svaret på den gamla. */
+section > * { transition: opacity .3s; }
+section.andras > :not(:first-child) { opacity: .32; }
+.andrar { display: flex; align-items: center; justify-content: space-between; height: 36px; margin: 0 0 -6px; padding: 0 0 0 12px; font-size: 14px; color: #A6A6A6; animation: ny .36s var(--glid); }
+.andrar > button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: none; border: 0; color: #D0D0D0; }
+/* Det Hugin just la på minnet, och vägen tillbaka. */
+.minnet { display: flex; align-items: center; min-height: 44px; border-top: 1px solid #1F1F1F; border-bottom: 1px solid #1F1F1F; }
+.minnet > button { min-height: 44px; display: flex; align-items: center; padding: 6px 0; background: none; border: 0; color: #A6A6A6; font-size: 15px; line-height: 1.35; text-align: left; }
+.minnet > button:first-child { flex: 1; min-width: 0; gap: 10px; }
+.minnet > button:first-child > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.minnet > button:last-child:not(:first-child) { flex: none; padding: 0 0 0 16px; color: #F4F4F4; font-weight: 600; }
+
 /* Frågan lyfter från fältet och lägger sig överst. */
 .stiger { animation: stiger .62s var(--glid); transform-origin: 100% 100%; }
 @keyframes stiger { from { transform: translateY(calc(var(--stig, 500px) - 88px)); opacity: .35; } 55% { opacity: .75; } }
@@ -236,7 +248,7 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 .namnet { min-height: 32px; margin: -5px 0; padding: 5px 14px 5px 28px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
 
 /* Reaktioner. Bubblan lyfts, resten dämpas och emojierna poppar upp en i taget. */
-.bubbla, .bubbla .text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bubbla, .bubbla .text, .fraga { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow-wrap: anywhere; }
 .smajl { position: absolute; bottom: -15px; height: 27px; box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 0 7px; background: #2B2B2B; border: 2px solid #000; border-radius: 14px; font-size: 14px; line-height: 1; letter-spacing: 2px; text-indent: 1px; white-space: nowrap; }
 .smajl, .emojier button { font-family: 'Apple Color Emoji', 'Noto Color Emoji', system-ui; }
 .smajl.hoger { right: 10px; } .smajl.vanster { left: 10px; }
@@ -250,9 +262,43 @@ button.tryckt { transform: scale(var(--tryck, .96)); transition: transform .1s e
 @keyframes palett { from { transform: scale(.3); opacity: 0; } }
 .emojier button { width: 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 23px; font-size: 27px; line-height: 1; animation: smajl .5s var(--studs) backwards; }
 .emojier button[aria-pressed=true] { background: #454545; }
-.kopiera { position: absolute; height: 46px; padding: 0 20px; background: #262626; border: 0; border-radius: 23px; color: #F4F4F4; font-size: 16px; font-weight: 600; transform-origin: 20px 0; animation: palett .42s .04s var(--studs) backwards; transition: transform .18s var(--glid), opacity .16s; }
+.valen { position: absolute; display: flex; gap: 8px; transition: transform .18s var(--glid), opacity .16s; transform-origin: 20px 0; }
+.valen.mina { transform-origin: 100% 0; }
+.valen > button { height: 46px; padding: 0 20px; background: #262626; border: 0; border-radius: 23px; color: #F4F4F4; font-size: 16px; font-weight: 600; transform-origin: inherit; animation: palett .42s .04s var(--studs) backwards; }
+.valen > button:nth-child(2) { animation-delay: .08s; }
 .palett.ut .slojan, .palett.ut .lyft-bubbla { opacity: 0; }
-.palett.ut .emojier, .palett.ut .kopiera { opacity: 0; transform: scale(.7); }
+.palett.ut .emojier, .palett.ut .valen { opacity: 0; transform: scale(.7); }
+
+/* Menyns nedre rad. Sökfältet växer ut ur sin knapp, och de andra viker undan. */
+.menybas { position: absolute; left: 0; right: 0; bottom: var(--tb, 0px); display: flex; align-items: center; gap: 10px; padding: 34px 16px 26px; background: linear-gradient(rgba(14, 14, 14, 0), #0E0E0E 42%); pointer-events: none; will-change: transform; }
+.menybas::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 500px; background: #0E0E0E; }
+.uppe .menybas { padding-bottom: 10px; }
+.menybas > button { pointer-events: auto; transition: transform .5s var(--studs), opacity .22s; }
+.menybas.soker > button { opacity: 0; transform: scale(.7); pointer-events: none; }
+.sokfalt { position: relative; flex: none; width: 46px; height: 46px; pointer-events: auto; }
+.sokfalt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 46px; border-radius: 23px; background: #1F1F1F; transition: left .46s var(--glid), width .46s var(--glid); }
+.soker .sokfalt::before { left: -56px; width: calc(100vw - 32px); }
+.sokfalt > * { position: absolute; top: 0; height: 46px; padding: 0; background: none; border: 0; color: #D0D0D0; }
+.sokfalt > button { width: 46px; display: grid; place-items: center; transition: transform .46s var(--glid), opacity .22s; }
+.sokfalt > button:first-child { left: 0; }
+.sokfalt > button:first-child:disabled { color: #9A9A9A; }
+.soker .sokfalt > button:first-child { transform: translateX(-54px); }
+.sokfalt > button:last-child { left: calc(100vw - 134px); opacity: 0; transform: scale(.4) rotate(-90deg); }
+.soker .sokfalt > button:last-child { opacity: 1; transform: none; }
+.sokfalt > input { left: -12px; width: calc(100vw - 122px); outline: 0; color: #F4F4F4; font-size: 17px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.soker .sokfalt > input { opacity: 1; pointer-events: auto; transition: opacity .25s .16s; }
+.nar { flex: none; margin: 18px 0 4px; font-size: 14px; line-height: 1.3; font-weight: 400; color: #9A9A9A; }
+.nar:first-child { margin-top: 14px; }
+.traff { flex: none; display: flex; align-items: flex-start; gap: 12px; margin: 0 -12px; padding: 11px 12px; background: none; border: 0; color: #F4F4F4; text-align: left; animation: ord .24s ease-out; }
+.traff > span:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.traff > span:last-child > span:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 17px; line-height: 1.3; }
+.traff > span:last-child > span:first-child > span:last-child:not(:first-child) { flex: none; font-size: 14px; color: #9A9A9A; }
+.traff > span:last-child > span:nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.4; color: #9A9A9A; }
+.traff mark { background: none; color: inherit; font-weight: 600; }
+.traff > span:last-child > span:nth-child(2) mark { color: #F4F4F4; font-weight: 400; }
+/* Meddelandet man sökte fram lyser till. */
+.hittad { border-radius: 10px; animation: hittad 1.9s ease-out; }
+@keyframes hittad { 0%, 35% { background: #232A40; box-shadow: 0 0 0 10px #232A40; } }
 
 /* Flockens dator: trycket syns direkt, även om sidan svarar först om en stund. */
 .ruta { scrollbar-width: none; overscroll-behavior: contain; }
