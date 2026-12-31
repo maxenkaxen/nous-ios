@@ -106,6 +106,9 @@ final class ServerTests: XCTestCase {
         soon.give(2)
     }
 
+    /// Hugin minns saker om den som äger telefonen. Är den låst ska Siri inte svara.
+    func testSiriNeedsAnUnlockedPhone() { XCTAssertEqual(AskHugin.authenticationPolicy, .requiresAuthentication) }
+
     /// Widgetarnas länkar, och menyn när man håller inne ikonen.
     func testTheDoors() {
         for door in Door.allCases {

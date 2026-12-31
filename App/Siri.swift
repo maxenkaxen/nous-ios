@@ -5,6 +5,8 @@ struct AskHugin: AppIntent {
     static let title: LocalizedStringResource = "Fråga Hugin"
     static let description = IntentDescription("Ställer en fråga och ger svaret direkt.")
     static let supportedModes: IntentModes = .background
+    /// Hugin minns saker om den som äger telefonen, så en låst telefon får inget svar.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Fråga", requestValueDialog: "Vad vill du veta?") var question: String
 
