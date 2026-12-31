@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Trycker och skriver på riktigt i simulatorn, med påhittat innehåll. Körs när bygget tar bilder.
@@ -112,6 +113,24 @@ final class TouchTests: XCTestCase {
     /// En vanlig chatt har ingen fågel, så där ska ön visa prickarna.
     @MainActor func testTheIslandShowsTheDots() throws { try island("on.chatt", "Chatt", photos: "on-prickar") }
 
+    /// Något ljust på svart i en ruta av skärmen. En tom ö är bara svart, och finns den inte syns hemskärmens bakgrund.
+    @MainActor private func drawn(_ box: CGRect) -> Bool {
+        guard let all = XCUIScreen.main.screenshot().image.cgImage,
+              let part = all.cropping(to: CGRect(x: box.minX * CGFloat(all.width), y: box.minY * CGFloat(all.height), width: box.width * CGFloat(all.width), height: box.height * CGFloat(all.height)).integral) else { return false }
+        let wide = part.width, high = part.height
+        var pixels = [UInt8](repeating: 0, count: wide * high * 4)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(part, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        }
+        var dark = 0, light = 0
+        for at in stride(from: 0, to: pixels.count, by: 4) {
+            let most = max(pixels[at], pixels[at + 1], pixels[at + 2])
+            if most < 40 { dark += 1 } else if most > 150 { light += 1 }
+        }
+        return dark > wide * high / 4 && light > 20
+    }
+
     @MainActor private func island(_ scene: String, _ title: String, photos: String) throws {
         let app = start(scene), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90))
@@ -119,10 +138,23 @@ final class TouchTests: XCTestCase {
         sleep(14)
         XCUIDevice.shared.press(.home)
         sleep(3)
+        // iOS ritar ön i bakgrunden och avbryter om det tar för lång tid. På en långsam Mac behövs fler försök.
+        var small = drawn(CGRect(x: 0.262, y: 0.028, width: 0.063, height: 0.018))
+        for _ in 0..<5 where !small {
+            sleep(8)
+            small = drawn(CGRect(x: 0.262, y: 0.028, width: 0.063, height: 0.018))
+        }
         try photo("\(photos)-hem")
-        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
-        sleep(2)
-        try photo("\(photos)-stor")
+        XCTAssertTrue(small, "ön är tom på hemskärmen")
+        var large = false
+        for _ in 0..<3 where !large {
+            home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
+            sleep(2)
+            large = drawn(CGRect(x: 0.4, y: 0.06, width: 0.2, height: 0.023))
+            try photo("\(photos)-stor")
+            if !large { sleep(5) }
+        }
+        XCTAssertTrue(large, "ön är tom när den är stor")
         let seen = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).allElementsBoundByIndex
         XCTAssertFalse(seen.isEmpty, "ön syns inte på hemskärmen")
     }

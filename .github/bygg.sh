@@ -40,7 +40,7 @@ case "$1" in
     xcrun simctl bootstatus "$ID" >/dev/null || true
     echo "simulatorn igång: $SECONDS s" | tee -a vyer/start.txt
     # shellcheck disable=SC2086
-    xcodebuild test-without-building -project Nous.xcodeproj -scheme Nous -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT | tee -a test.log | tail -60 || { echo "testerna föll: $SECONDS s" | tee -a vyer/start.txt; exit 1; }
+    xcodebuild test-without-building -project Nous.xcodeproj -scheme Nous -destination "id=$ID" -parallel-testing-enabled NO -collect-test-diagnostics never -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT | tee -a test.log | tail -60 || { echo "testerna föll: $SECONDS s" | tee -a vyer/start.txt; exit 1; }
     echo "testerna klara: $SECONDS s" | tee -a vyer/start.txt ;;
   valj)
     # Bilderna tas bara när något som syns har ändrats sedan de senaste bilderna, som ligger på grenen bilder.
@@ -90,6 +90,8 @@ case "$1" in
     oppna on; vanta on.txt || true; foto on-framme
     echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
     xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; foto on-kompakt
+    # En riktig telefon stoppar tillägget vid 30 MB. Simulatorn bryr sig inte, så vi mäter.
+    for P in $(pgrep -x NousIsland); do echo "ön väger: $(sudo vmmap -summary "$P" 2>/dev/null | grep -i 'physical footprint' | sed 's/^Physical footprint//' | tr '\n' ' ')" | tee -a vyer/start.txt; done || true
     # Går den inte att rita säger iOS varför här, från simulatorn.
     xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate '(eventMessage CONTAINS "se.nous" OR process == "NousIsland") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "exceed" OR eventMessage CONTAINS[c] "limit" OR eventMessage CONTAINS[c] "too " OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS "New state" OR eventMessage CONTAINS "fileSize" OR eventMessage CONTAINS "exited")' 2>/dev/null | cut -c1-900 | head -150 > vyer/on-logg.txt || true
     for F in ~/Library/Logs/DiagnosticReports/Nous*.ips; do [ -f "$F" ] && { echo "== krasch $F"; grep -E '"(type|signal|indicator|symbol|sourceFile)"' "$F" | head -40; } >> vyer/on-logg.txt; done || true
@@ -103,12 +105,12 @@ case "$1" in
     if git log -1 --format=%B | grep -qF '[film]'; then
       xcrun simctl io "$ID" recordVideo --codec h264 --force vyer/film.mov > /dev/null 2>&1 & FILM=$!
       # shellcheck disable=SC2086
-      TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -only-testing:NousUITests/TouchTests/testWritingToABot -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > film.log 2>&1 || tail -40 film.log
+      TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -only-testing:NousUITests/TouchTests/testWritingToABot -parallel-testing-enabled NO -collect-test-diagnostics never -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > film.log 2>&1 || tail -40 film.log
       kill -INT "$FILM"; wait "$FILM" || true
       ls -la vyer/film.mov || true
     fi
     # shellcheck disable=SC2086
-    TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
+    TEST_RUNNER_MAPP="$PWD/vyer" xcodebuild test -project Nous.xcodeproj -scheme Svep -destination "id=$ID" -parallel-testing-enabled NO -collect-test-diagnostics never -derivedDataPath build CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" $SNABBT > svep.log 2>&1 || { tail -60 svep.log; exit 1; }
     tail -5 svep.log ;;
   samla)
     rm -rf ut; mkdir ut
