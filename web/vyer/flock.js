@@ -1,6 +1,6 @@
 import { html, useRef, useState } from '../lib/preact.js'
 import { call, post, tap } from '../lib/brygga.js'
-import { Back, Fagel, Field, PAGE, Screen, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
+import { Back, Fagel, Field, Heaps, PAGE, Screen, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
 import { lift } from '../lib/rorelse.js'
 import { again, approve, back, botOf, changed, dropBot, dropGroup, go, groupOf, halt, look, moodOf, perch, react, refresh, s, screenOf, send, trouble } from '../lib/lager.js'
 import { Bubble, bubbles } from '../lib/text.js'
@@ -61,6 +61,8 @@ function Card({ chat, m, c, group }) {
 <div class=${'kortval' + (c.state === 'väntar' ? '' : ' klart')}><button class="ja" disabled=${c.state !== 'väntar'} onClick=${() => { call('kann', { kind: 'latt' }); approve(chat, m, c) }}><svg aria-hidden="true" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><${Swap} text=${c.state === 'väntar' ? c.yes : 'Godkänt'} /></button><button class="andra" aria-hidden=${c.state !== 'väntar'} disabled=${c.state !== 'väntar'} onClick=${edit}>Ändra</button></div></section>`
 }
 
+/** Så många rader syns medan en bot jobbar. När den är klar samlas allt. */
+const LIVE = 3
 function Message({ m, chat, group, lift }) {
   const who = m.by ? look(m.by) : look(group ? 'hugin' : chat), fresh = m.fresh && Date.now() - m.fresh < 900
   if (m.role === 'du') return html`<p class=${'text' + (fresh ? ' fran-mig' : '')} style=${`align-self: flex-end; max-width: 78%; margin: 0; padding: 10px 16px; box-sizing: border-box; background: #333333; border-radius: 22px 22px 6px 22px; font-size: 16px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px${m.react ? '; position: relative; margin-bottom: 12px' : ''}`}><${Sent} m=${m} /><${Smiles} m=${m} side="vanster" /></p><${Failed} m=${{ ...m, failed: m.failed }} chat=${chat} />`
@@ -72,7 +74,7 @@ function Message({ m, chat, group, lift }) {
   const press = lift ? { ...hold(e => lift(m, e)), onClickCapture: e => { if (e.currentTarget.held) { e.preventDefault(); e.stopPropagation(); e.currentTarget.held = false } } } : {}
   const say = parts.map((p, i) => { const badge = i === parts.length - 1 && m.react; return html`<div key=${i} ...${press} class=${'bubbla' + (fresh ? ' fran-bot' : '')} style=${`${box}; position: relative; ${group ? '' : 'align-self: flex-start; max-width: 86%; '}border-radius: 22px 22px 22px 6px${badge ? '; margin-bottom: 12px' : ''}`}><${Bubble} parts=${p} />${badge && html`<${Smiles} m=${m} />`}</div>` })
   return html`
-${m.steps && html`<div style=${`padding-left: ${inset}`}><${Steps} steps=${m.steps} /></div>`}
+${m.steps && html`<div style=${`padding-left: ${inset}`}><${Heaps} steps=${m.steps} /></div>`}
 ${say.length > 0 && (group ? html`<${By} who=${who} mood=${s.glad === m.by && m === s.threads[chat].at(-1) ? 'klar' : 'vila'}>${say}<//>` : say)}
 ${m.sources && html`<div style=${`display: flex; flex-direction: column; padding-left: ${group ? '58px' : '16px'}`}>${m.sources.map(({ title, url }) => html`<a href=${url} onClick=${e => { e.preventDefault(); call('oppna', { url }) }} style="min-height: 32px; display: flex; align-items: center; font-size: 15px; color: #A9B8FF; text-decoration: none"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${title}</span></a>`)}</div>`}
 ${(m.fault || m.stopped) && html`<p style=${`margin: 0; padding-left: ${inset}; font-size: 15px; line-height: 1.35; color: #A6A6A6`}>${m.fault ?? 'Du avbröt svaret.'}</p>`}
@@ -84,7 +86,7 @@ export function Bot({ chat }) {
   const name = (group ?? bot)?.name ?? '', members = group ? group.members : [chat]
   const at = group && /@([a-zåäö]*)$/i.exec(draft)
   const picks = at ? members.map(look).filter(b => b.name.toLowerCase().startsWith(at[1].toLowerCase())) : []
-  const steps = run?.steps.map((x, i, all) => [x.k, i === all.length - 1 && !run.typing ? x.t : x.klar ?? x.t]).slice(-5) ?? []
+  const steps = run?.steps.map((x, i, all) => [x.k, i === all.length - 1 && !run.typing ? x.t : x.klar ?? x.t]).slice(-LIVE) ?? []
   // Färdiga stycken visas medan resten skrivs.
   const ready = run?.typing ? run.text.slice(0, Math.max(0, run.text.lastIndexOf('\n\n'))) : ''
   // Behöver boten hjälp på datorn står stegen därifrån kvar, med det den väntar på sist.
@@ -93,16 +95,17 @@ export function Bot({ chat }) {
   let last = 0
   return html`<div class="skarm" style=${PAGE}>
 <header style=${`padding-top: ${top(44)}`}><div style="display: flex; align-items: flex-end; justify-content: space-between; margin: 0 16px; border-bottom: 2px solid #F4F4F4"><button aria-label="Tillbaka till flocken" onClick=${back} style="width: 44px; height: 44px; margin: 0 0 8px -8px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Back} /></button><div style="display: flex" onClick=${() => { if (!group) go('andra', { bot: chat }) }}>${members.map(id => { const b = look(id); return html`<${Fagel} key=${id} shape=${b.shape} tint=${b.c} mood=${perch(id, draft)} size=${72} lands=${!group} />` })}</div><button aria-label="Öppna flockens dator" onClick=${() => go('dator', { bot: chat })} style="width: 44px; height: 44px; margin: 0 -8px 8px 0; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; padding: 0"><${Screen} /></button></div><h1 style="margin: 9px 0 0; font-size: 18px; line-height: 1.2; font-weight: 600; text-align: center">${group ? name : html`<button aria-label=${name} aria-description="Ändra boten" onClick=${() => go('andra', { bot: chat })} class="namnet">${name}<svg aria-hidden="true" width="8" height="12" viewBox="0 0 10 18" fill="none" stroke="#9A9A9A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3 6 6-6 6" /></svg></button>`}</h1><p style="margin: 1px 0 0; font-size: 14px; line-height: 1.3; color: #A6A6A6; text-align: center">${s.lost ? 'Jag når inte servern' : (group ?? bot)?.role}</p></header>
-<${Scroll} id=${chat} mark=${thread.length + ':' + steps.length + !!run?.typing + ready.length} style="gap: 12px; padding: 14px 16px 14px">
+<${Scroll} id=${chat} mark=${thread.length + ':' + steps.length + !!run?.typing + ready.length + ':' + (run?.asides ?? 0)} style="gap: 12px; padding: 14px 16px 14px">
 ${thread.map(m => {
     const line = m.role === 'rutin' || m.at - last > GAP
     last = m.at
     return html`${line && html`<p key=${m.id + 't'} style="align-self: center; margin: 0; font-size: 14px; color: #9A9A9A">${said(m, when(m.at))}</p>`}<${Message} key=${m.id} m=${stuck && m === thread.at(-1) && m.steps ? { ...m, steps: undefined } : m} chat=${chat} group=${!!group} lift=${lift} />`
   })}
-${steps.length > 0 && html`<div role="status" style=${group ? 'padding-left: 58px' : 'padding-left: 4px'}><${Steps} steps=${steps} run=${!run.typing} /></div>`}
+${run?.asides > 0 && html`<div key="inpass" role="status" aria-label=${look(run.by).name + ' svarar'} style="display: flex; align-items: center; min-height: 44px"><${Fagel} shape=${look(run.by).shape} tint=${look(run.by).c} mood="skriver" size=${44} /></div>`}
+${steps.length > 0 && html`<div role="status" style=${group ? 'padding-left: 58px' : 'padding-left: 4px'}><${Steps} steps=${steps} ids=${run.steps.slice(-LIVE).map(x => x.id)} run=${!run.typing} /></div>`}
 ${ready && html`<${Message} key="skriver" m=${{ id: 'skriver', role: 'nous', by: run.by, text: ready }} chat=${chat} group=${!!group} />`}
 ${run && (run.typing || !steps.length) && html`<div role="status" aria-label="Skriver" style="display: flex; align-items: center; min-height: 44px"><${Fagel} shape=${look(run.by).shape} tint=${look(run.by).c} mood=${run.typing ? 'skriver' : 'letar'} size=${44} /></div>`}
-${stuck && html`<div role="status" style="padding-left: 4px"><${Steps} steps=${pc.steps} run /></div>`}
+${stuck && html`<div role="status" style="padding-left: 4px"><${Steps} steps=${pc.steps.slice(-LIVE)} run /></div>`}
 ${pc && !run?.typing && html`<button onClick=${() => go('dator', { bot: chat })} style="align-self: flex-start; flex: none; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 16px; background: #F4F4F4; color: #000; border: 0; border-radius: 23px; font-size: 16px; font-weight: 600"><${Screen} />${pc.state === 'behover' ? pc.button ?? 'Ta över' : 'Titta på'}</button>`}
 <//>
 <div class="bas"><${Trouble} />

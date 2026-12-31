@@ -76,7 +76,7 @@ ${picture && pc?.bot ? html`<div class="ruta" ref=${el => { if (el) this.pane = 
 <input class="skriv" aria-label="Skriv på datorn" tabindex="-1" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" ref=${el => { this.field = el }} onInput=${this.typed} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); this.give({ type: 'knapp', key: 'Enter' }) } }} />
 </section>
 ${pc?.task && html`<h2 style="margin: 22px 0 12px; font-size: 17px; font-weight: 600">${bird.name} ${pc.task}</h2>`}
-${pc?.steps?.length > 0 && html`<${Steps} steps=${pc.steps.slice(-6)} run=${at !== 'klar'} />`}
+${pc?.steps?.length > 0 && html`<${Steps} steps=${pc.steps.slice(-4)} run=${at !== 'klar'} />`}
 </main>
 ${trouble && html`<p role="alert" style="margin: 0 16px 10px; font-size: 14px; line-height: 1.35; color: #A6A6A6; text-align: center">${trouble}</p>`}
 ${other && html`<button onClick=${() => { this.bot = other.bot; this.seen = 0; this.nr = 0; this.setState({ pc: null, picture: '' }) }} style="display: flex; align-items: center; gap: 12px; margin: 0 16px 22px; padding: 12px 0 0; background: none; border: 0; border-top: 1px solid #2B2B2B; font-size: 15px; color: #A6A6A6; text-align: left"><${Fagel} shape=${look(other.bot).shape} tint=${look(other.bot).c} mood=${other.state === 'kor' ? 'jobbar' : 'fragar'} size=${44} /><span>${look(other.bot).name} ${other.task} i ett eget fönster</span></button>`}

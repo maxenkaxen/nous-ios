@@ -1,9 +1,9 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
 import { pace } from './rorelse.js'
 
-/** Lägena innan servern har svarat första gången. Sedan gäller serverns egna, som också säger vilken modell som svarar. */
 /** Telefonens tidszon, så att bottarna sover och jobbar på rätt tider även på resa. */
 const zone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+/** Lägena innan servern har svarat första gången. Sedan gäller serverns egna, som också säger vilken modell som svarar. */
 const MODES = [{ id: 'snabb', name: 'Snabb', about: 'Svarar direkt', doing: 'Tänker' }, { id: 'djup', name: 'Djup', about: 'Tänker längre och läser på', doing: 'Tänker igenom det' }, { id: 'bolla', name: 'Bolla', about: 'Kastar idéer fram och tillbaka', doing: 'Vänder på det' }]
 export const modes = () => s.flock.modes?.length ? s.flock.modes : MODES
 export const modeNow = () => modes().find(m => m.id === s.mode) ?? modes()[0]
@@ -78,6 +78,9 @@ export function refresh() {
       if (told) pace.told = true
       s.flock = { ...EMPTY, ...flock }; s.lost = false; s.paired = true
       for (const { id, chat, by } of s.flock.open) if (!s.runs[chat] && watching(chat)) join(chat, id, by)
+      // Hörde boten av sig själv och hann bli klar emellan står svaret bara på servern.
+      const { chat } = here()
+      if (chat && !s.runs[chat] && (botOf(chat) ?? groupOf(chat))?.unread) open(chat)
       // Svar som blev klara medan appen var stängd ska inte stå kvar i Dynamic Island.
       call('pagar', { chats: [...new Set([...s.flock.open.map(o => o.chat), ...Object.keys(s.runs)])] })
       keep()
@@ -89,6 +92,8 @@ export function refresh() {
   })()
   return asking
 }
+/** Det som redan syns ska inte börja om för att listan hämtas igen. */
+const same = (rows, old = []) => rows.map(row => { const { fresh, shown, popped } = old.find(m => m.id === row.id) ?? {}; return { ...row, ...(fresh && { fresh }), ...(shown && { shown }), ...(popped && { popped }) } })
 /** Hämtar en chatt. Det som är sparat visas så länge. */
 export async function open(chat) {
   refresh()
@@ -97,7 +102,7 @@ export async function open(chat) {
   if (free()) try {
     const rows = await get('chattar/' + chat)
     // Något kan ha skickats medan listan hämtades.
-    if (free()) s.threads[chat] = [...rows, ...(s.threads[chat] ?? []).filter(m => m.failed && !rows.some(r => r.id === m.id))]
+    if (free()) s.threads[chat] = [...same(rows, s.threads[chat]), ...(s.threads[chat] ?? []).filter(m => m.failed && !rows.some(r => r.id === m.id))]
     s.lost = false
     keep()
   } catch (error) { if (error.lost) s.lost = true; s.threads[chat] ??= [] }
@@ -106,7 +111,7 @@ export async function open(chat) {
 }
 const read = chat => { const b = botOf(chat) ?? groupOf(chat); if (b) b.unread = false; if (b?.state === 'nytt') b.state = 'vaken'; post('last/' + chat).catch(() => {}) }
 
-/** Skickar ett meddelande. Pågår redan ett svar väntar det på sin tur. */
+/** Skickar ett meddelande. En bot som jobbar svarar direkt ändå. I de andra chattarna väntar det på sin tur. */
 export function send(chat, text, more = {}) {
   const main = !botOf(chat) && !groupOf(chat), { photos = [], files = [], talk = false } = more
   const message = { id: uuid(), role: 'du', text, at: Date.now(), fresh: Date.now(), ...(photos.length && { photos: photos.map(p => p.id), shown: Object.fromEntries(photos.map(p => [p.id, p.data])) }), ...(files.length && { files: files.map(f => f.name) }) }
@@ -114,14 +119,36 @@ export function send(chat, text, more = {}) {
   s.drafts[chat] = ''; s.bags[chat] = []; s.trouble = ''
   if (main) s.asked[chat] = message.id
   const body = { id: message.id, chat, text, mode: main ? modeNow().id : 'bot', tell: true, talk, photos: photos.map(({ id, data }) => ({ id, data })), files }
-  if (s.runs[chat]) { (s.queue[chat] ??= []).push(body); changed(); return message.id }
-  start(chat, body, main)
+  if (between(chat, body)) aside(chat, body)
+  else if (s.runs[chat]) { (s.queue[chat] ??= []).push(body); changed() }
+  else start(chat, body, main)
   return message.id
+}
+/** Går det att säga till boten medan den jobbar? Bilder, filer och röst får ett eget svar efteråt. */
+const between = (chat, body) => !!s.runs[chat] && !s.runs[chat].halted && !!botOf(chat) && !!body.text.trim() && !body.photos.length && !body.files.length && !body.talk
+/** Säger något till en bot mitt i jobbet. Den svarar kort, och det som ändrar jobbet kommer med i svaret som pågår. */
+async function aside(chat, body, tries = 0) {
+  const run = s.runs[chat]
+  if (!tries) { run.asides = (run.asides ?? 0) + 1; changed() }
+  try {
+    const { svar, ask, by } = await post(`fragor/${run.id}/inpass`, { id: body.id, text: body.text })
+    if (svar) { s.threads[chat] = [...(s.threads[chat] ?? []).filter(m => m.id !== svar.id), { ...svar, fresh: Date.now() }]; call('kann', { kind: 'latt' }); keep() }
+    if (watching(chat)) read(chat)
+    // Jobbet hann bli klart, så boten tar det för sig.
+    if (ask && !s.runs[chat]) join(chat, ask, by)
+  } catch (error) {
+    // Samma meddelande igen ger samma svar, så det går att fråga om.
+    if (error.lost && tries < 3 && s.runs[chat] === run) { await wait(800 * 2 ** tries); return aside(chat, body, tries + 1) }
+    if (!error.lost && ![404, 409].includes(error.status)) s.threads[chat] = s.threads[chat].map(m => m.id === body.id ? { ...m, failed: error.message, body } : m)
+    else if (s.runs[chat]) (s.queue[chat] ??= []).push(body)
+    else start(chat, body, false)
+  }
+  run.asides--; changed()
 }
 /** Samma fråga en gång till. */
 export function again(chat, id) {
-  if (s.runs[chat]) return
   const thread = s.threads[chat], at = thread.findIndex(m => m.id === id), question = thread[at]
+  if (s.runs[chat]) { if (question.body && between(chat, question.body)) { s.threads[chat] = thread.map(m => m === question ? { ...m, failed: undefined } : m); aside(chat, question.body) } return }
   s.asked[chat] = id
   s.threads[chat] = thread.slice(0, at + 1).map(m => m === question ? { ...m, failed: undefined } : m)
   start(chat, question.body ?? { id: uuid(), chat, text: question.text, mode: botOf(chat) || groupOf(chat) ? 'bot' : modeNow().id, tell: true, redo: id, photos: [], files: [] }, !botOf(chat) && !groupOf(chat))
@@ -193,7 +220,8 @@ async function follow(chat, body, { by, main, joined = false }) {
     if (more) { delete s.queue[chat]; start(chat, { ...more[0], text: more.map(m => m.text).join('\n\n'), photos: more.flatMap(m => m.photos).slice(0, 4), files: more.flatMap(m => m.files) }, main) }
   }
   keep()
-  refresh()
+  // Det som sades mitt i jobbet kan ha fått ett svar till.
+  if (run.asides !== undefined && watching(chat)) open(chat); else refresh()
   changed()
 }
 function failed(chat, body, why) {

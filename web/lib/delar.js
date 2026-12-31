@@ -1,4 +1,5 @@
 import { Component, html } from './preact.js'
+import { tap } from './brygga.js'
 import { Fagel as Bird } from './fagel.js'
 import { IKONER } from './former.js'
 import { calm, land } from './rorelse.js'
@@ -16,10 +17,18 @@ export class Fagel extends Component {
   render({ size }) { return html`<span class="fagel" aria-hidden="true" ref=${el => { if (el) this.host = el }} style=${`display: block; flex: none; width: ${size}px; height: ${size}px`}></span>` }
 }
 
+const Line = ({ k, t, on }) => html`<svg class=${'ikon' + (on ? '' : ' still')} aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none">${(IKONER[k] ?? IKONER.penna).map(([d, c]) => html`<path class=${c} d=${d} />`)}</svg><span style="min-width: 0; overflow-wrap: anywhere">${t}</span>`
 /** Ett steg med sin lilla ikon. Bara det som pågår rör sig. */
-export const Step = ({ k, t, on }) => html`<li style=${`display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.35; color: ${on ? '#F4F4F4' : '#A6A6A6'}`}><svg class=${'ikon' + (on ? '' : ' still')} aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none">${(IKONER[k] ?? IKONER.penna).map(([d, c]) => html`<path class=${c} d=${d} />`)}</svg><span style="min-width: 0; overflow-wrap: anywhere">${t}</span></li>`
-/** `steps` är [ikon, text]. Med `run` pågår det sista. */
-export const Steps = ({ steps, run }) => html`<ul class=${run ? 'nya' : ''} style="list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0">${steps.map(([k, t], i) => html`<${Step} key=${i} k=${k} t=${t} on=${!!run && i === steps.length - 1} />`)}</ul>`
+export const Step = ({ k, t, on }) => html`<li style=${`display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.35; color: ${on ? '#F4F4F4' : '#A6A6A6'}`}><${Line} k=${k} t=${t} on=${on} /></li>`
+/** `steps` är [ikon, text]. Med `run` pågår det sista. `ids` låter en rad vara samma rad när de äldsta faller bort. */
+export const Steps = ({ steps, run, ids }) => html`<ul class=${run ? 'nya' : ''} style="list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0">${steps.map(([k, t], i) => html`<${Step} key=${ids?.[i] ?? i} k=${k} t=${t} on=${!!run && i === steps.length - 1} />`)}</ul>`
+/** Det en bot har gjort, samlat i några få rader: [ikon, text, det som ingår]. Ett tryck visar det som ingår. */
+export class Heaps extends Component {
+  state = { open: -1 }
+  render({ steps }, { open }) {
+    return html`<ul style="list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0">${steps.map(([k, t, more], i) => more?.length > 0 ? html`<li key=${i}><button type="button" class="hog" aria-expanded=${open === i} onClick=${() => { tap('val'); this.setState({ open: open === i ? -1 : i }) }}><${Line} k=${k} t=${t} /><svg class=${'vinkel' + (open === i ? ' ner-at' : '')} aria-hidden="true" width="7" height="12" viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 3 6 6-6 6" /></svg></button><div class=${'veck' + (open === i ? ' uppe' : '')} aria-hidden=${open !== i}><div><div style="padding: 10px 0 4px 30px"><${Steps} steps=${more} /></div></div></div></li>` : html`<${Step} key=${i} k=${k} t=${t} />`)}</ul>`
+  }
+}
 
 const icon = (size, box, width, paths) => ({ s = size } = {}) => html`<svg aria-hidden="true" width=${s} height=${s} viewBox=${`0 0 ${box} ${box}`} fill="none" stroke="currentColor" stroke-width=${width} stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
 export const Back = icon(22, 22, 1.9, html`<path d="M13.500 4 6.5 11l7 7" />`)

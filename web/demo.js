@@ -19,7 +19,7 @@ const threads = () => ({
   duva: [du(today(9, 8), 'Svara på kundmejlen, men fråga mig innan du skickar.'), nous(today(9, 8), 'duva', 'Bara ett mejl behöver ett riktigt svar. Resten är nyhetsbrev.', { steps: [['mejl', 'Läste 14 mejl'], ['lamna', 'Gav en faktura till Skatan'], ['penna', 'Skrev ett svar']], cards: card('Svar till Karin på Exempelbygg', 'Hej Karin! Leveransen kommer på torsdag före lunch. Hör av dig om en annan dag passar bättre.', 'Skicka') })],
   hack: [du(today(8, 55), 'Appen kraschar när man byter språk. Ta reda på varför.'), nous(today(8, 55), 'hack', 'Det händer bara på finska. Jag testar en lösning nu, du kan titta på.')],
   gok: [{ ...du(today(8, 40), 'Tandläkaren krockar med styrelsemötet.'), react: [{ by: 'gok', e: '👍' }] }, nous(today(8, 40), 'gok', 'Klart. Jag la in en halvtimme extra före, för du går aldrig hemifrån i tid.', { steps: [['webb', 'Hittade en ledig tid'], ['kalender', 'Bokade om till torsdag 8.30']], react: [{ by: null, e: '❤️' }] })],
-  uggla: [du(today(22, 15) - DAY, 'Jämför värmepumpar till ett hus från 1972. Ta natten på dig.'), nous(today(22, 15) - DAY, 'uggla', 'Tre modeller passar huset och en av dem är märkbart tystare. Vill du ha hela rapporten eller bara mitt val?', { steps: [['webb', 'Läste 41 sidor'], ['penna', 'Skrev en rapport']] })],
+  uggla: [du(today(22, 15) - DAY, 'Jämför värmepumpar till ett hus från 1972. Ta natten på dig.'), nous(today(22, 15) - DAY, 'uggla', 'Tre modeller passar huset och en av dem är märkbart tystare. Vill du ha hela rapporten eller bara mitt val?', { steps: [['webb', 'Sökte 9 gånger och läste 41 sidor', [['webb', 'Sökte efter tyst luftvärmepump test'], ['webb', 'Läste energimyndigheten.se'], ['webb', 'Läste tre tillverkares datablad']]], ['penna', 'Skrev en rapport']] })],
   skata: [du(today(9, 10), 'Lägg in kvittona från november.'), nous(today(9, 10), 'skata', '31 kvitton är inlagda. Två saknar moms, så jag hämtar den från butiken.')],
   kassan: [du(today(9, 5), 'Kunderna klagar på kassan. Laga den och svara dem.'), nous(today(9, 5), 'hugin', 'Hackspetten tar felet. Duvan skriver svaren men väntar tills det är lagat.'), { id: id(), role: 'byte', by: 'hack', at: today(9, 5), text: 'Hackspetten tar över' },
     nous(today(9, 5), 'hack', 'Lagat. En tom varukorg kraschade appen. Duvan, din tur.'), { id: id(), role: 'byte', by: 'duva', at: today(9, 5), text: 'Duvan tar över' },
@@ -62,6 +62,7 @@ export function demo(scen, tell) {
     if (what === 'dator') { if (path.includes('efter=' + version)) await wait(1000); return answers.dator() }
     if (what === 'bottar' && way === 'POST') { await wait(400); return Object.assign(flock.find(b => b.id === one) ?? {}, JSON.parse(body ?? '{}')) }
     if (what === 'bottar') return { ...flock.find(b => b.id === one), job: JOB, memory: [{ id: 1, text: 'Går aldrig hemifrån i tid', at: today(8, 0) }, { id: 2, text: 'Tar bussen till jobbet på tisdagar', at: today(8, 0) }], wakes: [] }
+    if (what === 'fragor' && two === 'inpass') { await wait(900); return { svar: nous(Date.now(), 'hack', 'Svenska och engelska fungerar. Jag testar finskan just nu.') } }
     if (what === 'reaktioner') return { react: [{ by: null, e: JSON.parse(body).emoji }] }
     if (what === 'kort') return { svar: nous(Date.now(), 'duva', 'Skickat. Jag säger till när Karin svarar.') }
     return answers[what]?.() ?? { ok: true }
