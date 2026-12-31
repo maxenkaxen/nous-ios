@@ -17,6 +17,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private var early: String?
     /// Dörren som en genväg öppnade. Den väntar också tills appen är framme, för först då kan tangentbordet komma upp och örat lyssna.
     private var door: Door?
+    private var passing: Task<Void, Never>?
     /// Sant när sidan har frågat vad den ska visa. iOS stänger den ofta i bakgrunden, och då gäller det först när den har börjat om.
     private var ready = false
 
@@ -94,7 +95,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         if on { pass() }
     }
 
-    private var front: Bool { UIApplication.shared.applicationState == .active }
+    /// Scenen vet att den är framme före appen, så det är den som får svara.
+    private var front: Bool { screen?.viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive }
 
     /// Sidan läses in, från början eller för att iOS stängde den i bakgrunden. Det den höll igång är borta, och mikrofonen får aldrig vara på utan att det syns.
     func restarts() {
@@ -109,18 +111,21 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         pass()
     }
 
-    /// Sidan får veta vart den ska. Har iOS hunnit stänga den får den veta det när den har börjat om i stället.
+    /// Sidan får veta vart den ska, och det sägs om tills den har hört det. Den kan vara på väg att börja om, och appen på väg fram.
     private func pass() {
-        guard ready else { return }
-        if let chat = early {
-            early = nil
-            Task { if await !say("chatt", ["chat": chat]) { early = early ?? chat } }
-        }
-        if front, let to = door {
-            door = nil
-            Task { if await !say("ga", ["to": to.rawValue]) { door = door ?? to } }
+        guard passing == nil else { return }
+        passing = Task {
+            defer { passing = nil }
+            while early != nil || door != nil, UIApplication.shared.applicationState != .background {
+                if ready, let chat = early, await say("chatt", ["chat": chat]), early == chat { early = nil }
+                if ready, front, let to = door, await say("ga", ["to": to.rawValue]), door == to { door = nil }
+                if early != nil || door != nil { try? await Task.sleep(for: .milliseconds(150)) }
+            }
         }
     }
+
+    /// För testerna: vad som väntar och varför.
+    var waiting: String { "redo \(ready), framme \(front), dörr \(door?.rawValue ?? "ingen"), chatt \(early == nil ? "ingen" : "väntar")" }
 
     /// En länk från en notis, Dynamic Island eller webbläsaren.
     func open(_ url: URL) {

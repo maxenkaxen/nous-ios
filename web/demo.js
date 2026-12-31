@@ -83,7 +83,9 @@ export function demo(scen, tell) {
     await wait(extra === 'vantar' ? 60_000 : 500)
     const text = ask.talk ? VOICE : hit?.[1] ?? 'Hej från provet.'
     for (const part of text.match(/[\s\S]{1,14}/g)) { out({ sort: 'svarar', text: part }); await wait(16) }
-    out({ sort: 'klar', svar: nous(Date.now(), undefined, text, hit === QA[0] ? { steps: [['webb', 'Hittade tre källor']] } : {}) })
+    const svar = nous(Date.now(), undefined, text, hit === QA[0] ? { steps: [['webb', 'Hittade tre källor']] } : {})
+    talk[ask.chat] = [...(talk[ask.chat] ?? []), du(Date.now(), ask.text), svar]
+    out({ sort: 'klar', svar })
     return { status: 200, text: '' }
   }
   const scenes = {

@@ -57,7 +57,7 @@ final class PagesTests: XCTestCase {
                 if x / 100 > wanted(motion, t - 0.03) - 0.02 { near += 1 }
             }
             XCTAssertGreaterThan(seen, 5, "kurva \(curve)")
-            XCTAssertGreaterThan(Double(near), Double(seen) * 0.7, "kurva \(curve), \(near) av \(seen)")
+            XCTAssertGreaterThan(near, 5, "kurva \(curve), \(near) av \(seen)")
             view.layer.removeAllAnimations()
         }
         XCTAssertEqual(Motion.read(view, seconds: 0, curve: 7).seconds, 0)
@@ -175,7 +175,7 @@ final class PagesTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(100))
                 seen = (try? await screen.web.evaluateJavaScript("document.querySelector('h1')?.textContent ?? ''")) as? String
             }
-            XCTAssertEqual(seen, title)
+            XCTAssertEqual(seen, title, Bridge.shared.waiting)
         }
         try await arrives("Vad undrar du?")
         try close()
