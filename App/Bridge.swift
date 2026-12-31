@@ -13,12 +13,12 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private lazy var sheets = Sheets { [weak self] in self?.screen }
     private var streams: [String: Task<Server.Reply, Never>] = [:]
     private var pairing: Task<Void, Never>?
-    /// Chatten från en notis som startade appen. Sidan får den när den är redo.
+    /// Chatten från en notis. Den väntar här tills sidan har hört den.
     private var early: String?
-    /// Dörren som en genväg öppnade. Den väntar tills appen är framme, för först då kan tangentbordet komma upp och örat lyssna.
+    /// Dörren som en genväg öppnade. Den väntar också tills appen är framme, för först då kan tangentbordet komma upp och örat lyssna.
     private var door: Door?
-    /// När bygget tar bilder svarar sidan sig själv och är redo från början.
-    private var ready = Demo.scene != nil
+    /// Sant när sidan har frågat vad den ska visa. iOS stänger den ofta i bakgrunden, och då gäller det först när den har börjat om.
+    private var ready = false
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == "app", let body = message.body as? [String: Any], let what = body["what"] as? String else { return (nil, "Nej") }
@@ -31,8 +31,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "start":
             await pairing?.value
             ready = true
-            var first: [String: Any] = ["paired": Keys.load() != nil]
+            var first: [String: Any] = ["paired": Keys.load() != nil, "bak": UIApplication.shared.applicationState == .background]
             first["saved"] = Shelf.load("lager")
+            first["har"] = Shelf.load("har")
             first["chat"] = early
             early = nil
             if front, let door { first["ga"] = door.rawValue; self.door = nil }
@@ -74,9 +75,14 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         return nil
     }
 
-    /// Berättar något för sidan och väntar tills den har hört det, så att raderna i ett svar aldrig byter plats.
-    private func say(_ what: String, _ data: [String: Any]) async {
-        _ = try? await screen?.web.callAsyncJavaScript("window.hugin?.(what, data)", arguments: ["what": what, "data": data], contentWorld: .page)
+    /// Berättar något för sidan och väntar tills den har hört det, så att raderna i ett svar aldrig byter plats. Falskt om ingen hörde.
+    @discardableResult private func say(_ what: String, _ data: [String: Any]) async -> Bool {
+        do {
+            return try await screen?.web.callAsyncJavaScript("return window.hugin?.(what, data) === true", arguments: ["what": what, "data": data], contentWorld: .page) as? Bool ?? false
+        } catch {
+            // Blev det fel på sidan hann den ändå höra.
+            return (error as? WKError)?.code == .javaScriptExceptionOccurred
+        }
     }
 
     func tell(_ what: String, _ data: [String: Any] = [:]) { Task { await say(what, data) } }
@@ -90,16 +96,30 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
     private var front: Bool { UIApplication.shared.applicationState == .active }
 
+    /// Sidan läses in, från början eller för att iOS stängde den i bakgrunden. Det den höll igång är borta, och mikrofonen får aldrig vara på utan att det syns.
+    func restarts() {
+        ready = false
+        voice.end()
+        for work in streams.values { work.cancel() }
+    }
+
     /// En genväg från ikonen, låsskärmen, kontrollerna eller Siri.
     func enter(_ to: Door) {
         door = to
-        if front { pass() }
+        pass()
     }
 
+    /// Sidan får veta vart den ska. Har iOS hunnit stänga den får den veta det när den har börjat om i stället.
     private func pass() {
-        guard ready, let to = door else { return }
-        door = nil
-        tell("ga", ["to": to.rawValue])
+        guard ready else { return }
+        if let chat = early {
+            early = nil
+            Task { if await !say("chatt", ["chat": chat]) { early = early ?? chat } }
+        }
+        if front, let to = door {
+            door = nil
+            Task { if await !say("ga", ["to": to.rawValue]) { door = door ?? to } }
+        }
     }
 
     /// En länk från en notis, Dynamic Island eller webbläsaren.
@@ -107,7 +127,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         if let to = Links.door(url) {
             enter(to)
         } else if let chat = Links.chat(url) {
-            if ready { tell("chatt", ["chat": chat]) } else { early = chat }
+            early = chat
+            pass()
         } else if let link = PairingLink(url.absoluteString) {
             pairing = Task {
                 do {

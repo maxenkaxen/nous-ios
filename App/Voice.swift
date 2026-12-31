@@ -90,7 +90,7 @@ final class Voice {
         }
     }
 
-    private func end() {
+    func end() {
         guard talking else { return }
         talking = false
         left = false

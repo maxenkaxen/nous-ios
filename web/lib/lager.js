@@ -337,18 +337,38 @@ export function keep() {
   }, 1200)
 }
 
+/** Chatten som är framme, om det är en. */
+const facing = () => here().name === 'bot' ? here().chat : here().name === 'chatt' ? s.chat : null
+/** iOS stänger ofta sidan när appen ligger i bakgrunden. Därför sparas var man är och det man höll på att skriva när appen lämnas. */
+function leave(view = s.view) {
+  const known = k => ['ny', 'flock'].includes(k) || k in s.threads
+  const drafts = Object.fromEntries(Object.entries(s.drafts).map(([k, text]) => [k, s.edits[k]?.was ?? text]).filter(([k, text]) => text.trim() && known(k)))
+  call('spara', { name: 'har', text: JSON.stringify({ at: Date.now(), chat: view.length ? s.chat : null, view: view.filter(v => ['chatt', 'flock', 'bot'].includes(v.name)).map(({ name, chat }) => ({ name, chat })), drafts }) })
+}
+/** Tillbaka till samma ställe, om man var här nyss. */
+function comeBack({ at, chat, view = [] }) {
+  if (!(Date.now() - at < 30 * 60_000)) return
+  s.chat = chat ?? null
+  s.view = [s.view[0], ...view.slice(1).filter(v => v.name !== 'bot' || botOf(v.chat) || groupOf(v.chat)).map(v => ({ ...v, nr: ++views }))]
+  // Platsen gäller en gång. Skulle den krascha sidan börjar nästa försök från början.
+  leave([])
+}
+
 export async function begin() {
   const first = await call('start')
   s.paired = !!first.paired
   try { const { flock, threads, mode, voice, took } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: ['snabb', 'djup', 'rak'][mode] ?? mode ?? 'snabb', voice: voice ?? 0, took: took ?? {} }) } catch { }
+  // Startar sidan om i bakgrunden är det ingen som tittar, och då får inget räknas som läst.
+  s.active = !first.bak
+  try { const was = JSON.parse(first.har || '{}'); Object.assign(s.drafts, was.drafts); if (s.paired && !first.chat && !first.ga) comeBack(was) } catch { }
   s.ready = true
-  on('fram', () => { s.active = true; refresh(); const { name, chat } = here(); const now = name === 'bot' ? chat : name === 'chatt' ? s.chat : null; if (now) open(now) })
-  on('bak', () => { s.active = false; clearTimeout(timer) })
+  on('fram', () => { s.active = true; refresh(); if (facing()) open(facing()) })
+  on('bak', () => { s.active = false; clearTimeout(timer); leave() })
   on('ihop', () => { s.paired = true; s.trouble = ''; refresh() })
   on('nekad', ({ why }) => { s.trouble = why; changed() })
   on('chatt', ({ chat }) => openLink(chat))
   on('ga', ({ to }) => visit(to))
-  if (first.chat) openLink(first.chat); else if (s.paired) refresh()
+  if (first.chat) openLink(first.chat); else if (s.paired && s.active) { refresh(); if (facing()) open(facing()) }
   if (first.ga) visit(first.ga)
   changed()
 }

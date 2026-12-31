@@ -99,6 +99,7 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
 
     func load() {
         guard isViewLoaded else { return }
+        Bridge.shared.restarts()
         var url = Self.home
         if let scene { url.append(queryItems: [URLQueryItem(name: "demo", value: scene)]) }
         web.load(URLRequest(url: url))
@@ -107,7 +108,7 @@ final class Screen: UIViewController, UIScrollViewDelegate, WKNavigationDelegate
     /// Sidorna rullar inuti sig själva. Webbvyn får aldrig flytta på hela skärmen när tangentbordet kommer upp.
     func scrollViewDidScroll(_ scrollView: UIScrollView) { if scrollView.contentOffset != .zero { scrollView.contentOffset = .zero } }
 
-    /// iOS stänger webbvyn när minnet tar slut i bakgrunden. Då börjar den om, och det sparade visas direkt.
+    /// iOS stänger webbvyn när minnet tar slut i bakgrunden. Då börjar den om på samma ställe, och det sparade visas direkt.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

@@ -43,19 +43,21 @@ final class PagesTests: XCTestCase {
             XCTAssertEqual(motion.steps[60], 1, accuracy: 0.02)
             view.center.x = 0
             UIView.animate(withDuration: 0.4, delay: 0, options: UIView.AnimationOptions(rawValue: UInt(curve) << 16)) { view.center.x = 100 }
-            var seen = 0
+            var seen = 0, near = 0
             for _ in 0..<60 {
                 try await Task.sleep(for: .milliseconds(6))
                 guard let move = view.layer.animationKeys()?.compactMap({ view.layer.animation(forKey: $0) }).first, move.beginTime > 0 else { continue }
                 let before = view.layer.convertTime(CACurrentMediaTime(), from: nil), x = view.layer.presentation()?.position.x ?? 0, after = view.layer.convertTime(CACurrentMediaTime(), from: nil)
                 guard after - before < 0.004, x > 0 else { continue }
-                // Det som syns kan vara en bildruta gammalt.
+                // Det som syns kan vara en bildruta gammalt, och på en långsam Mac några till. Före får det aldrig vara.
                 let t = before - move.beginTime
-                XCTAssertGreaterThan(x / 100, wanted(motion, t - 0.03) - 0.02, "kurva \(curve) efter \(t) s, \(type(of: move))")
+                XCTAssertGreaterThan(x / 100, wanted(motion, t - 0.1) - 0.02, "kurva \(curve) efter \(t) s, \(type(of: move))")
                 XCTAssertLessThan(x / 100, wanted(motion, t + 0.01) + 0.02, "kurva \(curve) efter \(t) s, \(type(of: move))")
                 seen += 1
+                if x / 100 > wanted(motion, t - 0.03) - 0.02 { near += 1 }
             }
             XCTAssertGreaterThan(seen, 5, "kurva \(curve)")
+            XCTAssertGreaterThan(Double(near), Double(seen) * 0.7, "kurva \(curve), \(near) av \(seen)")
             view.layer.removeAllAnimations()
         }
         XCTAssertEqual(Motion.read(view, seconds: 0, curve: 7).seconds, 0)
@@ -158,6 +160,37 @@ final class PagesTests: XCTestCase {
         // Inget på sidan får vara bredare än skärmen.
         let wide = try await screen.web.evaluateJavaScript("document.documentElement.scrollWidth <= innerWidth") as? Bool
         XCTAssertEqual(wide, true)
+    }
+
+    /// iOS stänger ofta sidan när appen ligger i bakgrunden. En notis eller en genväg ska ändå öppna rätt ställe, både innan appen har märkt det och medan sidan läses in igen.
+    @MainActor func testAClosedPageStillOpensTheRightPlace() async throws {
+        let (screen, window) = try await show("chatt")
+        defer { window.isHidden = true }
+        func close() throws {
+            guard screen.web.responds(to: NSSelectorFromString("_webProcessIdentifier")), let id = screen.web.value(forKey: "_webProcessIdentifier") as? pid_t, id > 0, kill(id, SIGKILL) == 0 else { throw XCTSkip("sidan gick inte att stänga härifrån") }
+        }
+        func arrives(_ title: String) async throws {
+            var seen: String?
+            for _ in 0..<400 where seen != title {
+                try await Task.sleep(for: .milliseconds(100))
+                seen = (try? await screen.web.evaluateJavaScript("document.querySelector('h1')?.textContent ?? ''")) as? String
+            }
+            XCTAssertEqual(seen, title)
+        }
+        try await arrives("Vad undrar du?")
+        try close()
+        Bridge.shared.open(try XCTUnwrap(URL(string: "nous://chatt/duva")))
+        try await arrives("Duvan")
+        // Ett samtal får inte leva vidare utan att det syns.
+        _ = await Bridge.shared.answer("rost", ["do": "sag", "id": "prov", "text": "Hej"])
+        XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled)
+        try close()
+        try await Task.sleep(for: .milliseconds(300))
+        Bridge.shared.open(try XCTUnwrap(URL(string: "nous://bottar")))
+        Bridge.shared.visible(true)
+        guard UIApplication.shared.applicationState == .active else { return }
+        try await arrives("Flocken")
+        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled, "samtalet ska vara slut")
     }
 
     @MainActor func testOtherPagesStayOut() async throws {

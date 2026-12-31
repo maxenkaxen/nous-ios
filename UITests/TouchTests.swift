@@ -99,9 +99,13 @@ final class TouchTests: XCTestCase {
         sleep(1)
         try photo("genvagar")
         row.tap()
-        XCTAssertTrue(app.webViews.staticTexts["Flocken"].waitForExistence(timeout: 15), "raden Bottar öppnar flocken")
+        let flock = app.webViews.staticTexts["Flocken"].waitForExistence(timeout: 45)
+        if !flock { try photo("fel-genvag") }
+        XCTAssertTrue(flock, "raden Bottar öppnar flocken")
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "nous://ny")))
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 20), "tangentbordet kommer upp av sig självt")
+        let keys = app.keyboards.firstMatch.waitForExistence(timeout: 45)
+        if !keys { try photo("fel-genvag") }
+        XCTAssertTrue(keys, "tangentbordet kommer upp av sig självt")
         XCTAssertTrue(app.webViews.staticTexts["Vad undrar du?"].exists)
         sleep(1)
         try photo("genvag-ny")

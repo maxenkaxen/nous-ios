@@ -91,7 +91,7 @@ case "$1" in
     echo "$(cat "$DATA/on.txt" 2>/dev/null || true)" | tee -a vyer/start.txt
     xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; foto on-kompakt
     # En riktig telefon stoppar tillägget vid 30 MB. Simulatorn bryr sig inte, så vi mäter.
-    for P in $(pgrep -x NousIsland); do echo "ön väger: $(sudo vmmap -summary "$P" 2>/dev/null | grep -i 'physical footprint' | sed 's/^Physical footprint//' | tr '\n' ' ')" | tee -a vyer/start.txt; done || true
+    for P in $(pgrep -x NousIsland); do echo "ön väger: $(ps -o rss= -p "$P" | awk '{ print int($1 / 1024) " MB med det delade" }'), $({ sudo footprint "$P" || sudo vmmap -summary "$P"; } 2>&1 | grep -iE 'footprint|cannot|unable|denied' | head -2 | tr -s ' \n' ' ')" | tee -a vyer/start.txt; done || true
     # Går den inte att rita säger iOS varför här, från simulatorn.
     xcrun simctl spawn "$ID" log show --last 2m --style compact --predicate '(eventMessage CONTAINS "se.nous" OR process == "NousIsland") AND (eventMessage CONTAINS[c] "fail" OR eventMessage CONTAINS[c] "error" OR eventMessage CONTAINS[c] "exceed" OR eventMessage CONTAINS[c] "limit" OR eventMessage CONTAINS[c] "too " OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS "New state" OR eventMessage CONTAINS "fileSize" OR eventMessage CONTAINS "exited")' 2>/dev/null | cut -c1-900 | head -150 > vyer/on-logg.txt || true
     for F in ~/Library/Logs/DiagnosticReports/Nous*.ips; do [ -f "$F" ] && { echo "== krasch $F"; grep -E '"(type|signal|indicator|symbol|sourceFile)"' "$F" | head -40; } >> vyer/on-logg.txt; done || true
@@ -124,7 +124,12 @@ case "$1" in
     if [ -f vyer/klart ]; then rm -rf ut; mkdir ut; cp vyer/*.png ut/; bash "$0" lagg bilder; fi ;;
   logg)
     if [ -f "$2.log" ]; then
-      { grep -E "error:|warning:|failed|passed|\*\* " "$2.log" | sort -u | head -120; tail -60 "$2.log"; } > "ut/$2.txt" || true
+      {
+        grep -E "error:|warning:|failed|passed|skipped|\*\* " "$2.log" | sort -u | head -120
+        # Hela förloppet i det som föll.
+        awk "/^Test Case .* started/ { n = 0 } { rad[n++] = \$0 } /^Test Case .* failed/ { for (i = (n > 150 ? n - 150 : 0); i < n; i++) print rad[i] }" "$2.log" | head -450
+        tail -60 "$2.log"
+      } > "ut/$2.txt" || true
     fi ;;
   lagg)
     # Bygg av grenen prov får inte skriva över de riktiga resultaten.

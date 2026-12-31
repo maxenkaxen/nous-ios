@@ -90,8 +90,12 @@ export function demo(scen, tell) {
     chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], andra: ['andra', { bot: 'gok' }], rost: ['rost'], dator: ['dator'],
     ...Object.fromEntries(['hugin', 'duva', 'hack', 'gok', 'uggla', 'skata', 'kassan'].map(chat => [chat, ['bot', { chat }]]))
   }
+  // En notis eller en genväg som öppnade appen går före skärmen som skulle visas.
+  let started
+  const begun = new Promise(done => { started = done })
   setTimeout(async () => {
     const { go, s, changed } = await import('./lib/lager.js'), press = label => document.querySelector(`[aria-label="${label}"]`)?.click()
+    if (await begun) return
     if (scenes[where]) go(...scenes[where]); s.way = ''; changed()
     await wait(120)
     if (where === 'svar') (await import('./vyer/chatt.js')).ask(QA[0][0])
@@ -109,7 +113,8 @@ export function demo(scen, tell) {
     if (extra === 'skriv') { s.drafts[where === 'chatt' ? 'ny' : where] = 'Kan du titta på det här'; changed() }
   }, 60)
   const others = {
-    start: () => ({ paired: true, saved: JSON.stringify(saved) }), http: async more => ({ status: 200, text: JSON.stringify(await http(more)) }), strom,
+    async start() { const { ga, chat } = await window.webkit?.messageHandlers?.hugin?.postMessage({ what: 'start' }) ?? {}; setTimeout(() => started(ga ?? chat)); return { paired: true, saved: JSON.stringify(saved), ga, chat } },
+    http: async more => ({ status: 200, text: JSON.stringify(await http(more)) }), strom,
     rost({ do: what, id: line }) {
       if (what === 'sag') setTimeout(async () => { tell('sager', { id: line }); for (let i = 0; i < 30; i++) { tell('niva', { v: Math.random() }); await wait(90) } tell('niva', { v: 0 }); if (extra !== 'paus') tell('sagt', { id: line }) }, 60)
       return {}

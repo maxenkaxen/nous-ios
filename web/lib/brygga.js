@@ -11,7 +11,8 @@ export function on(what, heard) {
   all.add(heard)
   return () => all.delete(heard)
 }
-export const tell = (what, data) => { for (const heard of [...(listeners.get(what) ?? [])]) heard(data) }
+/** Sant om någon lyssnade. Annars sparar appen det tills sidan är redo. */
+export const tell = (what, data) => { const all = [...(listeners.get(what) ?? [])]; for (const heard of all) heard(data); return all.length > 0 }
 window.hugin = tell
 
 /** I bygget och på utvecklarens dator finns ingen app. Då svarar något annat. */
