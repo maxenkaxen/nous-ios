@@ -140,7 +140,9 @@ section.andras > :not(:first-child) { opacity: .32; }
 @keyframes slapp { to { transform: translateY(14px); opacity: 0; } }
 @keyframes faller { to { transform: translate(-14px, 130px) rotate(-14deg); opacity: 0; } }
 /* Nyår: raketen stiger och slocknar, strålarna slår ut och gnistorna tänds ytterst. */
-.penna.nyar { animation: none; }
+.penna.nyar, .penna.motiv { animation: none; }
+.penna.motiv { width: 470px !important; margin-left: -235px !important; top: -64px !important; }
+.start.ut > .penna.motiv { animation: slapp .3s ease-in both; }
 .nytt-ar { animation: ny .5s .05s var(--glid) backwards; }
 .raket { stroke-dasharray: 1; opacity: 0; animation: raket .8s cubic-bezier(.2, .6, .4, 1) backwards; }
 .start .nyar .stralar { animation: rita160 1.1s var(--vanta) cubic-bezier(.1, .7, .3, 1) backwards; }

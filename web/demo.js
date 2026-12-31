@@ -105,6 +105,7 @@ export function demo(scen, tell) {
     if (extra === 'lage') document.querySelector('header button:nth-of-type(2)').click()
     if (extra === 'meny') press('Öppna menyn')
     if (extra === 'sok') { press('Öppna menyn'); await wait(600); press('Sök'); const field = document.querySelector('.sokfalt input'); field.value = 'svar'; field.dispatchEvent(new Event('input', { bubbles: true })) }
+    if (extra?.startsWith('motiv-')) { (await import('./lib/motiv.js')).art.only = extra.slice(6); changed() }
     if (extra === 'nyar') { (await import('./lib/nyar.js')).party.on = true; changed() }
     if (extra === 'minne' || extra === 'andra') { tell('chatt', { chat: 'q3' }); await wait(500) }
     if (extra === 'andra') { document.querySelector('.fraga').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await wait(400); const b = document.querySelector('.valen button'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click() }

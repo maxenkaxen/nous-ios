@@ -2,6 +2,7 @@ import { Component, html, useEffect, useRef, useState } from '../lib/preact.js'
 import { call, remove as erase, tap } from '../lib/brygga.js'
 import { fjader } from '../lib/former.js'
 import { Sky, newYear } from '../lib/nyar.js'
+import { Art, art, picture } from '../lib/motiv.js'
 import { Act, Dots, Edit, Grow, PAGE, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
 import { again, change, changed, forgot, go, halt, keep, look, modeNow, modes, newChat, openMain, s, send, uuid } from '../lib/lager.js'
 import { Text, tidy } from '../lib/text.js'
@@ -98,13 +99,14 @@ function Copy({ text }) {
 <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></button>`
 }
 
-/** Den tomma chatten. Fjädern ritas när den kommer, och faller när man frågar något. */
+/** Den tomma chatten. Bilden ritas när den kommer, och försvinner när man frågar något. Nästa nya chatt får en annan. */
 function Start({ gone, bag }) {
-  const sky = useRef(), typing = useRef(), party = newYear(), colors = s.flock.bots.map(b => b.color).filter(Boolean)
-  // Ett tryck bredvid stänger tangentbordet. Är det redan nere på nyårskvällen far det upp en raket där man tryckte.
+  const sky = useRef(), typing = useRef(), party = !art.only && newYear(), id = party ? '' : picture(gone), colors = s.flock.bots.map(b => b.color).filter(Boolean)
+  useEffect(() => { if (gone) art.next = true; else keep() }, [gone, id])
+  // Ett tryck bredvid stänger tangentbordet. Är det redan nere får bilden en vindpust, och på nyårskvällen far det upp en raket där man tryckte.
   const press = e => { document.activeElement?.blur(); const box = !typing.current && !e.target.closest('button') && sky.current?.base.getBoundingClientRect(); if (box) sky.current.fire(e.clientX - box.x, e.clientY - box.y, colors.length ? colors : WARM) }
   return html`<div class=${'start' + (gone ? ' ut' : '')} inert=${gone} style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px" onPointerDown=${() => { typing.current = !!document.activeElement?.closest('.falt') }} onClick=${press}>
-<div class=${'penna' + (party ? ' nyar' : '') + (bag ? '' : ' goms')} hidden=${bag} aria-hidden="true" style="position: absolute; left: 50%; margin-left: -195px; top: -56px; width: 390px; height: 500px; pointer-events: none">${party ? html`<${Sky} ref=${sky} colors=${colors.length ? colors : WARM} />` : html`<svg width="390" height="500" viewBox="0 0 390 500" style="display: block"><g transform="rotate(28 195 250)" fill="none" stroke-linecap="round"><path class="stralar" d=${FEATHER.d} stroke="#8A8A8A" stroke-width="1" /><path class="skaft" pathLength="1" d=${FEATHER.r} stroke="#F4F4F4" stroke-width="2" /></g></svg>`}</div>
+<div class=${'penna' + (party ? ' nyar' : id === 'fjadern' ? '' : ' motiv') + (bag ? '' : ' goms')} hidden=${bag} aria-hidden="true" style="position: absolute; left: 50%; margin-left: -195px; top: -56px; width: 390px; height: 500px; pointer-events: none">${party ? html`<${Sky} ref=${sky} colors=${colors.length ? colors : WARM} />` : id !== 'fjadern' ? html`<${Art} key=${id} ref=${sky} id=${id} />` : html`<svg width="390" height="500" viewBox="0 0 390 500" style="display: block"><g transform="rotate(28 195 250)" fill="none" stroke-linecap="round"><path class="stralar" d=${FEATHER.d} stroke="#8A8A8A" stroke-width="1" /><path class="skaft" pathLength="1" d=${FEATHER.r} stroke="#F4F4F4" stroke-width="2" /></g></svg>`}</div>
 ${party && html`<p class="nytt-ar" style="position: relative; margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #A6A6A6">Gott nytt år.</p>`}
 <h1 style="position: relative; margin: 0 0 14px; font-size: 42px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Vad undrar du?</h1>
 <div class="rad" style="position: relative; display: flex; flex-direction: column">

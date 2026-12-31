@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 enum Demo {
     static let scene = UserDefaults.standard.string(forKey: "demo")
-    static let scenes = ["chatt", "chatt.meny", "chatt.sok", "chatt.lage", "chatt.minne", "chatt.andra", "chatt.nyar", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "andra", "hamta", "gok.val", "dator", "dator.du", "dator.klar"]
+    static let scenes = ["chatt", "chatt.meny", "chatt.sok", "chatt.lage", "chatt.minne", "chatt.andra", "chatt.nyar", "chatt.motiv-fyren", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "andra", "hamta", "gok.val", "dator", "dator.du", "dator.klar"]
     private static let folder = URL.documentsDirectory
 
     private static func note(_ file: String, _ text: String) { try? Data(text.utf8).write(to: folder.appending(path: file)) }
@@ -26,7 +26,7 @@ enum Demo {
                 Bridge.shared.screen?.scene = next
                 try? await Task.sleep(for: .milliseconds(300))
                 await drawn()
-                try? await Task.sleep(for: .seconds(next == "rost" ? 3.6 : next == "rost.paus" ? 3.4 : ["svar", "chatt.nyar"].contains(next) ? 3 : 1.6))
+                try? await Task.sleep(for: .seconds(next == "rost" ? 3.6 : next == "rost.paus" ? 3.4 : ["svar", "chatt.nyar", "chatt.motiv-fyren"].contains(next) ? 3 : 1.6))
                 note("vy.txt", next)
                 while has("vy.txt") { try? await Task.sleep(for: .milliseconds(100)) }
             }

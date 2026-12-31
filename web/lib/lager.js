@@ -1,6 +1,7 @@
 import { call, get, on, post, remove as erase, stream } from './brygga.js'
 import { wantsPlace } from './plats.js'
 import { pace } from './rorelse.js'
+import { art } from './motiv.js'
 
 /** Telefonens tidszon, så att bottarna sover och jobbar på rätt tider även på resa. */
 const zone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
@@ -333,7 +334,7 @@ export function keep() {
       if ((size += text.length) > 3_000_000) break
       threads[chat] = JSON.parse(text)
     }
-    call('spara', { name: 'lager', text: JSON.stringify({ flock: { ...s.flock, open: [] }, threads, mode: s.mode, voice: s.voice, took: Object.fromEntries(Object.entries(s.took).slice(-300)) }) })
+    call('spara', { name: 'lager', text: JSON.stringify({ flock: { ...s.flock, open: [] }, threads, mode: s.mode, voice: s.voice, art: { now: art.now, left: art.left }, took: Object.fromEntries(Object.entries(s.took).slice(-300)) }) })
   }, 1200)
 }
 
@@ -357,7 +358,7 @@ function comeBack({ at, chat, view = [] }) {
 export async function begin() {
   const first = await call('start')
   s.paired = !!first.paired
-  try { const { flock, threads, mode, voice, took } = JSON.parse(first.saved ?? '{}'); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: ['snabb', 'djup', 'rak'][mode] ?? mode ?? 'snabb', voice: voice ?? 0, took: took ?? {} }) } catch { }
+  try { const { flock, threads, mode, voice, took, art: seen } = JSON.parse(first.saved ?? '{}'); if (Array.isArray(seen?.left)) Object.assign(art, { now: seen.now, left: seen.left }); Object.assign(s, { flock: { ...EMPTY, ...flock }, threads: threads ?? {}, mode: ['snabb', 'djup', 'rak'][mode] ?? mode ?? 'snabb', voice: voice ?? 0, took: took ?? {} }) } catch { }
   // Startar sidan om i bakgrunden är det ingen som tittar, och då får inget räknas som läst.
   s.active = !first.bak
   try { const was = JSON.parse(first.har || '{}'); Object.assign(s.drafts, was.drafts); if (s.paired && !first.chat && !first.ga) comeBack(was) } catch { }
