@@ -2,8 +2,9 @@
 import { Component, html } from './preact.js'
 import { tap } from './brygga.js'
 
-/** Från klockan 17 den 31 december till och med den 1 januari, efter telefonens klocka. */
-export const newYear = (now = new Date()) => now.getMonth() === 11 ? now.getDate() === 31 && now.getHours() > 16 : now.getMonth() === 0 && now.getDate() === 1
+/** Från klockan 17 den 31 december till och med den 1 januari, efter telefonens klocka. Demot visar det när som helst. */
+export const party = { on: false }
+export const newYear = (now = new Date()) => party.on || (now.getMonth() === 11 ? now.getDate() === 31 && now.getHours() > 16 : now.getMonth() === 0 && now.getDate() === 1)
 
 /** En raket som har slagit ut: strålar åt alla håll på ett klot, som böjer av neråt, och en gnista ytterst på varje. */
 export function burst(rays, r) {
@@ -11,7 +12,7 @@ export function burst(rays, r) {
   for (let i = 0; i < rays; i++) {
     const up = 1 - (2 * i + 1) / rays, out = Math.sqrt(1 - up * up) * r * (.88 + .12 * Math.sin(i * 7.3)), a = i * 2.39996, x = Math.cos(a) * out, y = Math.sin(a) * out, fall = r * .17
     d += `M${n(x * .16)} ${n(y * .16)}Q${n(x * .72)} ${n(y * .72 - fall * .1)} ${n(x)} ${n(y + fall)}`
-    sparks += `M${n(x)} ${n(y + fall)}h0`
+    sparks += `M${n(x)} ${n(y + fall)}h.01`
   }
   return { d, sparks }
 }
