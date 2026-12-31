@@ -183,15 +183,16 @@ const late = m => m?.role === 'du' && m.waits && Date.now() - m.at < 3_600_000 &
 async function resend() {
   if (sending) return
   sending = true
-  for (const [chat, rows] of Object.entries(s.threads)) {
-    const last = rows.at(-1)
-    if (!late(last) || s.runs[chat]) continue
-    // Frågan kan ha kommit fram ändå, fast svaret inte gjorde det.
-    await open(chat)
-    const now = s.threads[chat].at(-1)
-    if (!s.lost && now?.id === last.id && late(now) && !s.runs[chat]) again(chat, now.id)
-  }
-  sending = false
+  try {
+    for (const [chat, rows] of Object.entries(s.threads)) {
+      const last = rows.at(-1)
+      if (!late(last) || s.runs[chat]) continue
+      // Frågan kan ha kommit fram ändå, fast svaret inte gjorde det.
+      await open(chat)
+      const now = s.threads[chat]?.at(-1)
+      if (!s.lost && now?.id === last.id && late(now) && !s.runs[chat]) again(chat, now.id)
+    }
+  } finally { sending = false }
 }
 function start(chat, body, main) {
   const group = groupOf(chat), by = main ? 'hugin' : group ? group.members.find(id => body.text.toLowerCase().includes('@' + look(id).name.toLowerCase())) ?? 'hugin' : chat
