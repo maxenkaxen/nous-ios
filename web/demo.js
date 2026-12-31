@@ -56,12 +56,14 @@ export function demo(scen, tell) {
     dator: () => { const inside = pc === 'kor' || pc === 'klar'; return { version, bot: 'skata', chat: 'skata', state: pc, task: 'hämtar moms till två kvitton', address: 'butiken.example/' + (inside ? 'mina-kop' : 'logga-in'), title: 'Butiken', w: 358, h: 661, nr: version, bild: page(pc), fields: pc === 'du' ? [{ x: .067, y: .166, w: .866, h: .079, keys: 'numeric', fill: 'one-time-code', name: 'Kod' }] : [], others: [{ bot: 'hack', task: 'testar finska', state: 'kor' }],
       steps: [['webb', 'Öppnade butikens sida'], ['nyckel', inside ? 'Loggade in med din kod' : pc === 'du' ? 'Du loggar in' : 'Väntar på en kod från dig'], ...(inside ? [['penna', pc === 'klar' ? 'La in momsen på båda kvittona' : 'Hämtar momsen']] : [])] } }
   }
+  // Som servern: strax före träffen, vid ett helt ord.
+  const cut = (text, hit) => { const at = text.lastIndexOf(' ', Math.max(0, hit - 24)) + 1; return (at ? '…' : '') + text.slice(at, at + 110) }
   async function http({ way, path, body }) {
     const [what, one, two] = path.split('?')[0].split('/')
     if (what === 'chattar') { const i = /^q(\d)$/.exec(one)?.[1]; return i ? [du(today(8, 0), QA[i][0]), nous(today(8, 0), undefined, QA[i][1], QA[i][2])] : talk[one] ?? [] }
     if (what === 'sok') {
       const q = decodeURIComponent(path.split('q=')[1] ?? '').toLowerCase(), all = [...QA.map(([, text], i) => ({ id: 'q' + i, at: today(8, 0) - i * DAY, text })), ...Object.entries(talk).map(([id, rows]) => ({ id, ...rows.at(-1), id }))]
-      return all.filter(m => m.text.toLowerCase().includes(q)).map(({ id, at, text }) => ({ id, at, snippet: text.slice(Math.max(0, text.toLowerCase().indexOf(q) - 24)).slice(0, 110) }))
+      return all.filter(m => m.text.toLowerCase().includes(q)).map(({ id, at, text }) => ({ id, at, snippet: cut(text, text.toLowerCase().indexOf(q)) }))
     }
     if (what === 'dator' && way === 'POST') { pc = two === 'ta' ? 'du' : 'kor'; version++; if (pc === 'kor') setTimeout(() => { pc = 'klar'; version++ }, 7600); return answers.dator() }
     if (what === 'dator') { if (path.includes('efter=' + version)) await wait(1000); return answers.dator() }
