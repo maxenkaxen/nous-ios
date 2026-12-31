@@ -23,6 +23,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == "app", let body = message.body as? [String: Any], let what = body["what"] as? String else { return (nil, "Nej") }
+        // Vart man är på väg får bara sidan som visas veta. En annan som läses in samtidigt skulle ta det ifrån den.
+        if what == "start", let screen, message.webView !== screen.web { return (["paired": false], nil) }
         return (await answer(what, body) ?? NSNull(), nil)
     }
 
