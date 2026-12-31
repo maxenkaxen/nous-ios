@@ -2,7 +2,9 @@ import { call, get, on, post, remove as erase, stream } from './brygga.js'
 import { pace } from './rorelse.js'
 
 /** Lägena innan servern har svarat första gången. Sedan gäller serverns egna, som också säger vilken modell som svarar. */
-const MODES = [{ id: 'snabb', name: 'Snabb', about: 'Svarar direkt', doing: 'Tänker' }, { id: 'djup', name: 'Djup', about: 'Tänker längre och läser på', doing: 'Tänker igenom det' }, { id: 'rak', name: 'Rak', about: 'Kort, ärlig och lite torr', doing: 'Väljer orden' }]
+/** Telefonens tidszon, så att bottarna sover och jobbar på rätt tider även på resa. */
+const zone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+const MODES = [{ id: 'snabb', name: 'Snabb', about: 'Svarar direkt', doing: 'Tänker' }, { id: 'djup', name: 'Djup', about: 'Tänker längre och läser på', doing: 'Tänker igenom det' }, { id: 'bolla', name: 'Bolla', about: 'Kastar idéer fram och tillbaka', doing: 'Vänder på det' }]
 export const modes = () => s.flock.modes?.length ? s.flock.modes : MODES
 export const modeNow = () => modes().find(m => m.id === s.mode) ?? modes()[0]
 export const NAMES = { korp: 'Korpen', duva: 'Duvan', gok: 'Göken', hackspett: 'Hackspetten', uggla: 'Ugglan', skata: 'Skatan', larka: 'Lärkan', stork: 'Storken' }
@@ -72,7 +74,7 @@ let asking = null, timer
 export function refresh() {
   asking ??= (async () => {
     try {
-      const told = pace.hz && !pace.told, flock = await get('laget' + (told ? '?takt=' + pace.hz : ''))
+      const told = pace.hz && !pace.told, flock = await get('laget?zon=' + encodeURIComponent(zone()) + (told ? '&takt=' + pace.hz : ''))
       if (told) pace.told = true
       s.flock = { ...EMPTY, ...flock }; s.lost = false; s.paired = true
       for (const { id, chat, by } of s.flock.open) if (!s.runs[chat] && watching(chat)) join(chat, id, by)
