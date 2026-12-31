@@ -51,6 +51,12 @@ export function home(name, more = {}) {
 }
 export function openMain(chat) { s.chat = chat; delete s.asked[chat]; if (s.view.length > 1) s.way = 'bak'; s.view = s.view.slice(0, 1); if (chat) open(chat); changed() }
 export const newChat = () => { s.chat = null; s.drafts.ny = ''; changed() }
+/** En genväg rakt in: en ny fråga med tangentbordet uppe, samtalet eller bottarna. Det man höll på att skriva ligger kvar. */
+export function visit(to) {
+  if (!s.paired) return
+  s.chat = null; s.view = s.view.slice(0, 1); s.way = ''; s.trouble = ''; s.visits = (s.visits ?? 0) + 1; s.write = to === 'ny'
+  if (to === 'prata') go('rost'); else if (to === 'bottar') go('flock'); else changed()
+}
 
 export const botOf = id => s.flock.bots.find(b => b.id === id)
 export const groupOf = id => s.flock.groups.find(g => g.id === id)
@@ -340,7 +346,9 @@ export async function begin() {
   on('ihop', () => { s.paired = true; s.trouble = ''; refresh() })
   on('nekad', ({ why }) => { s.trouble = why; changed() })
   on('chatt', ({ chat }) => openLink(chat))
+  on('ga', ({ to }) => visit(to))
   if (first.chat) openLink(first.chat); else if (s.paired) refresh()
+  if (first.ga) visit(first.ga)
   changed()
 }
 /** Trycket på en notis eller i Dynamic Island. */

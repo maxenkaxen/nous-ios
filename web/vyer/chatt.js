@@ -1,4 +1,4 @@
-import { Component, html, useRef, useState } from '../lib/preact.js'
+import { Component, html, useEffect, useRef, useState } from '../lib/preact.js'
 import { call, remove as erase, tap } from '../lib/brygga.js'
 import { fjader } from '../lib/former.js'
 import { Act, Dots, Edit, Grow, PAGE, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
@@ -125,6 +125,8 @@ function Talk({ menu }) {
   const redo = m => { s.edits[key] = { id: m.id, was: draft }; s.drafts[key] = m.text; changed(); field.current?.focus(); requestAnimationFrame(() => field.current?.setSelectionRange(m.text.length, m.text.length)) }
   const quit = () => { tap('val'); s.drafts[key] = edit.was; delete s.edits[key]; changed() }
   const pick = id => { s.mode = id; tap('val'); keep(); changed(); setTimeout(() => setSheet(false), 170) }
+  // Kom man hit genom en genväg står markören redan i fältet.
+  useEffect(() => { if (s.write) { s.write = false; setSheet(false); field.current?.focus() } })
   return html`<div class="skarm" style=${PAGE}>
 <header style=${`position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: ${top(44)} 12px 8px`}>
 <button aria-label="Öppna menyn" onClick=${menu} style="width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #F4F4F4; border-radius: 22px; padding: 0"><svg class="streck" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7.5h16" /><path d="M3 14.5h10" /></svg></button>
@@ -159,4 +161,4 @@ ${bag.length > 0 && html`<div style="display: flex; flex-wrap: wrap; gap: 8px; p
 }
 
 /** Chatten med sidochattarna bakom sig. */
-export const Chat = () => html`<${Drawer} menu=${Menu}>${open => html`<${Talk} menu=${open} />`}<//>`
+export const Chat = () => html`<${Drawer} menu=${Menu} visits=${s.visits}>${open => html`<${Talk} menu=${open} />`}<//>`

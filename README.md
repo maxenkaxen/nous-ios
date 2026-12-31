@@ -5,7 +5,8 @@ En egen AI-app för iPhone: en chatt, en flock med bottar och ett röstläge. Kr
 - `UPPDRAG.md` vad appen är och hur den är byggd
 - `web/` alla skärmar, i HTML, CSS och JavaScript utan byggsteg
 - `App/` skalet i Swift: webbvyn, nätet, rösten, kameran, notiserna och länkarna
-- `Island/` och `Shared/` Dynamic Island och låsskärmen
+- `Island/` och `Shared/` Dynamic Island, låsskärmen, widgetarna och knapparna i kontrollcentret
+- `App/Siri.swift` det Siri och appen Genvägar kan göra, och `Shared/Doors.swift` länkarna `nous://ny`, `nous://prata` och `nous://bottar`
 - `Tests/` och `UITests/` proven, bara med påhittat innehåll
 - `verktyg/hooks/` hemlighetskollen
 

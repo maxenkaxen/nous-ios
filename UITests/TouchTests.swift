@@ -81,6 +81,31 @@ final class TouchTests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 10), "ett svep var som helst går tillbaka")
     }
 
+    /// Ikonens meny leder rätt, och en länk från en widget ger en ny fråga med tangentbordet uppe.
+    @MainActor func testTheShortcuts() throws {
+        let app = start("svar"), home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(app.webViews.buttons["Svara om"].waitForExistence(timeout: 90))
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        let icon = home.icons["Hugin"].firstMatch
+        for _ in 0..<4 where !(icon.exists && icon.isHittable) {
+            home.swipeLeft()
+            sleep(1)
+        }
+        icon.press(forDuration: 1.6)
+        let row = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Bottar")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "ikonen har en meny")
+        sleep(1)
+        try photo("genvagar")
+        row.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Flocken"].waitForExistence(timeout: 15), "raden Bottar öppnar flocken")
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "nous://ny")))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 20), "tangentbordet kommer upp av sig självt")
+        XCTAssertTrue(app.webViews.staticTexts["Vad undrar du?"].exists)
+        sleep(1)
+        try photo("genvag-ny")
+    }
+
     /// Går till hemskärmen medan Skatan jobbar och tar bilder av Dynamic Island, liten och stor.
     @MainActor func testTheIslandShowsTheWork() throws { try island("on", "Skatan", photos: "on") }
 

@@ -28,7 +28,8 @@ const threads = () => ({
 const QA = [
   ['Varför är himlen svart på natten?', 'Bra fråga, för egentligen borde den lysa. Om universum var oändligt gammalt och fullt av stjärnor skulle blicken alltid träffa en stjärna, åt vilket håll du än tittade.\n\nMen universum har en ålder. Ljuset från det mesta där ute har inte hunnit fram än, och det äldsta har töjts ut till mikrovågor som ögat inte ser.\n\nSå mörkret du ser är i praktiken en åldersgräns. Gåtan kallas Olbers paradox.'],
   ['Skriv ett rakt nej till ett möte', '”Hej! Jag hoppar över det här mötet, jag tillför inget där. Skicka gärna besluten efteråt så läser jag dem.”\n\nIngen ursäkt, ingen påhittad krock i kalendern. Vill du ha den lite mjukare?'],
-  ['Hur länge ska ägget koka?', 'Från kylskåpet rakt ner i kokande vatten: 6 minuter för rinnande gula, 8 för krämig, 10 för fast.\n\nKyl det i kallt vatten direkt efteråt. Annars fortsätter det koka medan du letar efter kaviaren.']
+  ['Hur länge ska ägget koka?', 'Från kylskåpet rakt ner i kokande vatten: 6 minuter för rinnande gula, 8 för krämig, 10 för fast.\n\nKyl det i kallt vatten direkt efteråt. Annars fortsätter det koka medan du letar efter kaviaren.'],
+  ['Vad kan jag bjuda sex personer på? En är vegetarian, det är Karin.', 'En stor gryta med kikärtor, tomat och spenat. Den sköter sig själv på spisen, och alla kan äta av samma.\n\nStäll fram bröd, yoghurt och något syrligt bredvid. Då märker ingen att det var enkelt.', { steps: [['penna', 'La på minnet: Karin är vegetarian', { minne: 7, text: 'Karin är vegetarian' }]] }]
 ]
 const VOICE = 'Tänk dig en virvel i badkaret, fast i själva rymden. Kommer du för nära hinner ingenting simma därifrån. Inte ens ljuset.'
 const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -57,7 +58,11 @@ export function demo(scen, tell) {
   }
   async function http({ way, path, body }) {
     const [what, one, two] = path.split('?')[0].split('/')
-    if (what === 'chattar') { const i = /^q(\d)$/.exec(one)?.[1]; return i ? [du(today(8, 0), QA[i][0]), nous(today(8, 0), undefined, QA[i][1])] : talk[one] ?? [] }
+    if (what === 'chattar') { const i = /^q(\d)$/.exec(one)?.[1]; return i ? [du(today(8, 0), QA[i][0]), nous(today(8, 0), undefined, QA[i][1], QA[i][2])] : talk[one] ?? [] }
+    if (what === 'sok') {
+      const q = decodeURIComponent(path.split('q=')[1] ?? '').toLowerCase(), all = [...QA.map(([, text], i) => ({ id: 'q' + i, at: today(8, 0) - i * DAY, text })), ...Object.entries(talk).map(([id, rows]) => ({ id, ...rows.at(-1), id }))]
+      return all.filter(m => m.text.toLowerCase().includes(q)).map(({ id, at, text }) => ({ id, at, snippet: text.slice(Math.max(0, text.toLowerCase().indexOf(q) - 24)).slice(0, 110) }))
+    }
     if (what === 'dator' && way === 'POST') { pc = two === 'ta' ? 'du' : 'kor'; version++; if (pc === 'kor') setTimeout(() => { pc = 'klar'; version++ }, 7600); return answers.dator() }
     if (what === 'dator') { if (path.includes('efter=' + version)) await wait(1000); return answers.dator() }
     if (what === 'bottar' && way === 'POST') { await wait(400); return Object.assign(flock.find(b => b.id === one) ?? {}, JSON.parse(body ?? '{}')) }
@@ -90,6 +95,9 @@ export function demo(scen, tell) {
     if (where === 'svar') (await import('./vyer/chatt.js')).ask(QA[0][0])
     if (extra === 'lage') document.querySelector('header button:nth-of-type(2)').click()
     if (extra === 'meny') press('Öppna menyn')
+    if (extra === 'sok') { press('Öppna menyn'); await wait(600); press('Sök'); const field = document.querySelector('.sokfalt input'); field.value = 'svar'; field.dispatchEvent(new Event('input', { bubbles: true })) }
+    if (extra === 'minne' || extra === 'andra') { tell('chatt', { chat: 'q3' }); await wait(500) }
+    if (extra === 'andra') { document.querySelector('.fraga').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await wait(400); const b = document.querySelector('.valen button'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click() }
     if (where === 'dator' && extra) { pc = extra; version++ }
     if (where === 'rost') { tell('hor', { text: 'Förklara svarta hål som om jag vore tolv.', slut: true }) }
     if (extra === 'paus') setTimeout(() => press('Pausa'), 2500)

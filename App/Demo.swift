@@ -1,11 +1,13 @@
 import ActivityKit
+import CoreText
+import SwiftUI
 import UIKit
 
 /// För bygget: visar skärmarna med det påhittade innehållet i `web/demo.js`. Startas med `-demo chatt`, och `-rundtur` bläddrar igenom alla.
 @MainActor
 enum Demo {
     static let scene = UserDefaults.standard.string(forKey: "demo")
-    static let scenes = ["chatt", "chatt.meny", "chatt.lage", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "andra", "gok.val", "dator", "dator.du", "dator.klar"]
+    static let scenes = ["chatt", "chatt.meny", "chatt.sok", "chatt.lage", "chatt.minne", "chatt.andra", "svar.vantar", "svar", "rost", "rost.paus", "flock", "hugin", "duva", "hack", "gok", "uggla", "skata", "kassan", "kassan.at", "nybot", "andra", "gok.val", "dator", "dator.du", "dator.klar"]
     private static let folder = URL.documentsDirectory
 
     private static func note(_ file: String, _ text: String) { try? Data(text.utf8).write(to: folder.appending(path: file)) }
@@ -28,8 +30,23 @@ enum Demo {
                 note("vy.txt", next)
                 while has("vy.txt") { try? await Task.sleep(for: .milliseconds(100)) }
             }
+            faces()
             note("vy.txt", "slut")
         }
+    }
+
+    /// Widgetarna går inte att lägga på en hemskärm härifrån, så de ritas som bilder i stället.
+    private static func faces() {
+        if let font = Bundle.main.url(forResource: "SchibstedGrotesk", withExtension: "ttf", subdirectory: "web/typsnitt") { CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil) }
+        func draw(_ name: String, _ wide: Double, _ high: Double, edge: Double, _ face: some View) {
+            let picture = ImageRenderer(content: face.foregroundStyle(.white).padding(edge).frame(width: wide, height: high).background(.black))
+            picture.scale = 3
+            try? picture.uiImage?.pngData()?.write(to: folder.appending(path: "widget-\(name).png"))
+        }
+        draw("liten", 170, 170, edge: 16, SmallFace())
+        draw("bred", 364, 170, edge: 16, WideFace())
+        draw("ring-prata", 76, 76, edge: 0, RingFace(door: .prata))
+        draw("ring-ny", 76, 76, edge: 0, RingFace(door: .ny))
     }
 
     /// Väntar tills sidan har ritat en skärm.

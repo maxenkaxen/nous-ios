@@ -84,6 +84,7 @@ case "$1" in
       rm -f "$DATA/vy.txt"
       N=$((N+1))
     done
+    cp "$DATA"/widget-*.png vyer/ 2>/dev/null || true
     echo "starten: $(cat "$DATA/start.txt" 2>/dev/null || echo okänd), alla bilder $SECONDS s" | tee -a vyer/start.txt
     # Dynamic Island syns först när appen har lämnats.
     oppna on; vanta on.txt || true; foto on-framme

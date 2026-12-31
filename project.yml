@@ -36,6 +36,12 @@ targets:
         NSMicrophoneUsageDescription: Så att Hugin hör dig i röstläget.
         NSSpeechRecognitionUsageDescription: Så att det du säger i röstläget blir text.
         NSCalendarsWriteOnlyAccessUsageDescription: Så att tiderna som bottarna föreslår kan läggas in i din kalender.
+        NSLocationWhenInUseUsageDescription: Så att Hugin vet orten när du frågar om vädret eller något i närheten. Gatan skickas aldrig.
+        # Menyn när man håller inne ikonen. Namnen är dörrarna i Shared/Doors.swift.
+        UIApplicationShortcutItems:
+          - { UIApplicationShortcutItemType: ny, UIApplicationShortcutItemTitle: Ny fråga, UIApplicationShortcutItemIconSymbolName: square.and.pencil }
+          - { UIApplicationShortcutItemType: prata, UIApplicationShortcutItemTitle: Prata, UIApplicationShortcutItemIconSymbolName: waveform }
+          - { UIApplicationShortcutItemType: bottar, UIApplicationShortcutItemTitle: Bottar, UIApplicationShortcutItemIconSymbolName: bird }
         UILaunchScreen:
           UIColorName: Start
         # Så att webbläsaren kan öppna appen med parkopplingslänken.

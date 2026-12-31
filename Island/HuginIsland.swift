@@ -2,13 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// Samma färger och typsnitt som sidorna i `web/`.
-private enum Look {
-    static let card = Color(hex: "#000000"), text = Color(hex: "#F4F4F4"), body = Color(hex: "#ECECEC"), muted = Color(hex: "#A6A6A6")
-    static func font(_ size: Double, _ weight: Font.Weight = .regular) -> Font { .custom("Schibsted Grotesk", fixedSize: size).weight(weight) }
-}
-
-@main
+/// Arbetet som pågår, på låsskärmen och i Dynamic Island.
 struct HuginIsland: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: HuginActivity.self) { context in

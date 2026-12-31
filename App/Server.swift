@@ -119,6 +119,12 @@ enum Links {
         guard url.scheme == "nous", url.host() == "chatt", url.query() == nil, url.pathComponents.count == 2, isID(url.pathComponents[1]) else { return nil }
         return url.pathComponents[1]
     }
+
+    /// nous://ny, nous://prata och nous://bottar, från widgetarna.
+    static func door(_ url: URL) -> Door? {
+        guard url.scheme == "nous", url.query() == nil, url.path().isEmpty, url.port == nil else { return nil }
+        return url.host().flatMap(Door.init(rawValue:))
+    }
 }
 
 /// Parkopplingslänken, till exempel https://exempel.ts.net:10000/?kod=123456 eller nous://exempel.ts.net:10000/?kod=123456

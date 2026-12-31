@@ -5,6 +5,7 @@ import UserNotifications
 final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        Door.enter = { Bridge.shared.enter($0) }
         return true
     }
 
@@ -42,6 +43,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         // Länken kan vara det som startade appen, så den måste vara känd innan sidan frågar.
         for context in options.urlContexts { Bridge.shared.open(context.url) }
+        if let item = options.shortcutItem { choose(item) }
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = .dark
         window.backgroundColor = .black
@@ -52,6 +54,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) { for context in contexts { Bridge.shared.open(context.url) } }
+    /// Menyn när man håller inne ikonen. Raderna står i `project.yml`.
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) { completionHandler(choose(shortcutItem)) }
+    @discardableResult private func choose(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let door = Door(rawValue: item.type) else { return false }
+        Bridge.shared.enter(door)
+        return true
+    }
     func sceneDidBecomeActive(_ scene: UIScene) { Bridge.shared.visible(true) }
     func sceneDidEnterBackground(_ scene: UIScene) { Bridge.shared.visible(false) }
 }

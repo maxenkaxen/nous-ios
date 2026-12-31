@@ -9,7 +9,11 @@ export class Drawer extends Component {
   spring = new Spring(x => this.place(x))
   componentDidMount() { this.place(0); this.later = setTimeout(() => this.setState({ ready: true }), 700) }
   componentWillUnmount() { clearTimeout(this.later); this.spring.stop() }
-  componentDidUpdate(_, before) { if (before.ready !== this.state.ready) this.place(this.spring.x) }
+  componentDidUpdate(were, before) {
+    if (before.ready !== this.state.ready) this.place(this.spring.x)
+    // En genväg går förbi menyn.
+    if (were.visits !== this.props.visits && this.spring.x > .5) this.close()
+  }
   place(x) {
     const { page, nav, veil, host, wide } = this, shut = x < .5, p = Math.max(0, x / wide)
     if (!page) return

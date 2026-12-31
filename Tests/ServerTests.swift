@@ -69,6 +69,55 @@ final class ServerTests: XCTestCase {
         do { _ = try await Server.pair(link); XCTFail("koden är använd") } catch { XCTAssertEqual((error as? Server.Refused)?.why, "Koden är använd.") }
     }
 
+    /// Siri och genvägarna frågar utan att appen syns.
+    func testAskingWithoutTheApp() async {
+        let rows = "{\"nr\":1,\"sort\":\"svarar\",\"text\":\"Åt\"}\n{\"nr\":2,\"sort\":\"klar\",\"svar\":{\"id\":\"a\",\"text\":\"Åtta minuter.\"}}\n"
+        FakeServer.open { ($0.url?.path().hasSuffix("fragor") ?? false) ? (200, [Data(rows.utf8)]) : (200, [Data("{}".utf8)]) }
+        let answer = await server.ask("Hur länge ska ägget koka?")
+        XCTAssertEqual(answer, "Åtta minuter.")
+        XCTAssertEqual(FakeServer.asked.count, 2, "en fråga, och sedan är svaret läst")
+        XCTAssertTrue(FakeServer.asked.last?.url?.path().hasPrefix("/api/last/") ?? false)
+        FakeServer.open { _ in (200, [Data("{\"nr\":1,\"sort\":\"svarar\",\"text\":\"Åt\"}\n".utf8)]) }
+        let late = await server.ask("Hej")
+        XCTAssertEqual(late, "Det tar en stund. Du får en notis när svaret är klart.")
+        FakeServer.open { _ in (429, [Data("{\"fel\":\"Vänta lite.\"}".utf8)]) }
+        let no = await server.ask("Hej")
+        XCTAssertEqual(no, "Vänta lite.")
+        FakeServer.open { _ in (0, []) }
+        let lost = await server.ask("Hej")
+        XCTAssertEqual(lost, "Jag når inte servern. Kolla att Tailscale är på.")
+    }
+
+    /// Orten får följa med en fråga om vädret, men aldrig gatan.
+    func testTheStreetStaysInThePhone() {
+        XCTAssertEqual(Place.rough("Exempelgatan 1, Vasastan, 411 00 Göteborg, Sverige", short: "Exempelgatan 1, Göteborg", city: "Göteborg", region: "Sverige"), "Vasastan, Göteborg, Sverige")
+        XCTAssertEqual(Place.rough("Exempelgatan 1, 111 00 Stockholm, Sverige", short: "Exempelgatan 1", city: "Stockholm", region: "Sverige"), "Stockholm, Sverige")
+        XCTAssertEqual(Place.rough("Kaféet, Exempelgatan 1, 111 00 Stockholm, Sverige", short: "Exempelgatan 1, Stockholm", city: "Stockholm", region: "Sverige"), "Stockholm, Sverige")
+        XCTAssertEqual(Place.rough(nil, short: nil, city: "Singapore", region: "Singapore"), "Singapore")
+        XCTAssertNil(Place.rough("Exempelgatan 1", short: nil, city: nil, region: nil))
+    }
+
+    @MainActor func testWaitingOnlyAWhile() async {
+        let soon = Soon<Int>()
+        let none = await soon.wait(0.05) {}
+        XCTAssertNil(none)
+        let one = await soon.wait(5) { soon.give(1) }
+        XCTAssertEqual(one, 1)
+        soon.give(2)
+    }
+
+    /// Widgetarnas länkar, och menyn när man håller inne ikonen.
+    func testTheDoors() {
+        for door in Door.allCases {
+            XCTAssertEqual(Links.door(door.link), door)
+            XCTAssertNil(Links.chat(door.link))
+            XCTAssertNil(PairingLink(door.link.absoluteString))
+        }
+        for bad in ["nous://ny?x=1", "nous://ny/a", "https://ny", "nous://annat", "nous://chatt/ny"] { XCTAssertNil(Links.door(URL(string: bad)!), bad) }
+        let items = Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: Any]] ?? []
+        XCTAssertEqual(items.compactMap { ($0["UIApplicationShortcutItemType"] as? String).flatMap(Door.init(rawValue:)) }, [.ny, .prata, .bottar])
+    }
+
     func testChatLinks() {
         XCTAssertEqual(Links.chat(URL(string: "nous://chatt/skata-1")!), "skata-1")
         for bad in ["nous://chatt/", "nous://chatt/a/b", "nous://chatt/a?x=1", "https://chatt/a", "nous://annat/a", "nous://chatt/a%2Fb"] { XCTAssertNil(Links.chat(URL(string: bad)!), bad) }

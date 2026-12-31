@@ -15,7 +15,10 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private var pairing: Task<Void, Never>?
     /// Chatten från en notis som startade appen. Sidan får den när den är redo.
     private var early: String?
-    private var ready = false
+    /// Dörren som en genväg öppnade. Den väntar tills appen är framme, för först då kan tangentbordet komma upp och örat lyssna.
+    private var door: Door?
+    /// När bygget tar bilder svarar sidan sig själv och är redo från början.
+    private var ready = Demo.scene != nil
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.protocol == "app", let body = message.body as? [String: Any], let what = body["what"] as? String else { return (nil, "Nej") }
@@ -32,6 +35,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             first["saved"] = Shelf.load("lager")
             first["chat"] = early
             early = nil
+            if front, let door { first["ga"] = door.rawValue; self.door = nil }
             return first
         case "http":
             let reply = await Keys.load()?.http(text("way"), text("path"), body["body"] as? String) ?? Server.Reply(status: 401, text: "")
@@ -63,6 +67,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "folj": Island.shared.follow(text("chat"), title: text("title"), figure: text("figure"), color: text("color"), doing: text("doing"))
         case "klar": Island.shared.remove(text("chat"))
         case "pagar": Island.shared.keep(only: Set(body["chats"] as? [String] ?? []))
+        case "plats": return await Place.shared.name()
         case "rost": return await voice.answer(text("do"), id: text("id"), text: text("text"), voice: body["voice"] as? String)
         default: break
         }
@@ -80,11 +85,28 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         if on { Notices.clear() }
         voice.visible(on)
         tell(on ? "fram" : "bak")
+        if on { pass() }
+    }
+
+    private var front: Bool { UIApplication.shared.applicationState == .active }
+
+    /// En genväg från ikonen, låsskärmen, kontrollerna eller Siri.
+    func enter(_ to: Door) {
+        door = to
+        if front { pass() }
+    }
+
+    private func pass() {
+        guard ready, let to = door else { return }
+        door = nil
+        tell("ga", ["to": to.rawValue])
     }
 
     /// En länk från en notis, Dynamic Island eller webbläsaren.
     func open(_ url: URL) {
-        if let chat = Links.chat(url) {
+        if let to = Links.door(url) {
+            enter(to)
+        } else if let chat = Links.chat(url) {
             if ready { tell("chatt", ["chat": chat]) } else { early = chat }
         } else if let link = PairingLink(url.absoluteString) {
             pairing = Task {
