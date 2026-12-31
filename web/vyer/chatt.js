@@ -1,6 +1,7 @@
 import { Component, html, useEffect, useRef, useState } from '../lib/preact.js'
 import { call, remove as erase, tap } from '../lib/brygga.js'
 import { fjader } from '../lib/former.js'
+import { Sky, newYear } from '../lib/nyar.js'
 import { Act, Dots, Edit, Grow, PAGE, Shown, Steps, Swap, hold, top } from '../lib/delar.js'
 import { again, change, changed, forgot, go, halt, keep, look, modeNow, modes, newChat, openMain, s, send, uuid } from '../lib/lager.js'
 import { Text, tidy } from '../lib/text.js'
@@ -9,7 +10,7 @@ import { Palette, lifted } from '../lib/reaktion.js'
 import { Scroll } from '../lib/rulla.js'
 import { Menu } from './meny.js'
 
-const FEATHER = fjader(390, 500)
+const FEATHER = fjader(390, 500), WARM = ['#FFC65C', '#A9B8FF', '#FF9E8A']
 
 /** Det som är på gång just nu: bottar som väntar på ett ja, det de har kommit med och chatten man nyss var i. Är inget på gång visas inget. */
 function ahead() {
@@ -98,12 +99,18 @@ function Copy({ text }) {
 }
 
 /** Den tomma chatten. Fjädern ritas när den kommer, och faller när man frågar något. */
-const Start = ({ gone, bag }) => html`<div class=${'start' + (gone ? ' ut' : '')} inert=${gone} style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px" onClick=${() => document.activeElement?.blur()}>
-<div class=${'penna' + (bag ? '' : ' goms')} hidden=${bag} aria-hidden="true" style="position: absolute; left: 50%; margin-left: -195px; top: -56px; width: 390px; height: 500px; pointer-events: none"><svg width="390" height="500" viewBox="0 0 390 500" style="display: block"><g transform="rotate(28 195 250)" fill="none" stroke-linecap="round"><path class="stralar" d=${FEATHER.d} stroke="#8A8A8A" stroke-width="1" /><path class="skaft" pathLength="1" d=${FEATHER.r} stroke="#F4F4F4" stroke-width="2" /></g></svg></div>
+function Start({ gone, bag }) {
+  const sky = useRef(), typing = useRef(), party = newYear(), colors = s.flock.bots.map(b => b.color).filter(Boolean)
+  // Ett tryck bredvid stänger tangentbordet. Är det redan nere på nyårskvällen far det upp en raket där man tryckte.
+  const press = e => { document.activeElement?.blur(); const box = !typing.current && !e.target.closest('button') && sky.current?.base.getBoundingClientRect(); if (box) sky.current.fire(e.clientX - box.x, e.clientY - box.y, colors.length ? colors : WARM) }
+  return html`<div class=${'start' + (gone ? ' ut' : '')} inert=${gone} style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px" onPointerDown=${() => { typing.current = !!document.activeElement?.closest('.falt') }} onClick=${press}>
+<div class=${'penna' + (party ? ' nyar' : '') + (bag ? '' : ' goms')} hidden=${bag} aria-hidden="true" style="position: absolute; left: 50%; margin-left: -195px; top: -56px; width: 390px; height: 500px; pointer-events: none">${party ? html`<${Sky} ref=${sky} colors=${colors.length ? colors : WARM} />` : html`<svg width="390" height="500" viewBox="0 0 390 500" style="display: block"><g transform="rotate(28 195 250)" fill="none" stroke-linecap="round"><path class="stralar" d=${FEATHER.d} stroke="#8A8A8A" stroke-width="1" /><path class="skaft" pathLength="1" d=${FEATHER.r} stroke="#F4F4F4" stroke-width="2" /></g></svg>`}</div>
+${party && html`<p class="nytt-ar" style="position: relative; margin: 0 0 6px; font-size: 19px; font-weight: 500; color: #A6A6A6">Gott nytt år.</p>`}
 <h1 style="position: relative; margin: 0 0 14px; font-size: 42px; line-height: 1.05; font-weight: 500; letter-spacing: -0.025em">Vad undrar du?</h1>
 <div class="rad" style="position: relative; display: flex; flex-direction: column">
 ${ahead().map(r => html`<button key=${r.id} onClick=${() => { tap('val'); if (r.chat) go('bot', { chat: r.chat }); else openMain(r.id) }} style="min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border: 0; border-top: 1px solid #262626; color: #F4F4F4; font-size: 16px; text-align: left"><span aria-hidden="true" style=${`flex: none; width: 8px; height: 8px; border-radius: 4px; background: ${r.c}`}></span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${r.text}</span><span style="flex: none; font-size: 14px; color: #9A9A9A">${r.by}</span></button>`)}
 </div></div>`
+}
 
 const Question = ({ m, chat, first, lift }) => html`<div data-m=${m.id} class=${m.fresh && Date.now() - m.fresh < 900 ? first ? 'stiger' : 'ny' : ''} style="align-self: flex-end; max-width: 82.86%; display: flex; flex-direction: column; gap: 14px"><p class="fraga" ...${hold(el => lift(m, el))} style="align-self: flex-end; max-width: 100%; box-sizing: border-box; margin: 0; padding: 11px 16px; background: #1F1F1F; border-radius: 22px 22px 6px 22px; font-size: 17px; line-height: 1.4; white-space: pre-wrap; display: flex; flex-direction: column; gap: 8px"><${Sent} m=${m} /></p><${Failed} m=${m} chat=${chat} /></div>`
 
