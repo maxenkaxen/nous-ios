@@ -1,0 +1,71 @@
+** TEST SUCCEEDED **
+2026-12-31 21:17:19.989 appintentsmetadataprocessor[18635:55528] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Ignoring --strip-bitcode because --sign was not passed
+Test Case '-[NousUITests.TouchTests testSwipingBetweenTheScreens]' passed (68.204 seconds).
+Test Case '-[NousUITests.TouchTests testTheIslandShowsTheDots]' passed (44.302 seconds).
+Test Case '-[NousUITests.TouchTests testTheIslandShowsTheWork]' passed (37.312 seconds).
+Test Case '-[NousUITests.TouchTests testTheShortcuts]' passed (152.760 seconds).
+Test Case '-[NousUITests.TouchTests testWritingToABot]' passed (28.847 seconds).
+Test Suite 'All tests' passed at 2026-12-31 21:23:31.066.
+Test Suite 'NousUITests.xctest' passed at 2026-12-31 21:23:31.066.
+Test Suite 'TouchTests' passed at 2026-12-31 21:23:31.064.
+    t =    16.11s     Find the TextView (First Match)
+    t =    16.22s     Check for interrupting elements affecting "Skriv ett meddelande" TextView
+    t =    16.34s     Synthesize event
+    t =    16.88s     Wait for se.nous.app to idle
+    t =    17.54s Waiting 15.0s for Keyboard (First Match) to exist
+    t =    18.63s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    18.63s         Checking existence of `Keyboard (First Match)`
+    t =    18.71s Type 'Tack' into "Skriv ett meddelande" TextView
+    t =    18.71s     Wait for se.nous.app to idle
+    t =    18.72s     Find the "Skriv ett meddelande" TextView
+    t =    19.03s     Check for interrupting elements affecting "Skriv ett meddelande" TextView
+    t =    19.15s     Synthesize event
+    t =    19.56s     Wait for se.nous.app to idle
+    t =    21.41s Find the Keyboard (First Match)
+    t =    21.79s Find the "Skriv ett meddelande" TextView
+    t =    22.11s Find the "Skriv ett meddelande" TextView
+    t =    22.44s Checking existence of `Toolbar (First Match)`
+    t =    22.77s Get number of matches for: Elements matching predicate '"Skicka" IN identifiers'
+    t =    22.88s Find the "Skicka" Button
+    t =    23.02s Tap "Skicka" Button
+    t =    23.02s     Wait for se.nous.app to idle
+    t =    23.03s     Find the "Skicka" Button
+    t =    23.15s     Check for interrupting elements affecting "Skicka" Button
+    t =    23.40s     Synthesize event
+    t =    23.78s     Wait for se.nous.app to idle
+    t =    24.24s Waiting 10.0s for "Tack" StaticText to exist
+    t =    25.31s     Checking `Expect predicate `existsNoRetry == 1` for object "Tack" StaticText`
+    t =    25.32s         Checking existence of `"Tack" StaticText`
+    t =    25.43s Press Target Application 'se.nous.app'[0.01, 0.45] for 0.1 seconds, then drag to Target Application 'se.nous.app'[0.80, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    25.43s     Wait for se.nous.app to idle
+    t =    25.44s     Find the Target Application 'se.nous.app'
+    t =    25.58s     Check for interrupting elements affecting "Hugin" Application
+    t =    25.75s     Synthesize event
+    t =    25.79s         Find the Target Application 'se.nous.app'
+    t =    25.88s         Find the Target Application 'se.nous.app'
+    t =    25.95s         Find the Target Application 'se.nous.app'
+    t =    26.04s         Find the Target Application 'se.nous.app'
+    t =    26.21s         Find the Target Application 'se.nous.app'
+    t =    27.34s     Wait for se.nous.app to idle
+    t =    27.35s Waiting 10.0s for "Flocken" StaticText to exist
+    t =    28.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Flocken" StaticText`
+    t =    28.45s         Checking existence of `"Flocken" StaticText`
+    t =    28.54s Tear Down
+Test Case '-[NousUITests.TouchTests testWritingToABot]' passed (28.847 seconds).
+Test Suite 'TouchTests' passed at 2026-12-31 21:23:31.064.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 331.426 (331.437) seconds
+Test Suite 'NousUITests.xctest' passed at 2026-12-31 21:23:31.066.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 331.426 (331.441) seconds
+Test Suite 'All tests' passed at 2026-12-31 21:23:31.066.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 331.426 (331.446) seconds
+2026-12-31 21:23:35.598 xcodebuild[17885:53774] [MT] IDETestOperationsObserverDebug: 375.428 elapsed -- Testing started completed.
+2026-12-31 21:23:35.599 xcodebuild[17885:53774] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-31 21:23:35.599 xcodebuild[17885:53774] [MT] IDETestOperationsObserverDebug: 375.428 sec, +375.428 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/nous-ios/nous-ios/build/Logs/Test/Test-Svep-2026.12.31_21-17-04-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

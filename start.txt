@@ -1,0 +1,7 @@
+testerna kompilerade: 272 s
+simulatorn igång: 276 s
+testerna klara: 356 s
+starten: 3 s, alla bilder 118 s
+ön, Chatt: active
+ön, Skatan: active
+ön väger: 116 MB med det delade, NousIsland [15286]: 64-bit Footprint: 33 MB (16384 bytes per page) phys_footprint: 34 MB 

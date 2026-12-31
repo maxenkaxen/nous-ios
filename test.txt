@@ -1,0 +1,119 @@
+** TEST BUILD SUCCEEDED **
+** TEST EXECUTE SUCCEEDED **
+2026-12-31 21:13:44.977433+0000 Nous[8310:31164] [ProcessSuspension] 0x11012c3c0 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=8844, error: (null)
+2026-12-31 21:13:47.256993+0000 Nous[8310:31163] [ProcessSuspension] 0x11012c300 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=8851, error: (null)
+2026-12-31 21:13:48.232818+0000 Nous[8310:31165] [ProcessSuspension] 0x11012c600 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=8858, error: (null)
+2026-12-31 21:13:48.239438+0000 Nous[8310:31165] [ProcessSuspension] 0x11012c6c0 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=8858, error: (null)
+2026-12-31 21:13:50.069319+0000 Nous[8310:31165] [ProcessSuspension] 0x11012c6c0 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=8876, error: (null)
+2026-12-31 21:13:50.070044+0000 Nous[8310:31165] [ProcessSuspension] 0x11012c780 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=8876, error: (null)
+2026-12-31 21:13:53.742581+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000c9d320 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:53.905397+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000caf9f0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:54.386863+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000ca8600 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:54.394964+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000ca8930 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:54.955393+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000c88570 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:54.992794+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000c88f00 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.049543+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000c89c20 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.377016+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cbc000 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.696553+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cc5da0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.723706+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cc5da0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.728401+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cb8de0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.805030+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cc6610 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.809298+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cb8de0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.811415+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cbc030 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.813462+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cbc450 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.814366+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cbc2d0 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.816500+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cc6610 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:55.821025+0000 Nous[8310:31188]        CHHapticPattern.mm:487   +[CHHapticPattern patternForKey:error:]: Failed to read pattern library data: Error Domain=NSCocoaErrorDomain Code=260 "Filen ”hapticpatternlibrary.plist” kunde inte öppnas eftersom det inte finns en sådan fil." UserInfo={NSFilePath=/Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSURL=file:///Library/Audio/Tunings/Generic/Haptics/Library/hapticpatternlibrary.plist, NSUnderlyingError=0x600000cbc390 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-31 21:13:58.665812+0000 Nous[8310:31179] [ProcessSuspension] 0x11012c840 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'XPCConnectionTerminationWatchdog' for process with PID=9174, error: (null)
+2026-12-31 21:13:58.667166+0000 Nous[8310:31179] [ProcessSuspension] 0x11012c900 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=9174, error: (null)
+Ignoring --strip-bitcode because --sign was not passed
+Test Case '-[NousTests.PagesTests testAClosedPageStillOpensTheRightPlace]' passed (5.782 seconds).
+Test Case '-[NousTests.PagesTests testOnlyFilesInsideWeb]' passed (0.118 seconds).
+Test Case '-[NousTests.PagesTests testOtherPagesStayOut]' passed (1.819 seconds).
+Test Case '-[NousTests.PagesTests testShelf]' passed (0.005 seconds).
+Test Case '-[NousTests.PagesTests testTheBirdsAreTheSameAsOnThePages]' passed (0.007 seconds).
+Test Case '-[NousTests.PagesTests testTheCurveIsTheSameAsTheKeyboards]' passed (1.363 seconds).
+Test Case '-[NousTests.PagesTests testTheFieldSitsOnTheKeyboard]' passed (6.025 seconds).
+Test Case '-[NousTests.PagesTests testThePagesFollowTheScreen]' passed (0.013 seconds).
+Test Case '-[NousTests.PagesTests testThePagesWorkInTheApp]' passed (1.176 seconds).
+Test Case '-[NousTests.PagesTests testTheSwarmFitsTheIsland]' passed (0.006 seconds).
+Test Case '-[NousTests.ServerTests testAskingWithoutTheApp]' passed (0.204 seconds).
+Test Case '-[NousTests.ServerTests testChatLinks]' passed (0.001 seconds).
+Test Case '-[NousTests.ServerTests testPairing]' passed (0.014 seconds).
+Test Case '-[NousTests.ServerTests testRowsArriveWhole]' passed (0.002 seconds).
+Test Case '-[NousTests.ServerTests testSiriNeedsAnUnlockedPhone]' passed (0.003 seconds).
+Test Case '-[NousTests.ServerTests testTheDoors]' passed (0.076 seconds).
+Test Case '-[NousTests.ServerTests testTheKeyOnlyGoesToTheServer]' passed (0.001 seconds).
+Test Case '-[NousTests.ServerTests testTheReasonForANoComesThrough]' passed (0.008 seconds).
+Test Case '-[NousTests.ServerTests testTheStreetStaysInThePhone]' passed (0.014 seconds).
+Test Case '-[NousTests.ServerTests testWaitingOnlyAWhile]' passed (0.054 seconds).
+Test Case '-[NousTests.VoiceTests testAPauseInTheMiddleIsNotTheEnd]' passed (0.003 seconds).
+Test Case '-[NousTests.VoiceTests testEachVoiceSoundsLikeItself]' passed (0.001 seconds).
+Test Case '-[NousTests.VoiceTests testMailLink]' passed (0.118 seconds).
+Test Case '-[NousTests.VoiceTests testSentencesAreSpokenInOrder]' passed (4.325 seconds).
+Test Case '-[NousTests.VoiceTests testWordsAreNeverHeardTwice]' passed (0.002 seconds).
+Test Suite 'All tests' passed at 2026-12-31 21:14:03.464.
+Test Suite 'NousTests.xctest' passed at 2026-12-31 21:14:03.464.
+Test Suite 'PagesTests' passed at 2026-12-31 21:13:58.629.
+Test Suite 'ServerTests' passed at 2026-12-31 21:13:59.010.
+Test Suite 'VoiceTests' passed at 2026-12-31 21:14:03.463.
+Test Case '-[NousTests.ServerTests testTheKeyOnlyGoesToTheServer]' passed (0.001 seconds).
+Test Case '-[NousTests.ServerTests testTheReasonForANoComesThrough]' started.
+2026-12-31 21:13:58.939083+0000 Nous[8310:31165] [Default] Task <2181D2D5-9FB6-4BBE-8820-944583AFFDBC>.<1> finished with error [-1004] Error Domain=NSURLErrorDomain Code=-1004 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <2181D2D5-9FB6-4BBE-8820-944583AFFDBC>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <2181D2D5-9FB6-4BBE-8820-944583AFFDBC>.<1>}
+Test Case '-[NousTests.ServerTests testTheReasonForANoComesThrough]' passed (0.008 seconds).
+Test Case '-[NousTests.ServerTests testTheStreetStaysInThePhone]' started.
+Test Case '-[NousTests.ServerTests testTheStreetStaysInThePhone]' passed (0.014 seconds).
+Test Case '-[NousTests.ServerTests testWaitingOnlyAWhile]' started.
+Test Case '-[NousTests.ServerTests testWaitingOnlyAWhile]' passed (0.054 seconds).
+Test Suite 'ServerTests' passed at 2026-12-31 21:13:59.010.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.376 (0.380) seconds
+Test Suite 'VoiceTests' started at 2026-12-31 21:13:59.010.
+Test Case '-[NousTests.VoiceTests testAPauseInTheMiddleIsNotTheEnd]' started.
+Test Case '-[NousTests.VoiceTests testAPauseInTheMiddleIsNotTheEnd]' passed (0.003 seconds).
+Test Case '-[NousTests.VoiceTests testEachVoiceSoundsLikeItself]' started.
+Test Case '-[NousTests.VoiceTests testEachVoiceSoundsLikeItself]' passed (0.001 seconds).
+Test Case '-[NousTests.VoiceTests testMailLink]' started.
+Test Case '-[NousTests.VoiceTests testMailLink]' passed (0.118 seconds).
+Test Case '-[NousTests.VoiceTests testSentencesAreSpokenInOrder]' started.
+2026-12-31 21:13:59.140107+0000 Nous[8310:29878] [AXCommon] Potential Structural Swift Concurrency Issue: unsafeForcedSync called from Swift Concurrent context.
+2026-12-31 21:13:59.216258+0000 Nous[8310:31179] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.334136+0000 Nous[8310:31188] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.342256+0000 Nous[8310:31165] [VoiceDBClient] Error fetching locales: Swift.DecodingError.keyNotFound(_ContainerCodingKey(stringValue: "codingKey: CodingKeys(stringValue: "primary", intValue: nil)", intValue: nil), Swift.DecodingError.Context(codingPath: [], debugDescription: "Missing key", underlyingError: nil)). Using fallback locales.
+2026-12-31 21:13:59.452378+0000 Nous[8310:29878] [AXCommon] Potential Structural Swift Concurrency Issue: unsafeForcedSync called from Swift Concurrent context.
+2026-12-31 21:13:59.453526+0000 Nous[8310:31165] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.457313+0000 Nous[8310:29878] [AXCommon] Potential Structural Swift Concurrency Issue: unsafeForcedSync called from Swift Concurrent context.
+2026-12-31 21:13:59.459811+0000 Nous[8310:31188] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.462902+0000 Nous[8310:31188] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.496429+0000 Nous[8310:31165] [VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-31 21:13:59.587630+0000 Nous[8310:32113] [VoiceDBClient] Error fetching locales: Swift.DecodingError.keyNotFound(_ContainerCodingKey(stringValue: "codingKey: CodingKeys(stringValue: "primary", intValue: nil)", intValue: nil), Swift.DecodingError.Context(codingPath: [], debugDescription: "Missing key", underlyingError: nil)). Using fallback locales.
+2026-12-31 21:13:59.605874+0000 Nous[8310:29878] [AXCommon] Potential Structural Swift Concurrency Issue: unsafeForcedSync called from Swift Concurrent context.
+2026-12-31 21:14:02.021478+0000 Nous[8310:31188] [AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2026-12-31 21:14:02.021738+0000 Nous[8310:31188] [AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2026-12-31 21:14:02.021888+0000 Nous[8310:31188] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-31 21:14:02.022359+0000 Nous[8310:31188] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-31 21:14:02.067556+0000 Nous[8310:31163] [AVAB]          AVAudioBuffer.mm:281   mBuffers[0].mDataByteSize (0) should be non-zero
+2026-12-31 21:14:02.670919+0000 Nous[8310:32129] [AVAB]          AVAudioBuffer.mm:281   mBuffers[0].mDataByteSize (0) should be non-zero
+Test Case '-[NousTests.VoiceTests testSentencesAreSpokenInOrder]' passed (4.325 seconds).
+Test Case '-[NousTests.VoiceTests testWordsAreNeverHeardTwice]' started.
+Test Case '-[NousTests.VoiceTests testWordsAreNeverHeardTwice]' passed (0.002 seconds).
+Test Suite 'VoiceTests' passed at 2026-12-31 21:14:03.463.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 4.450 (4.453) seconds
+Test Suite 'NousTests.xctest' passed at 2026-12-31 21:14:03.464.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 21.141 (21.159) seconds
+Test Suite 'All tests' passed at 2026-12-31 21:14:03.464.
+	 Executed 25 tests, with 0 failures (0 unexpected) in 21.141 (21.181) seconds
+2026-12-31 21:14:03.492541+0000 Nous[8310:32559] [aqme] iOSSimulatorAudioDevice-8310-1: Abandoning I/O cycle because reconfig pending
+2026-12-31 21:14:03.492048+0000 Nous[8310:32591]             HALPlugIn.cpp:540    HALPlugIn::StopIOProc: got an error from the plug-in routine, Error: 560227702 (!dev)
+2026-12-31 21:14:03.538706+0000 Nous[8310:32591]             HALSystem.cpp:2229   AudioObjectPropertiesChanged: no such object
+2026-12-31 21:14:03.546915+0000 Nous[8310:31190] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-31 21:14:03.547286+0000 Nous[8310:31190] [AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-31 21:14:03.608814+0000 Nous[8310:32390] [auext] Error in destroying pipe Error Domain=NSCocoaErrorDomain Code=4099 "The connection from pid 9250 on anonymousListener or serviceListener was invalidated from this process." UserInfo={NSDebugDescription=The connection from pid 9250 on anonymousListener or serviceListener was invalidated from this process.}
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/nous-ios/nous-ios/build/Logs/Test/Test-Nous-2026.12.31_21-13-00-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
