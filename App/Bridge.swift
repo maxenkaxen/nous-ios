@@ -60,6 +60,10 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "oppna":
             guard let url = URL(string: text("url")), ["http", "https"].contains(url.scheme) else { return nil }
             screen?.top.present(SFSafariViewController(url: url), animated: true)
+        case "oppnaapp":
+            // Öppnar den andra AI:ns app om den finns, annars webbläsaren. Bara de här två.
+            guard let url = URL(string: text("url")), url.scheme == "https", ["claude.ai", "gemini.google.com"].contains(url.host()) else { return nil }
+            await UIApplication.shared.open(url)
         case "bifoga": return await sheets.attach()
         case "meny":
             let items = (body["items"] as? [[String: Any]] ?? []).map { Sheets.Item(text: $0["text"] as? String ?? "", danger: $0["danger"] as? Bool ?? false) }

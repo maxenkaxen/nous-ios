@@ -69,6 +69,7 @@ export function demo(scen, tell) {
     if (what === 'dator') { if (path.includes('efter=' + version)) await wait(1000); return answers.dator() }
     if (what === 'bottar' && way === 'POST') { await wait(400); return Object.assign(flock.find(b => b.id === one) ?? {}, JSON.parse(body ?? '{}')) }
     if (what === 'bottar') return { ...flock.find(b => b.id === one), job: JOB, memory: [{ id: 1, text: 'Går aldrig hemifrån i tid', at: today(8, 0) }, { id: 2, text: 'Tar bussen till jobbet på tisdagar', at: today(8, 0) }], wakes: [] }
+    if (what === 'minnen' && way === 'POST' && !one) { await wait(1200); return { added: ['Vill ha korta svar utan rubriker', 'Tål inte nötter', 'Planerar att springa ett lopp i maj 2027'].map((text, i) => ({ id: 10 + i, text, at: Date.now() })), full: false } }
     if (what === 'fragor' && two === 'inpass') { await wait(900); return { svar: nous(Date.now(), 'hack', 'Svenska och engelska fungerar. Jag testar finskan just nu.') } }
     if (what === 'reaktioner') return { react: [{ by: null, e: JSON.parse(body).emoji }] }
     if (what === 'kort') return { svar: nous(Date.now(), 'duva', 'Skickat. Jag säger till när Karin svarar.') }
@@ -89,7 +90,7 @@ export function demo(scen, tell) {
     return { status: 200, text: '' }
   }
   const scenes = {
-    chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], andra: ['andra', { bot: 'gok' }], rost: ['rost'], dator: ['dator'],
+    chatt: null, svar: null, flock: ['flock'], nybot: ['nybot'], andra: ['andra', { bot: 'gok' }], hamta: ['hamta'], rost: ['rost'], dator: ['dator'],
     ...Object.fromEntries(['hugin', 'duva', 'hack', 'gok', 'uggla', 'skata', 'kassan'].map(chat => [chat, ['bot', { chat }]]))
   }
   // En notis eller en genväg som öppnade appen går före skärmen som skulle visas.

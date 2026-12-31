@@ -2,9 +2,9 @@
 import { Component, html } from '../lib/preact.js'
 import { call, get, post, remove as erase, tap } from '../lib/brygga.js'
 import { Back, Fagel, PAGE, Swap, top } from '../lib/delar.js'
-import { NAMES, back, botOf, changed, dropBot, home, refresh, s } from '../lib/lager.js'
+import { NAMES, back, botOf, changed, dropBot, go, home, refresh, s } from '../lib/lager.js'
 import { calm } from '../lib/rorelse.js'
-import { Choice, Figures, Switch, Tints } from '../lib/val.js'
+import { Choice, Facts, Figures, Switch, Tints } from '../lib/val.js'
 
 const DAYS = [['M', 'Måndag'], ['T', 'Tisdag'], ['O', 'Onsdag'], ['T', 'Torsdag'], ['F', 'Fredag'], ['L', 'Lördag'], ['S', 'Söndag']], MOST = 6
 const OFTEN = ['Den gör bara det du ber om.', 'Den tar en egen runda ungefär en gång om dagen, och hör av sig om något är värt att veta.', 'Den tar flera egna rundor om dagen.']
@@ -124,8 +124,10 @@ ${!boss && html`<${Switch} on=${now.mail} set=${mail => this.set({ mail })} sub=
 <div style="flex: none; height: 14px"></div>
 <${Tints} color=${now.color} pick=${color => this.set({ color }, 300)} />
 
-${more?.memory?.length > 0 && html`<${Head} id="minnen">Det den minns<//>
-<ul style="flex: none; list-style: none; margin: 0; padding: 0">${more.memory.map(m => html`<li key=${m.id} style="display: flex; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid #262626"><span style="flex: 1; min-width: 0; padding: 10px 0; font-size: 16px; line-height: 1.4; color: #D8D8D8; overflow-wrap: anywhere">${m.text}</span><button aria-label=${'Glöm: ' + m.text} onClick=${() => this.forget(m.id)} style="flex: none; width: 44px; height: 44px; margin-right: -12px; display: grid; place-items: center; padding: 0; background: none; border: 0; color: #9A9A9A"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg></button></li>`)}</ul>`}
+${more && (boss || more.memory?.length > 0) && html`<${Head} id="minnen">Det den minns<//>
+${boss && html`<button class="hamta" onClick=${() => go('hamta')}><span><span>Hämta från Claude eller Gemini</span><span>Flytta över det de redan vet om dig</span></span><svg aria-hidden="true" width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 1.500L7.500 8l-6 6.500" /></svg></button>`}
+<${Facts} list=${more.memory ?? []} forget=${id => this.forget(id)} />
+${boss && html`<${Hint}>Alla lägen läser det här: Claude, Gemini och Grok. Det som kommer ur din mejl följer aldrig med.<//>`}`}
 ${!boss && html`<button onClick=${() => this.drop(now.name)} style="flex: none; width: 100%; height: 54px; margin-top: 34px; background: #161616; border: 0; border-radius: 27px; color: #FF7A66; font-size: 17px; font-weight: 600">Ta bort ${now.name}</button>`}
 </main>
 </div>`

@@ -34,7 +34,7 @@ struct Server: Codable, Equatable, Sendable {
     }
 
     func http(_ way: String, _ path: String, _ body: String?) async -> Reply {
-        guard let request = request(way, path, body) else { return Reply(status: 400, text: "") }
+        guard let request = request(way, path, body, patience: path == "minnen" ? 150 : 45) else { return Reply(status: 400, text: "") }
         guard let (data, response) = try? await Self.session.data(for: request), let status = (response as? HTTPURLResponse)?.statusCode else { return Reply(status: 0, text: "") }
         return Reply(status: status, text: String(decoding: data, as: UTF8.self))
     }
